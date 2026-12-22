@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android Lint, the checker that ships with the Android Gradle Plugin (no extra dependency).
+  Run it with ./gradlew lintDebug (CI does, and so does ./gradlew check).
+  app/build.gradle.kts makes every warning an error, so the only things allowed to stay are the decisions below,
+  and each has its reason.
+-->
+<lint>
+    <!-- The whole UI is English on purpose (README, "Language"), so there are no string resources to translate into. -->
+    <issue id="SetTextI18n" severity="ignore" />
+
+    <!-- onDraw makes a few small objects once per frame (the time and place for the frame, one direction).
+         The per-object work (thousands of galaxies, stars) allocates nothing; see SpaceView.drawField. -->
+    <issue id="DrawAllocation" severity="ignore" />
+
+    <!-- The spiral arms in the zoom icons of the galaxy and the group (assets/brand/icons/zoom) are single splines of 846 to 852 characters,
+         a little over the check's limit of 800. They are the supplied drawings, drawn once into a 32 dp icon, so the performance hint does not
+         matter, and rounding the numbers to fit would change the artwork. tools/svg_to_vector.py keeps what it joins itself (the small
+         circles) under the limit. Only these two files are excused, so a long path anywhere else still fails the build. -->
+    <issue id="VectorPath">
+        <ignore path="src/main/res/drawable/ic_zoom_galaxy.xml" />
+        <ignore path="src/main/res/drawable/ic_zoom_group.xml" />
+    </issue>
+
+    <!-- The portrait lock is ignored where it is made, on the activity in AndroidManifest.xml, with its reason. -->
+</lint>

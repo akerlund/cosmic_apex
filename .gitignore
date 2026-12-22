@@ -1,0 +1,22 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.kotlin/
+__pycache__/
+
+# Editor setup, private notes and stray artifacts
+.vscode/
+*.code-workspace
+*.apk
+*.aab
+*.tar.gz
+*.swp
+.DS_Store
+*.zip
+
+# Work folders of the owner, not part of the app
+TODO.md
+/Cosmic-Apex-*/
