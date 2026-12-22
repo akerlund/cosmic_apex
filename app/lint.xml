@@ -22,5 +22,11 @@
         <ignore path="src/main/res/drawable/ic_zoom_group.xml" />
     </issue>
 
+    <!-- targetSdk 35 is kept on purpose for this release. The check compares it with the newest Android platform installed on the machine
+         that runs lint, so it passed where only platform 35 is installed and failed on GitHub's runners, which have newer ones. Raising
+         targetSdk is a change of its own: from 36, Android ignores the portrait lock on screens 600 dp and wider, so the layout would have
+         to follow a resize. Check Google Play's target API requirement before publishing there. -->
+    <issue id="OldTargetApi" severity="ignore" />
+
     <!-- The portrait lock is ignored where it is made, on the activity in AndroidManifest.xml, with its reason. -->
 </lint>
