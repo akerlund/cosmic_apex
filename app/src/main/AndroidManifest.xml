@@ -23,13 +23,20 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.CosmicApex">
         <!-- Portrait on purpose: the sensor view and its pose maths are designed and tested for a portrait phone only
-             (docs/DESIGN.md, Roadmap). Lint's two warnings about it are ignored for this one activity. -->
+             (docs/DESIGN.md, Roadmap). Lint's two warnings about it are ignored for this one activity.
+             No configChanges: a change of window size, font size, dark mode or language re-creates the activity, which saves and takes up
+             the state of the session (MainActivity.onSaveInstanceState), so the top bar is laid out again for the new width. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
-            tools:ignore="DiscouragedApi,LockedOrientationActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
+            <!-- From targetSdk 36, Android ignores the portrait lock on screens at least 600 dp wide (tablets, unfolded foldables). This
+                 keeps the app in portrait there, in compatibility mode, until the view is made for landscape. Android stops honouring it
+                 when the app targets API 37. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

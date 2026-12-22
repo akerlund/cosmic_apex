@@ -47,6 +47,16 @@ class SimClock(
         return millis
     }
 
+    /**
+     * Takes up a time-lapse saved with the activity (review finding N03): rate [index] at the simulated moment [savedMillis], advancing from now.
+     * Real time, or an index this clock does not have, starts again at the real time, since the saved moment would be old.
+     */
+    fun restore(index: Int, savedMillis: Long) {
+        lastElapsed = elapsedMs()
+        if (index in 1..rates.lastIndex) { this.index = index; millis = savedMillis.coerceIn(START, END) }
+        else { this.index = 0; millis = realNow().coerceIn(START, END) }
+    }
+
     /** Return to the current sky or continue a time-lapse from its last displayed frame. */
     fun resume() {
         lastElapsed = elapsedMs()

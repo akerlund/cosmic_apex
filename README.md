@@ -14,7 +14,7 @@ Design specification: [docs/DESIGN.md](docs/DESIGN.md)
 
 ## Building
 
-Requires JDK 17 and the Android SDK (API 35). No AndroidX or third-party dependencies. The package and application id is
+Requires JDK 17 and the Android SDK (API 36). No AndroidX or third-party dependencies. The package and application id is
 `com.cosmicapex`.
 
 ```bash
@@ -667,7 +667,9 @@ Known simplifications:
   current date. That gives an error against the horizon of up to 0.38° at the end of 2026, growing by 0.014° a year (up to 0.15° for Polaris). The Moon is the exception: it is corrected
   to J2000 and so is consistent with the stars and planets, but not with the Sun marker.
 - **The compass** is the largest source of error: 2–10° uncalibrated, up to 30° near metal. Model errors vary with the body, date and reference frame.
-- The app is locked to portrait mode.
+- The app is locked to portrait mode. From targetSdk 36, Android ignores that on screens at least 600 dp wide unless the app asks it not
+  to; it does (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` on the activity), which keeps it in portrait there, in compatibility mode,
+  until it targets API 37.
 - **The screen stays on while the app is in front** (`FLAG_KEEP_SCREEN_ON` on the window, set in `MainActivity.onCreate`): it does not dim and
   does not lock by itself, in both the Sky and the Space view. The flag ends when you leave the app or press the power button. There is no
   setting for it, and it needs no permission. It costs battery, since the screen is the largest consumer; a long field test should start
@@ -703,8 +705,13 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 580 tests, including astronomy, sensor math, clock and UI helpers.
-- The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
+- The JVM suite passes all 583 tests, including astronomy, sensor math, clock and UI helpers.
+- The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
+  SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
+  warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
+- A change of dark mode, font size, display size or language re-creates the activity, and so does the system when it ends the app in the
+  background. The time-lapse, the view, both cameras and the open card, panel or About page are saved and taken up again
+  (`MainActivity.onSaveInstanceState`); the settings that last between sessions are in `Settings`.
 - A screen reader reads the buttons, the lists and the cards, and for the two drawn views a text of their own: where the sky looks (eight
   compass points, 5° of altitude) and what the aim box shows, or the Space level and how wide the screen is (`ViewDescription`). The text
   drawn on the canvas (labels, notes) is sized in dp and does not follow the system's font size.

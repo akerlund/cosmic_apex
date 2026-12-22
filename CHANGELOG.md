@@ -32,6 +32,18 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Android 16 and the saved session (review findings N03, N10)
+
+- **Changed:** the app targets Android 16 (API 36) and is built against it, as Google Play has required for new apps and updates since
+  31 August 2026. On screens at least 600 dp wide it asks to stay in portrait (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), which
+  Android honours until the app targets API 37. A switch's and a check box's state reach screen readers through Android 16's new call.
+- **Fixed:** a change of dark mode, font size, display size or language, or the system ending the app in the background, lost the
+  time-lapse, the Space view and its camera, the manual camera and the open card, panel or About page. They are saved with the activity
+  and taken up again. The activity no longer keeps size changes to itself, so a split-screen or resized window lays the top bar out again
+  for its own width.
+- **Fixed:** Back left the app when it started, or was taken up again, with the About page open: the scene behind About is stopped
+  from the start then, and only the frame loop registered Back (a slip in the F35 change below).
+
 ### Sky at rest, star names, the Space readout and screen readers (review findings F34, N06, N09 and owner's observation O01)
 
 - **Fixed:** the Sky view drew 30 frames a second whenever a light pulse ran, also off the screen, and with the planets' paths on one

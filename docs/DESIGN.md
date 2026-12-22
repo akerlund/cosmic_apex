@@ -72,7 +72,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 
 **Later versions**
 
-- [ ] Landscape mode (the MVP is locked to portrait)
+- [ ] Landscape mode (the MVP is locked to portrait; on screens 600 dp and wider it asks Android to keep that, which Android honours until the app targets API 37)
 - [ ] Camera mode with the sky over the camera image
 - [x] A 3D view that shows how the vectors fit together, with the Earth, the Sun and the Milky Way to scale (the Space view, built; not yet looked at on a phone)
 - [ ] More stars and full constellation boundaries
@@ -214,7 +214,10 @@ The magnetometer's accuracy is monitored. If it drops to LOW or UNRELIABLE, a pr
 in the air is shown.
 
 The MVP is locked to portrait mode. The sky is still drawn correctly when the phone is held in landscape, because the
-projection follows the device's own axes, but the text then ends up sideways.
+projection follows the device's own axes, but the text then ends up sideways. From targetSdk 36 Android ignores the lock on screens at least
+600 dp wide; the activity opts out of that for now (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), which keeps it in portrait there in
+compatibility mode. The opt-out ends when the app targets API 37, so landscape has to be done before then. A change of window size re-creates
+the activity, which saves and takes up the session's state, so a split-screen or resized window is laid out for its own width.
 
 The screen is kept on while the app is in front (a window flag, no permission), so that it neither dims nor locks while you hold the
 phone still and look at the sky.

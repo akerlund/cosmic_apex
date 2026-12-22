@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -81,7 +82,7 @@ class SettingRow(
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = "Switch"
         info.isCheckable = true
-        info.isChecked = sw.checked
+        setChecked(info, sw.checked)
     }
 }
 
@@ -195,7 +196,7 @@ class VectorRow(
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = "CheckBox"
         info.isCheckable = true
-        info.isChecked = mark.checked
+        setChecked(info, mark.checked)
     }
 }
 
@@ -275,4 +276,11 @@ class LinkRow(context: Context, iconRes: Int, title: String, onOpen: () -> Unit)
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = "Button"
     }
+}
+
+/** Tells a screen reader whether [info] is checked: with the state constants from Android 16 (API 36), where the boolean form is deprecated, and the boolean before it. */
+@Suppress("DEPRECATION")
+private fun setChecked(info: AccessibilityNodeInfo, checked: Boolean) {
+    if (Build.VERSION.SDK_INT >= 36) info.setChecked(if (checked) AccessibilityNodeInfo.CHECKED_STATE_TRUE else AccessibilityNodeInfo.CHECKED_STATE_FALSE)
+    else info.isChecked = checked
 }

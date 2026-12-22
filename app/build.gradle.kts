@@ -23,12 +23,12 @@ tasks.register("printVersion") { doLast { println(appVersionName) } }
 
 android {
     namespace = "com.cosmicapex"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cosmicapex"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
     }

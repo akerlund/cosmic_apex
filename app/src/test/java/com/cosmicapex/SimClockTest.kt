@@ -30,6 +30,33 @@ class SimClockTest {
         assertEquals(now, clock.millis)
     }
 
+    @Test fun aSavedTimeLapseIsTakenUpAtItsRateAndMoment() {
+        // the activity is re-created (review finding N03): a new clock takes up the old one's rate and simulated moment, and goes on from there
+        val saved = 5_000_000_000L
+        val restored = SimClock({ now }, { elapsed })
+        restored.restore(3, saved)
+        assertEquals("1 day/s", restored.label)
+        assertEquals(saved, restored.millis)
+        advance(1000)
+        assertEquals(saved + 86_400_000L, restored.tick())
+    }
+
+    @Test fun realTimeOrAnUnknownRateStartsAgainAtTheRealTime() {
+        for (index in listOf(0, -1, 99)) {
+            val restored = SimClock({ now }, { elapsed })
+            restored.restore(index, 5_000_000_000L)
+            assertTrue("index $index", restored.isRealTime)
+            assertEquals(now, restored.millis)
+        }
+    }
+
+    @Test fun aSavedMomentOutsideThePlanetModelIsHeldAtItsLimit() {
+        val restored = SimClock({ now }, { elapsed })
+        restored.restore(1, Long.MAX_VALUE)
+        assertEquals(SimClock.END, restored.millis)
+        assertEquals("Limit", restored.label)
+    }
+
     @Test fun aLongGapCannotWrapTheTimeLapse() {
         repeat(4) { clock.nextRate() }
         elapsed = Long.MAX_VALUE

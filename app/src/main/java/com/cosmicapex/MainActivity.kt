@@ -17,17 +17,18 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.Probes
+import com.cosmicapex.astro.Vec3
 import com.cosmicapex.location.LocationTracker
 import com.cosmicapex.sensors.OrientationProvider
 import com.cosmicapex.sensors.SensorControl
@@ -36,17 +37,17 @@ import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.menu.CappedScrollView
+import com.cosmicapex.ui.menu.ChoiceRow
 import com.cosmicapex.ui.menu.CollapsibleRow
 import com.cosmicapex.ui.menu.LinkRow
 import com.cosmicapex.ui.menu.MenuBar
 import com.cosmicapex.ui.menu.MenuStyle
 import com.cosmicapex.ui.menu.Panel
 import com.cosmicapex.ui.menu.PanelState
+import com.cosmicapex.ui.menu.SegmentedControl
 import com.cosmicapex.ui.menu.SettingRow
 import com.cosmicapex.ui.menu.SheetBackground
 import com.cosmicapex.ui.menu.TopBarButton
-import com.cosmicapex.ui.menu.ChoiceRow
-import com.cosmicapex.ui.menu.SegmentedControl
 import com.cosmicapex.ui.menu.VectorRow
 import com.cosmicapex.ui.menu.WordmarkView
 import com.cosmicapex.ui.panels.About
@@ -55,6 +56,7 @@ import com.cosmicapex.ui.panels.ActionRow
 import com.cosmicapex.ui.panels.Card
 import com.cosmicapex.ui.panels.Cards
 import com.cosmicapex.ui.panels.PanelStyle
+import com.cosmicapex.ui.sky.CameraLimits
 import com.cosmicapex.ui.sky.SkyView
 import com.cosmicapex.ui.space.SpaceStops
 import com.cosmicapex.ui.space.SpaceView
@@ -68,6 +70,19 @@ import kotlin.math.min
 
 /** How often the lists and the cards are updated with new numbers. */
 private const val PANEL_REFRESH_MS = 250L
+
+// keys of the state saved with the activity (see MainActivity.onSaveInstanceState)
+private const val STATE_RATE = "rate"
+private const val STATE_MILLIS = "millis"
+private const val STATE_SENSORS = "sensors"
+private const val STATE_AZ = "az"
+private const val STATE_ALT = "alt"
+private const val STATE_FOV = "fov"
+private const val STATE_SPACE = "space"
+private const val STATE_SPACE_CAMERA = "spaceCamera"
+private const val STATE_PANEL = "panel"
+private const val STATE_ABOUT = "about"
+private const val STATE_CARD = "card"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -176,7 +191,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         topBar.addOnLayoutChangeListener(safeAreas); sheet.addOnLayoutChangeListener(safeAreas)
         sky.addOnLayoutChangeListener(safeAreas); space.addOnLayoutChangeListener(safeAreas)
         setContentView(root)
-        if (BuildConfig.DEBUG) DebugIntent(
+        if (savedInstanceState != null) restoreState(savedInstanceState)      // the start intent was for the first start, not for a re-creation
+        else if (BuildConfig.DEBUG) DebugIntent(
             sky, space,
             setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
             openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
@@ -185,6 +201,40 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
+    }
+
+    // ---------------------------------------------------------------- saved state
+    // A change of dark mode, font size, display size or language re-creates the activity, and so does the system when it ends the app in the
+    // background and the user comes back. What the user set up in this session is saved here and taken up again in onCreate (review finding
+    // N03). The settings that last between sessions are in [Settings]; the place comes back from there.
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putInt(STATE_RATE, clock.index); out.putLong(STATE_MILLIS, clock.millis)
+        out.putBoolean(STATE_SENSORS, sensors.wanted)
+        out.putDouble(STATE_AZ, sky.camAz); out.putDouble(STATE_ALT, sky.camAlt); out.putDouble(STATE_FOV, sky.fovDeg)
+        out.putBoolean(STATE_SPACE, spaceMode)
+        val cam = space.camera
+        out.putDoubleArray(STATE_SPACE_CAMERA, doubleArrayOf(cam.focus.x, cam.focus.y, cam.focus.z, cam.logDist, cam.yawDeg, cam.pitchDeg))
+        out.putString(STATE_PANEL, panels.open?.name)
+        out.putBoolean(STATE_ABOUT, aboutView.isOpen)
+        out.putString(STATE_CARD, sky.selected?.takeIf { info.visibility == View.VISIBLE })
+    }
+
+    private fun restoreState(b: Bundle) {
+        clock.restore(b.getInt(STATE_RATE), b.getLong(STATE_MILLIS))
+        sky.simMillis = clock.millis; space.simMillis = clock.millis
+        if (!b.getBoolean(STATE_SENSORS, true)) {
+            setSensors(false)
+            sky.camAz = b.getDouble(STATE_AZ, sky.camAz); sky.camAlt = CameraLimits.clampAlt(b.getDouble(STATE_ALT, sky.camAlt))
+        }
+        sky.fovDeg = b.getDouble(STATE_FOV, sky.fovDeg).coerceIn(15.0, 140.0)
+        if (b.getBoolean(STATE_SPACE)) {
+            setMode(true)
+            b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
+        }
+        b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
+        if (b.getBoolean(STATE_ABOUT)) aboutView.show()
+        b.getString(STATE_CARD)?.let(::select)                          // last, because changing the mode closes the card
     }
 
     override fun onResume() {
@@ -221,10 +271,12 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             SceneGate.Change.STOP -> {
                 sky.removeCallbacks(tickRunnable)
                 orient.stop()
-                syncBack()                  // the frame loop keeps Back in step; with it stopped, Back must still close About
             }
             SceneGate.Change.NONE -> Unit
         }
+        // The frame loop keeps Back in step while it runs. Without it Back must still close About, also when the activity starts or is
+        // taken up again with About open, which is no change of the scene at all (it is stopped from the start).
+        if (!scene.running) syncBack()
     }
 
     private val tickRunnable = Runnable { tick() }
