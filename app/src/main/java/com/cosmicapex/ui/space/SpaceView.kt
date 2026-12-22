@@ -27,6 +27,7 @@ import com.cosmicapex.astro.Galaxy
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planet
 import com.cosmicapex.astro.Planets
+import com.cosmicapex.astro.SolarOscillation
 import com.cosmicapex.astro.SpaceBody
 import com.cosmicapex.astro.SpaceCatalog
 import com.cosmicapex.astro.SpaceKind
@@ -137,6 +138,19 @@ class SpaceView(context: Context) : View(context) {
     private val mwDiscRadiusLy = 15.0 * SpaceUnits.LY_PER_KPC
     private val mwDisc = ringPts(SpaceScene.galacticCentre, mwEx, mwEy, mwDiscRadiusLy, 72)
     private val sunOrbitRing = ringPts(SpaceScene.galacticCentre, mwEx, mwEy, Galaxy.centreDistanceLy, 96)
+    // The Sun's up and down through the disc for one cycle ahead, with thin lines down to the circle of the orbit that show the height in
+    // perspective (seen from above, the curve alone is just a wobbly ring). It comes in pieces that share their ends and fade one by one: the
+    // further ahead, the less sure the phase. Each piece has the lines of its own steps. The label sits on the top, 21 million years ahead.
+    private val sunWavePieces: List<List<Vec3>> = SolarOscillation.path(SolarOscillation.PERIOD_MYR * 1e6, SUN_WAVE_PIECES * SUN_WAVE_STEPS)
+        .let { pts -> (0 until SUN_WAVE_PIECES).map { i -> pts.subList(i * SUN_WAVE_STEPS, (i + 1) * SUN_WAVE_STEPS + 1) } }
+    private val sunWaveDrops: List<List<List<Vec3>>> = (0 until SUN_WAVE_PIECES).map { i ->
+        (0 until SUN_WAVE_STEPS step 2).map { j ->
+            val years = SolarOscillation.PERIOD_MYR * 1e6 * (i * SUN_WAVE_STEPS + j) / (SUN_WAVE_PIECES * SUN_WAVE_STEPS)
+            listOf(SolarOscillation.circleAt(years), SolarOscillation.pointAt(years))
+        }
+    }
+    private val sunWaveLabelAt = SolarOscillation.pointAt(SolarOscillation.highestInYears)
+    private val sunWaveSubtitle = "up and down · drawn ${SolarOscillation.DRAWN_TALLER.toInt()}× taller"
     private val lgRings: List<List<Vec3>> = run {
         val e3 = Astro.fromEcliptic(0.0, 90.0); val e1 = Vec3(1.0, 0.0, 0.0); val e2 = e3 cross e1
         listOf(e1 to e2, e2 to e3, e3 to e1).map { (u, v) -> ringPts(SpaceScene.localGroupBarycentre, u, v, SpaceScene.LOCAL_GROUP_RADIUS_LY, 72) }
@@ -175,6 +189,10 @@ class SpaceView(context: Context) : View(context) {
 
         /** Sgr A*: the camera stays 30,000 light-years out, which shows the bulge and the inner disc round it. */
         val SGRA_LOG_DIST = log10(3e4)
+
+        /** The Sun's up-and-down path: 8 pieces of 8 steps for one cycle of 95 million years, a step of 1.5 million years. */
+        private const val SUN_WAVE_PIECES = 8
+        private const val SUN_WAVE_STEPS = 8
 
         /** How far from a marker or an arrow's shaft a tap still counts as a hit on it, in dp. A label counts over its whole drawn rectangle. */
         const val TOUCH_DP = 34f
@@ -416,6 +434,21 @@ class SpaceView(context: Context) : View(context) {
         pLine.strokeWidth = 1.2f * dp; pLine.color = withAlpha(0xFFFF8A3D.toInt(), 0.55f * a)
         polyline(c, sunOrbitRing, closed = true)
         pLine.pathEffect = null
+        for (i in 0 until SUN_WAVE_PIECES) {
+            val fade = 1f - i.toFloat() / SUN_WAVE_PIECES
+            pLine.strokeWidth = 0.8f * dp; pLine.color = withAlpha(0xFFFF8A3D.toInt(), 0.3f * a * fade)
+            path.reset()
+            for (d in sunWaveDrops[i]) screenPoly.build(d, false, pathSink)
+            c.drawPath(path, pLine)
+            pLine.strokeWidth = 1.4f * dp; pLine.color = withAlpha(0xFFFF8A3D.toInt(), 0.8f * a * fade)
+            polyline(c, sunWavePieces[i])
+        }
+        if (a > 0.3f && camera.distanceLy < 1.5e6) proj(sunWaveLabelAt)?.let { p ->
+            if (visible(p, 0f)) {
+                pills.add(SolarOscillation.ID, p[0], p[1], 4 * dp, "The Sun's path", sunWaveSubtitle, 0xFFFF8A3D.toInt(), tappable = true)
+                picks.addPoint(p[0], p[1], SolarOscillation.ID)
+            }
+        }
         if (pc != null) {
             val depth = camera.project(gc, tmp2)
             val rpx = (2.0 * SpaceUnits.LY_PER_KPC * camera.focal / depth).toFloat().coerceIn(4 * dp, 400 * dp)
@@ -861,14 +894,16 @@ class SpaceView(context: Context) : View(context) {
     private fun flyToBody(key: Any, logDist: Double, where: () -> Vec3) { camera.flyTo(where, logDist, key, instant = reducedMotion); invalidate() }
 
     /**
-     * "Fly there" on an info card: the vector's body, a landmark, a catalogue galaxy, the Sun, a planet (Earth too), a star or Sgr A*. Returns false if
-     * [id] has no place in the Space view, so that the caller can say so and leave the card open.
+     * "Fly there" on an info card: the vector's body, a landmark, a catalogue galaxy, the Sun, a planet (Earth too), a star, Sgr A* or, for the
+     * Sun's up-and-down path, the whole disc. Returns false if [id] has no place in the Space view, so that the caller can say so and leave the
+     * card open.
      */
     fun flyToCard(id: String, ctx: Ctx): Boolean {
         if (BodyVectors.all(ctx).any { it.motion.id == id }) return flyToVector(id, ctx)
         when {
             id == "sun" -> flyTo(SpaceScene.ORIGIN, log10(SpaceUnits.au(8.0)))
             id == "sgra" -> flyTo(SpaceScene.galacticCentre, SGRA_LOG_DIST)
+            id == SolarOscillation.ID -> flyTo(SpaceStops.galaxy.focus, SpaceStops.galaxy.logDist)
             id.startsWith("planet:") -> {
                 val pl = (Planets.all + Planets.earth).firstOrNull { it.id == id.removePrefix("planet:") } ?: return false
                 val pos = SpaceScene.planet(pl, simMillis)

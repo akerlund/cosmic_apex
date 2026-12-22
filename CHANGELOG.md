@@ -11,6 +11,17 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The Sun's up and down through the disc
+
+- **Added:** in the Space view's Milky Way, one cycle of the Sun's up and down through the galaxy's disc, from the Sun along the circle
+  of its orbit. It is a sine through measured values: the Sun is 20.8 pc above the midplane (Bennett & Bovy 2019) and moves away from
+  it at 7.25 km/s (Schönrich et al. 2010), and a cycle takes 95 million years (Konietzka et al. 2024). It is drawn 20 times taller,
+  with thin lines down to the circle so that the height shows in perspective, and fades towards the end. Its label "The Sun's path"
+  opens a card with the top (about 370 light-years, in about 21 million years), the last crossing (about 3 million years ago) and what
+  the sine leaves out (`SolarOscillation`, 6 new tests).
+- **Docs:** SOURCES.md gave Schönrich et al.'s systematic uncertainty as about 1 km/s; the paper gives about (1, 2, 0.5) km/s for
+  (U, V, W).
+
 ### The Moon's path and the About page's Close
 
 - **Added:** the Moon's path across the sky, drawn like the Sun's in the Moon's colour from its position seen from your place every 10

@@ -55,7 +55,8 @@ object About {
             "The planet model limits the clock to 1 Jan 1800 through 1 Jan 2050 UTC. Planet paths need a full local day inside this interval. Tap Limit to return to now. Voyager markers use interpolated JPL positions from Earth for ${Probes.RANGE}.",
             "\"Milky Way vs CMB\" is derived, not measured: the solar system's CMB velocity minus the Sun's velocity round the galactic centre. It rests on the rotation speed and is uncertain by about 10 km/s. " +
                 "The Local Group's barycentre is taken as the midpoint between the Milky Way and Andromeda, which is an assumption.",
-            "Schematic in the Space view: the Milky Way's disc and the ring for the Sun's orbit are drawings, not models, and spiral arms are left out because they were not verified.",
+            "Schematic in the Space view: the Milky Way's disc and the ring for the Sun's orbit are drawings, not models, and spiral arms are left out because they were not verified. " +
+                "The Sun's up and down through the disc is a sine through its height (Bennett & Bovy 2019), its vertical speed and a period of 95 million years (Konietzka et al. 2024), drawn 20 times taller.",
             "The galaxy field is real galaxies, but it is drawn in redshift space: clusters are stretched along the line of sight. The catalogues cover the sky unevenly, so a gap is not a void. " +
                 "A spot check of 59 of the galaxies against NED found a median difference below 1 km/s in velocity, but 4 of them differed by more than 500 km/s: the old catalogue has a few percent of bad entries.",
             "Star distances from Hipparcos are poor for a few stars (Deneb, Betelgeuse, Hadar), and only 20 of the 103 stars have a sourced mass.",

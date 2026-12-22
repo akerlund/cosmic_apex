@@ -43,6 +43,9 @@ object SpaceStops {
         Stop("Cosmos", SpaceScene.ORIGIN, log10(2.5e9)),
     )
 
+    /** The Galaxy stop: the whole disc. */
+    val galaxy: Stop = all[3]
+
     /** The stop whose distance is nearest to [logDist]. */
     fun nearest(logDist: Double): Int = all.indices.minBy { abs(all[it].logDist - logDist) }
 }

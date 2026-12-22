@@ -9,6 +9,7 @@ import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.MotionVector
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planets
+import com.cosmicapex.astro.SolarOscillation
 import com.cosmicapex.astro.SpaceCatalog
 import com.cosmicapex.astro.SpaceKind
 import com.cosmicapex.astro.SpaceUnits
@@ -18,6 +19,8 @@ import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.space.SpaceFormat
 import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The text of a card at one moment: the big line and the facts, as (label, value). The number of facts can change from one moment to the next. */
 class CardText(val big: String, val facts: List<Pair<String, String>>)
@@ -51,7 +54,41 @@ object Cards {
             return Card(id, lm.name, lm.color, { CardText(lm.big(it), landmarkFacts(lm, it)) }, lm.description,
                 { if (lm.available(it)) lm.enuOf(it) else null })
         }
+        if (id == SolarOscillation.ID) return sunWaveCard(unit)
         return spaceCardFor(id, nowCtx, build)
+    }
+
+    /**
+     * The card of the Sun's up-and-down path through the disc in the Space view ([SolarOscillation]). The numbers are for today and do not
+     * change on the scale of the app's clock. It has no place in the sky: the card closes when the view goes back to Sky.
+     */
+    private fun sunWaveCard(unit: SpeedUnit): Card {
+        val o = SolarOscillation
+        fun myr(years: Double) = abs(years / 1e6).roundToInt()
+        val text = CardText(
+            "${Format.num(o.heightNowLy, 0)} light-years above the midplane",
+            listOf(
+                "Height now" to "${Format.num(o.HEIGHT_PC, 1)} ± 0.3 pc above the local midplane",
+                "Moving" to "${Format.speed(o.speedKmS, unit)} ${unit.label} north, away from the midplane",
+                "One cycle" to "${myr(o.PERIOD_MYR * 1e6)} million years (${myr((o.PERIOD_MYR - o.PERIOD_MINUS_MYR) * 1e6)}–" +
+                    "${myr((o.PERIOD_MYR + o.PERIOD_PLUS_MYR) * 1e6)})",
+                "Crossed it" to "northwards, about ${myr(o.lastCrossingYears)} million years ago",
+                "Highest" to "about ${(o.amplitudeLy / 10).roundToInt() * 10} light-years above it, in about ${myr(o.highestInYears)} million years",
+                "Next crossing" to "southwards, in about ${myr(o.nextCrossingYears)} million years",
+                "Drawn" to "${o.DRAWN_TALLER.toInt()} times taller than it is, on the circle of the Sun's orbit, for one cycle",
+                "Source" to "Height: Bennett & Bovy 2019. Speed: Schönrich, Binney & Dehnen 2010. Period: Konietzka et al. 2024 (from the " +
+                    "Radcliffe Wave). The sine through them is computed here.",
+            ),
+        )
+        return Card(
+            o.ID, "The Sun's path up and down", 0xFFFF8A3D.toInt(), { text },
+            "A sine through today's height and speed with the measured period, drawn from the Sun along the circle of its orbit for one " +
+                "cycle, with thin lines down to the circle for the height, and faded towards the end. It is a sketch. The pull towards the disc " +
+                "weakens with height, so the real curve is a little flatter, and the motion is not strictly periodic: the period's uncertainty " +
+                "alone moves the end of the cycle by about ten million years. The height depends on how the midplane is measured (earlier star " +
+                "counts give 15–25 pc), and the orbit's in-and-out motion is left out.",
+            { null },
+        )
     }
 
     /** Cards for what you can tap in the Space view that has no card of its own: the Sun, planets, stars and the catalogue galaxies. */
