@@ -590,7 +590,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         box.addView(SettingRow(this, R.drawable.ic_menu_object_info, "Object info", "Distance and mass at the crosshair", sky.showAimBox) { on ->
             sky.showAimBox = on; settings.showAimBox = on; sky.invalidate()
         })
-        box.addView(SettingRow(this, R.drawable.ic_menu_sun_path, "Sun\u2019s path", "Today\u2019s arc in Sky view", sky.showSunPath) { on ->
+        box.addView(SettingRow(this, R.drawable.ic_menu_sun_path, "Sun and Moon paths", "Today\u2019s arcs in Sky view", sky.showSunPath) { on ->
             sky.showSunPath = on; settings.showSunPath = on; sky.invalidate()
         })
         box.addView(SettingRow(

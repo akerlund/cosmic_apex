@@ -11,6 +11,19 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The Moon's path
+
+- **Added:** the Moon's path across the sky, drawn like the Sun's in the Moon's colour from its position seen from your place every 10
+  minutes, so it passes through the marker. It covers the Moon's current pass, 26 hours from its last rise or set, and not the calendar
+  day, which would often cut the arc at midnight before the Moon sets. When the Moon is selected it shows the hours and moonrise and
+  moonset by the upper limb (the USNO's rule, `DayPath.moonH0Deg`). Against the USNO's times for Stockholm and Tromsø they are up to 3.3
+  minutes early, mostly from the precession the sky leaves out. The switch "Sun's path" is now "Sun and Moon paths" and turns both on
+  and off; its saved choice is kept. A new pass begins on the first frame after a rise or set, and a Moon that dips below the horizon
+  and comes back within the hour before the pass shows the set still to come. Every rise and set comes from one set of samples fixed in
+  time, so a pass is the same whenever it is built and always holds the moment it is built for; a rise or set just ahead no longer
+  starts the pass after now, which had the sky build it again every frame (review finding R14). Where the Moon
+  stays up or down for a day, the pass around now moves on each hour. 13 new tests.
+
 ### Location replay and the emulator (review findings N04, F10–F12 and N05)
 
 - **Fixed:** Android replays its last known location to a new subscription through the listener, so a fix the start-up lookup had

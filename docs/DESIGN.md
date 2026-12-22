@@ -66,6 +66,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The two black holes the Event Horizon Telescope has imaged (M87*, Sgr A*) are marked, without vectors
 - [x] Planets show their speed round the Sun in the Space view
 - [x] The Sun's path across the sky for today, with the way it goes (Sky view)
+- [x] The Moon's path across the sky over its current pass (from its last rise or set, so midnight does not cut it), with moonrise and moonset by the upper limb when it is selected (Sky view)
 - [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
@@ -298,7 +299,7 @@ Interaction:
   while the list scrolls, and one row per vector with a colour dot, name, speed and a round mark; touching the row shows or hides the
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
   of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each with a switch:
-  object info, the Sun's path, the planets' paths, the CMB layer; then About and the version. Opening one panel closes the
+  object info, the Sun's and the Moon's paths, the planets' paths, the CMB layer; then About and the version. Opening one panel closes the
   other. Both are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
   opened by hand in Sky stays.
 - The planets, the Moon, Andromeda's image, the Milky Way band and the landmarks are always on and cannot be switched off.

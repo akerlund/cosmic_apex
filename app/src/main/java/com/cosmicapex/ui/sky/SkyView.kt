@@ -7,6 +7,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import com.cosmicapex.MainActivity
+import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.DEG
@@ -54,7 +55,7 @@ class SkyView(context: Context) : View(context) {
     var showMilkyWay = true
     var cmb: CmbLayer? = null                   // the map of the cosmic microwave background (shared with the Space view)
     var cmbChoice = CmbChoice.AUTO              // by default not drawn in the Sky view
-    var showSunPath = true          // the Sun's path across the sky for the day (saved)
+    var showSunPath = true          // the Sun's and the Moon's paths across the sky for the day (one switch, saved)
     var showPlanetPaths = true      // the planets' paths across the sky for the day, and a light pulse along each planet's orbit (saved)
     var speedUnit = SpeedUnit.KM_S
         set(value) { field = value; labelTexts.clear() }
@@ -207,7 +208,11 @@ class SkyView(context: Context) : View(context) {
         backdrop.drawGuides(c, ctx, showMilkyWay, deepSky.galacticEnu)
 
         var pulseSeen = pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
-        if (showSunPath) dayPaths.drawSun(c, ctx, aim.shown)
+        if (showSunPath) {
+            dayPaths.drawSun(c, ctx, aim.shown)
+            // the Moon cannot be pinned by a tap as the Sun can: its card (selected) counts as the tap
+            dayPaths.drawMoon(c, ctx, aim.shown === AimFacts.MOON || selected == AimFacts.MOON)
+        }
         backdrop.drawConstellations(c, frame)
         val zoom = backdrop.drawStars(c, frame, fovDeg)
 

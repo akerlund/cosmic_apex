@@ -6,6 +6,7 @@ import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.LocalFrame
+import com.cosmicapex.astro.Moon
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SunTimes
 import com.cosmicapex.astro.Vec3
@@ -21,9 +22,9 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * The way the Sun and the planets cross the sky during the local day: a line through their positions every 10 minutes, brighter ahead of the
- * body than behind it, with an arrowhead, and (for the selected one) the hours and the times of rise and set. The samples depend only on the date
- * in the current time zone and the observing site.
+ * The way the Sun, the Moon and the planets cross the sky during the local day: a line through their positions every 10 minutes, brighter ahead of the
+ * body than behind it, with an arrowhead, and (for the selected one) the hours and the times of rise and set. The Sun's and the planets' samples
+ * depend only on the date in the current time zone and the observing site; the Moon's follow its rises and sets ([DayPath.moonPass]).
  */
 class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float) {
 
@@ -57,13 +58,38 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
         drawDayPath(c, day, ctx.epochMillis, dayPts, 0xFFE27A, shown === AimFacts.SUN, false, { t -> sunEnu(ctx, t) }, dayRise, daySet)
     }
 
+    // built again when it no longer holds (at the Moon's next rise or set; where it stays up or down, on the hour), when the time goes
+    // back before it, or when the place or time zone changes
+    private var moonPass: DayPath.MoonPass? = null
+    private var moonLat = 0L
+    private var moonLon = 0L
+
     /**
-     * One body's way across the sky for the whole local day: bright from the body onwards (with an arrowhead that points the way it goes), dimmer
-     * behind it, and faint below the horizon. [pts] are its east-north-up directions every 10 minutes of the day, [enuAt] gives the direction at any moment.
+     * The Moon's current pass across the sky ([DayPath.moonPass]: from its last rise or set over about a day, so that the arc is not cut at
+     * midnight), drawn like the Sun's ([drawDayPath]) in the Moon's colour. When [selected] (the Moon is in the crosshair, or its card is
+     * the one chosen) the hours are marked and the moonrise and moonset in the pass are shown, by the upper limb.
+     */
+    fun drawMoon(c: Canvas, ctx: Ctx, selected: Boolean) {
+        val zone = ZoneId.systemDefault()
+        val lat = Math.round(ctx.latDeg * 10); val lon = Math.round(ctx.lonDeg * 10)
+        var pass = moonPass
+        if (pass == null || pass.span.zone != zone || lat != moonLat || lon != moonLon || !pass.holds(ctx.epochMillis)) {
+            pass = DayPath.moonPass(ctx.epochMillis, ctx.latDeg, ctx.lonDeg, zone)
+            moonPass = pass; moonLat = lat; moonLon = lon
+        }
+        drawDayPath(
+            c, pass.span, ctx.epochMillis, pass.pts, MOON_RGB, selected, false,
+            { t -> Moon.topocentricEnu(Ctx(t, ctx.latDeg, ctx.lonDeg)) }, pass.rise, pass.set,
+        )
+    }
+
+    /**
+     * One body's way across the sky over [day] (the local day, or the Moon's pass): bright from the body onwards (with an arrowhead that points the
+     * way it goes), dimmer behind it, and faint below the horizon. [pts] are its east-north-up directions every 10 minutes of it, [enuAt] gives the direction at any moment.
      * [selected] marks hours and horizon crossings. Unselected planets use a fainter line and omit the arrowhead.
      */
     private fun drawDayPath(
-        c: Canvas, day: DayPath.Window, epochMillis: Long, pts: List<Vec3>, rgb: Int, selected: Boolean, planet: Boolean,
+        c: Canvas, day: DayPath.Span, epochMillis: Long, pts: List<Vec3>, rgb: Int, selected: Boolean, planet: Boolean,
         enuAt: (Long) -> Vec3, rise: Long?, set: Long?,
     ) {
         if (pts.size < 2) return
@@ -161,5 +187,10 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
                 { t -> LocalFrame(t, ctx.latDeg, ctx.lonDeg).toEnu(Planets.directionEquatorial(pl, t)) }, planetRise[i], planetSet[i],
             )
         }
+    }
+
+    private companion object {
+        /** The Moon's colour in its card and label, pale blue-white beside the Sun's warm yellow. */
+        const val MOON_RGB = 0xE8ECFF
     }
 }

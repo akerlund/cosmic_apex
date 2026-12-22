@@ -3,6 +3,7 @@ package com.cosmicapex.ui.sky
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.LocalFrame
+import com.cosmicapex.astro.Moon
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SunTimes
 import org.junit.Assert.assertEquals
@@ -12,7 +13,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -152,7 +155,317 @@ class DayPathTest {
         }
     }
 
+    /** The Moon's apparent radius at its mean distance, asin(1737.4 / 384,400) = 15.54′, below the 34′ of refraction. */
+    @Test fun theMoonRisesByItsUpperLimb() {
+        assertEquals(-(34.0 + 15.54) / 60.0, DayPath.moonH0Deg(384_400.0), 0.01 / 60.0)
+        // nearer, it looks bigger and the centre must be lower: at 356,500 km the radius is 16.75′
+        assertEquals(-(34.0 + 16.75) / 60.0, DayPath.moonH0Deg(356_500.0), 0.01 / 60.0)
+    }
+
+    /**
+     * Moonrise and moonset against the USNO ("Complete Sun and Moon Data for One Day", aa.usno.navy.mil/api/rstt/oneday, time zone +1,
+     * read on 22 December 2026), which uses the same upper-limb rule; JPL Horizons' topocentric elevation crosses that limit within 0.4
+     * minutes of the USNO's times at four Stockholm events. The bound of 6.5 minutes is the app's own error budget, not a fit: the sky
+     * leaves out precession since J2000 (docs/DESIGN.md), 0.36° in 2026, which shifts the hour angle by up to 1.5 minutes and the
+     * declination by up to 0.15°; with the Moon's 0.08° against Horizons ([com.cosmicapex.astro.MoonTest]) and an altitude that changes by
+     * at least 0.053° a minute at these events, those 0.23° are worth up to 4.3 minutes more, and the USNO rounds to the minute (0.5).
+     * Measured here: up to 3.1 minutes, all early but Tromsø's rise (0.6 minutes late). A Moon without parallax (about 0.95° too high)
+     * would rise and set some 17 minutes off.
+     *
+     * Each case is a moment and the pass it falls in: with the Moon up, the rise before it and the set after it (on the next day, too); with
+     * the Moon down, the set before it and the rise after it.
+     */
+    @Test fun theMoonsPassRunsFromItsLastRiseOrSetAndMatchesTheUsno() {
+        data class Case(val place: String, val lat: Double, val lon: Double, val now: String, val up: Boolean, val rise: String, val set: String)
+        val cases = listOf(
+            Case("Stockholm", 59.33, 18.07, "2026-12-24T18:00", true, "2026-12-24T14:34", "2026-12-25T10:24"),   // the set is tomorrow
+            Case("Stockholm", 59.33, 18.07, "2026-12-24T12:00", false, "2026-12-24T14:34", "2026-12-24T09:59"),
+            Case("Stockholm", 59.33, 18.07, "2026-12-30T12:00", false, "2026-12-31T00:44", "2026-12-30T10:48"),  // no rise on the 30th at all
+            Case("Stockholm", 59.33, 18.07, "2027-03-15T12:00", true, "2027-03-15T07:24", "2027-03-16T04:20"),
+            Case("Tromsø", 69.65, 18.96, "2027-01-12T15:00", true, "2027-01-12T10:08", "2027-01-12T20:49"),
+        )
+        for (k in cases) {
+            val now = Instant.parse("${k.now}:00+01:00").toEpochMilli()
+            val p = DayPath.moonPass(now, k.lat, k.lon, ZoneId.of("+01:00"))
+            val label = "${k.place} ${k.now}"
+            assertEquals("$label: the Moon is ${if (k.up) "up" else "down"}", k.up, p.pts[p.span.position(now).toInt()].z > 0)
+            for ((name, got, want) in listOf(Triple("rise", p.rise, k.rise), Triple("set", p.set, k.set))) {
+                assertNotNull("$label $name", got)
+                val d = abs(got!! - Instant.parse("$want:00+01:00").toEpochMilli()) / 60_000.0
+                assertTrue("$label $name differs by %.1f min".format(d), d <= 6.5)
+            }
+            // the pass holds until the next rise or set after now, and covers now
+            assertTrue("$label: holds for a while", p.validUntil > now && now >= p.span.startMs)
+            val nextEvent = listOf(p.rise!!, p.set!!).filter { it > now }.minOrNull()!!
+            assertEquals("$label: holds until the next event", nextEvent.toDouble(), p.validUntil.toDouble(), 1.0)
+        }
+    }
+
+    /** A new pass begins at the next rise or set: just after it, the event that ended the last pass is where the new one starts. */
+    @Test fun aNewPassBeginsAtTheNextRiseOrSet() {
+        val zone = ZoneId.of("+01:00")
+        val first = DayPath.moonPass(Instant.parse("2026-12-24T12:00:00+01:00").toEpochMilli(), 59.33, 18.07, zone)
+        val second = DayPath.moonPass(first.validUntil + 60_000, 59.33, 18.07, zone)
+        assertEquals("the rise that ended the first pass starts the second", first.rise!!.toDouble(), second.rise!!.toDouble(), 60_000.0)
+        assertTrue("the second pass starts at the whole hour before that rise", second.span.startMs <= second.rise!! && second.rise!! - second.span.startMs < 3_600_000L)
+        assertTrue("and runs on to the set", second.set!! > second.rise!!)
+    }
+
+    /**
+     * The next frame after a pass ends starts the new one. The pass ends where its own samples place the crossing, and the search for the
+     * last crossing, on samples that end at now, could place it a few seconds later where the altitude curves, so a frame 16 ms after
+     * the end once kept the old pass and showed the crossing that had just passed as the coming one, for up to a day. Every rise and
+     * set is followed through a frame 16 ms and 1 s after it, in Stockholm in December 2026 and in Madrid across the change to summer time:
+     * the new pass begins at the very millisecond the last one ended, and shows that crossing.
+     */
+    @Test fun theFrameAfterARiseOrSetStartsTheNewPass() {
+        fun follow(lat: Double, lon: Double, zone: String, fromUtc: String, events: Int) {
+            val z = ZoneId.of(zone)
+            var p = DayPath.moonPass(Instant.parse(fromUtc).toEpochMilli(), lat, lon, z)
+            repeat(events) { n ->
+                val end = p.validUntil
+                for (delay in listOf(16L, 1_000L)) {
+                    val label = "$zone event $n at ${Instant.ofEpochMilli(end)} + $delay ms"
+                    val q = DayPath.moonPass(end + delay, lat, lon, z)
+                    assertEquals("$label: the new pass begins at the crossing", end, q.validFrom)
+                    assertTrue("$label: its samples from the whole hour before it", q.span.startMs <= end && end - q.span.startMs < 3_600_000L)
+                    val shown = listOfNotNull(q.rise, q.set)
+                    assertTrue("$label: the crossing is shown", end in shown)
+                    assertTrue("$label: and the other one is still to come", shown.all { it >= end })
+                    assertTrue("$label: it holds until a later crossing", q.validUntil > end + 3_600_000L)
+                }
+                p = DayPath.moonPass(end + 16, lat, lon, z)
+            }
+        }
+        follow(59.33, 18.07, "Europe/Stockholm", "2026-12-01T12:00:00Z", 56)
+        follow(40.42, -3.70, "Europe/Madrid", "2027-03-14T12:00:00Z", 36)
+    }
+
+    /**
+     * A Moon that grazes the horizon: in Tromsø late on 1 August 2027 (UTC) it sets about 22:19 and rises again about 22:43, both in the hour
+     * before the pass starts from. Ten minutes after the rise the pass must show the set still to come, not the one 30 minutes ago.
+     */
+    @Test fun aGrazingMoonShowsTheSetToComeAndNotTheDip() {
+        val now = Instant.parse("2027-08-01T22:50:00Z").toEpochMilli()
+        val p = pass(tromso, now)
+        val scan = scanCrossings(tromso, p.span.startMs, now)
+        assertEquals("the hour before the pass holds the dip: a set and a rise before now", 2, scan.size)
+        assertEquals("the rise shown is the one after the dip", scan[1].toDouble(), p.rise!!.toDouble(), MIN_MS.toDouble())
+        assertTrue("the set shown is still to come", p.set!! > now)
+    }
+
+    /**
+     * A crossing falls on the same millisecond whichever sample the samples begin at, as the Moon's pass needs: here a rise two thirds of
+     * the way from −1 to 0.5, 400,000 ms after its sample. Placed from the first sample instead, (1 + 2/3) · 600,000 rounds down to 999,999.
+     */
+    @Test fun aCrossingIsPlacedFromItsOwnSample() {
+        val fromItsSample = DayPath.crossings(doubleArrayOf(-1.0, 0.5), step, step, 0.0)
+        val fromTheOneBefore = DayPath.crossings(doubleArrayOf(-0.5, -1.0, 0.5), 0L, step, 0.0)
+        assertEquals(step + 400_000L, fromItsSample.rise)
+        assertEquals(fromItsSample.rise, fromTheOneBefore.rise)
+    }
+
+    /**
+     * The samples fall on whole hours of the time zone, so that the hours marked along the path (every sixth sample) are whole hours, and
+     * each is the Moon's direction at its moment: in a zone 5 h 45 min from UTC, too, where they are not among the pass's own samples.
+     */
+    @Test fun aMoonPassStartsOnAWholeHour() {
+        for (zone in listOf("+01:00", "+05:30", "+05:45", "Europe/Stockholm")) {
+            val p = DayPath.moonPass(Instant.parse("2027-03-15T12:00:00Z").toEpochMilli(), 59.33, 18.07, ZoneId.of(zone))
+            val t = Instant.ofEpochMilli(p.span.startMs).atZone(ZoneId.of(zone))
+            assertEquals("$zone minutes", 0, t.minute); assertEquals("$zone seconds", 0, t.second)
+            assertEquals(DayPath.PASS_HOURS * 6 + 1, p.span.sampleCount.toLong())
+            for (i in listOf(0, 77, p.span.sampleCount - 1)) {
+                assertEquals("$zone sample $i", Moon.topocentricEnu(Ctx(p.span.sampleTime(i), 59.33, 18.07)), p.pts[i])
+            }
+        }
+    }
+
+    /** In Tromsø the USNO has the Moon "continuously above the horizon" on 24 December 2026 and 18 January 2027, and "continuously below" on 5 January 2027. */
+    @Test fun aMoonThatStaysUpOrDownHasNoRiseOrSet() {
+        for ((date, up) in listOf("2026-12-24" to true, "2027-01-18" to true, "2027-01-05" to false)) {
+            val now = Instant.parse("${date}T12:00:00+01:00").toEpochMilli()
+            val p = DayPath.moonPass(now, 69.65, 18.96, ZoneId.of("+01:00"))
+            assertNull("$date rise", p.rise); assertNull("$date set", p.set)
+            val limit = sin(Math.toRadians(DayPath.moonH0Deg(384_400.0)))
+            assertTrue("$date: the whole pass is ${if (up) "above" else "below"} the horizon", p.pts.all { (it.z > limit) == up })
+            assertTrue("$date: centred on now", abs(p.span.position(now) - p.span.sampleCount / 2.0) <= 7.0)
+            assertTrue("$date: holds for a while", p.validUntil > now)
+        }
+    }
+
+    private class Place(val name: String, val lat: Double, val lon: Double, zone: String) {
+        val zone: ZoneId = ZoneId.of(zone)
+    }
+
+    private val stockholm = Place("Stockholm", 59.33, 18.07, "Europe/Stockholm")
+    private val tromso = Place("Tromsø", 69.65, 18.96, "Europe/Oslo")
+
+    /** Stretches of passes to follow: from a moment (UTC), for so many days. */
+    private val sweeps = listOf(
+        Triple(stockholm, "2026-12-01T00:00:00Z", 31),
+        Triple(Place("Madrid", 40.42, -3.70, "Europe/Madrid"), "2027-03-25T00:00:00Z", 7),        // summer time from 28 March
+        Triple(Place("Sydney", -33.87, 151.21, "Australia/Sydney"), "2026-10-01T00:00:00Z", 7),   // summer time from 4 October
+        Triple(tromso, "2026-12-21T00:00:00Z", 18),     // the Moon is up all day on 24 December and down all day on 5 January (USNO)
+        Triple(tromso, "2027-07-31T00:00:00Z", 3),      // and grazes the horizon on 1 August (see above)
+        Triple(Place("Kathmandu", 27.70, 85.32, "Asia/Kathmandu"), "2026-12-01T00:00:00Z", 3),   // 5 h 45 min from UTC
+        Triple(Place("Quito", -0.18, -78.47, "America/Guayaquil"), "2026-12-01T00:00:00Z", 3),   // on the equator
+    )
+
+    private fun pass(place: Place, t: Long) = DayPath.moonPass(t, place.lat, place.lon, place.zone)
+
+    /** All that a pass shows and how long it holds, its samples by the first, middle and last. */
+    private fun DayPath.MoonPass.shown() =
+        listOf(span.startMs, span.sampleCount, rise, set, validFrom, validUntil, pts.first(), pts[pts.size / 2], pts.last())
+
+    /** The passes from [fromUtc] on for [days], each built at the moment the one before it ends, as the sky builds them. */
+    private fun chain(place: Place, fromUtc: String, days: Int): List<DayPath.MoonPass> {
+        val from = Instant.parse(fromUtc).toEpochMilli()
+        val out = mutableListOf(pass(place, from))
+        while (out.last().validUntil < from + days * DAY_MS) {
+            out += pass(place, out.last().validUntil)
+            check(out.size < 2_000) { "${place.name}: the passes do not move on" }
+        }
+        return out
+    }
+
+    /**
+     * Review finding R14 (Package 8A): in the ten minutes before a rise or set that falls in the first ten minutes after a whole hour,
+     * the pass took that crossing as its last one and began at the hour after now, so it did not hold now. The sky built it again every
+     * frame until the hour, drew it all as still to come and without its arrowhead, and showed another pass than an app that was
+     * already running. Codex's three moments in Stockholm in December 2026.
+     */
+    @Test fun aRiseOrSetJustAheadIsStillToCome() {
+        val zone = stockholm.zone
+        for (local in listOf("2026-12-09T09:58", "2026-12-13T18:58", "2026-12-23T08:58")) {
+            val now = ZonedDateTime.of(LocalDateTime.parse(local), zone).toInstant().toEpochMilli()
+            val p = pass(stockholm, now)
+            assertTrue("$local: the pass holds now", p.span.startMs <= now && p.validFrom <= now && now < p.validUntil)
+            val coming = listOfNotNull(p.rise, p.set).filter { it > now }
+            assertEquals("$local: one of its rise and set is still to come", 1, coming.size)
+            assertTrue("$local: within ten minutes", coming[0] - now < 10 * MIN_MS)
+            assertEquals("$local: and the pass ends there", coming[0], p.validUntil)
+            val running = pass(stockholm, now - 10 * MIN_MS)
+            assertTrue("$local: the pass built ten minutes earlier still holds", running.holds(now))
+            assertEquals("$local: and is the same", running.shown(), p.shown())
+        }
+    }
+
+    /**
+     * A pass is the same whenever it is built: an app that starts at a moment shows what an app already running shows then. Every pass of
+     * each stretch is followed, and at moments through it (at its start, a moment later, in the middle, and in its last ten minutes) a
+     * pass built afresh must hold that moment and be the same, to the millisecond.
+     */
+    @Test fun aPassBuiltAtAnyMomentIsThePassAlreadyShown() {
+        for ((place, fromUtc, days) in sweeps) for (w in chain(place, fromUtc, days)) {
+            val moments = listOf(0L, 16L, 1_000L).map { w.validFrom + it } + (w.validFrom + w.validUntil) / 2 +
+                listOf(11 * MIN_MS, 10 * MIN_MS, 10 * MIN_MS - 1_000, 2 * MIN_MS, 1_000L, 1L).map { w.validUntil - it }
+            for (t in moments.filter { it >= w.validFrom && it < w.validUntil }) {
+                val label = "${place.name} at ${Instant.ofEpochMilli(t)}"
+                val cold = pass(place, t)
+                assertTrue("$label: the pass holds the moment it is built at", cold.span.startMs <= t && cold.validFrom <= t && t < cold.validUntil)
+                assertEquals("$label: and is the pass already shown", w.shown(), cold.shown())
+            }
+        }
+    }
+
+    /** Where the Moon's centre passes its upper-limb limit, sampled every minute: a check that does not share the passes' samples. */
+    private fun scanCrossings(place: Place, fromMs: Long, toMs: Long): List<Long> {
+        fun f(t: Long): Double {
+            val c = Ctx(t, place.lat, place.lon)
+            return Moon.topocentricEnu(c).z - sin(Math.toRadians(DayPath.moonH0Deg(Moon.topocentricDistanceKm(c))))
+        }
+        val out = mutableListOf<Long>()
+        var t = fromMs
+        var a = f(t)
+        while (t < toMs) {
+            val b = f(t + MIN_MS)
+            if ((a > 0.0) != (b > 0.0)) out += t + (a / (a - b) * MIN_MS).toLong()
+            a = b; t += MIN_MS
+        }
+        return out
+    }
+
+    /**
+     * Each pass begins at the moment the one before it ends, so the sky builds one pass per rise or set. In Stockholm in December 2026 a
+     * scan of the altitude every minute finds the same rises and sets: each begins a pass within a minute of it, and no pass begins
+     * elsewhere. In Tromsø, where the Moon stays up or down for days, a pass also begins on a whole hour, when the span centred on now
+     * moves on by an hour.
+     */
+    @Test fun eachPassBeginsWhereTheLastEndedAtARiseOrSet() {
+        for ((place, fromUtc, days) in listOf(sweeps[0], sweeps[3])) {
+            val passes = chain(place, fromUtc, days)
+            for ((a, b) in passes.zipWithNext()) {
+                assertEquals("${place.name}: the pass after ${Instant.ofEpochMilli(a.validUntil)} begins where the last ended", a.validUntil, b.validFrom)
+            }
+            val begins = passes.drop(1).map { it.validFrom }
+            val scan = scanCrossings(place, begins.first() - MIN_MS, begins.last() + MIN_MS)
+            for (b in begins) {
+                val onTheHour = Instant.ofEpochMilli(b).atZone(place.zone).let { it.minute == 0 && it.second == 0 && it.nano == 0 }
+                assertTrue("${place.name}: the pass from ${Instant.ofEpochMilli(b)} begins at a rise or set", scan.any { abs(it - b) <= MIN_MS } || (place === tromso && onTheHour))
+            }
+            if (place === stockholm) for (c in scan) {
+                assertTrue("Stockholm: the crossing at ${Instant.ofEpochMilli(c)} begins a pass", begins.any { abs(it - c) <= MIN_MS })
+            }
+        }
+    }
+
+    /**
+     * Back in time (the clock set back, or real time again after a time-lapse ahead): a pass does not hold before the rise or set it begins
+     * at, though its samples begin up to an hour earlier, so the sky builds the pass before it, as an app started then would.
+     */
+    @Test fun aJumpBackBeforeTheCrossingBuildsThePassBeforeIt() {
+        val passes = chain(stockholm, "2026-12-01T00:00:00Z", 10)
+        val i = (1 until passes.size).first { passes[it].validFrom - passes[it].span.startMs >= 20 * MIN_MS }
+        val p = passes[i]
+        val back = p.validFrom - 10 * MIN_MS
+        assertTrue("the moment is in the pass's samples, before its crossing", back >= p.span.startMs)
+        assertFalse("the pass does not hold before its crossing", p.holds(back))
+        assertEquals("the pass then is the one before", passes[i - 1].shown(), pass(stockholm, back).shown())
+        val ahead = pass(stockholm, p.validFrom + 3 * DAY_MS)
+        assertFalse("a pass three days ahead does not hold now", ahead.holds(p.validFrom + 1_000))
+        assertEquals("back in real time, the pass is the one before the time-lapse", p.shown(), pass(stockholm, p.validFrom + 1_000).shown())
+    }
+
+    /**
+     * Zones whose clocks change by part of an hour (the independent review of Package 8A): Lord Howe Island by 30 minutes, the Chatham
+     * Islands at 02:45. Where the Moon stays up or down (here at 85° N and S; no real place in those zones sees that), the span around now
+     * once followed the zone's hours, from 13 hours before now: 13 hours after the clocks went back it ended a millisecond after now for
+     * half an hour, so it was built again every frame, and 13 hours after they went forward it began after now. Every minute of the three
+     * hours around each change of 2026 and around 13 hours after it, a pass built afresh holds that minute and is the one already shown.
+     * And on Chatham's first day of summer time, a crossing in the quarter-hour after the clocks go forward from 02:45 to 03:45 lies in an
+     * hour that does not exist: its pass must still begin at a whole hour before it.
+     */
+    @Test fun zonesWhoseClocksChangeByPartOfAnHour() {
+        for (zid in listOf("Australia/Lord_Howe", "Pacific/Chatham")) {
+            val zone = ZoneId.of(zid)
+            var change = zone.rules.nextTransition(Instant.parse("2026-01-01T00:00:00Z"))
+            repeat(2) {
+                for (lat in listOf(85.0, -85.0)) for (after in listOf(-1L, 12L)) {
+                    val from = change.instant.toEpochMilli() + after * 3_600_000L
+                    var running: DayPath.MoonPass? = null
+                    var builds = 0
+                    for (t in from until from + 3 * 3_600_000L step MIN_MS) {
+                        if (running == null || !running.holds(t)) { running = DayPath.moonPass(t, lat, 0.0, zone); builds++ }
+                        val cold = DayPath.moonPass(t, lat, 0.0, zone)
+                        val label = "$zid at $lat° at ${Instant.ofEpochMilli(t)}"
+                        assertTrue("$label: holds", cold.span.startMs <= cold.validFrom && cold.validFrom <= t && t < cold.validUntil)
+                        assertEquals("$label: the pass already shown", running.shown(), cold.shown())
+                    }
+                    assertTrue("$zid at $lat° from ${Instant.ofEpochMilli(from)}: about one pass an hour, not one a frame ($builds)", builds <= 5)
+                }
+                change = zone.rules.nextTransition(change.instant)
+            }
+        }
+        val now = Instant.parse("2026-09-26T14:13:08.895Z").toEpochMilli()
+        val p = DayPath.moonPass(now, -44.0, -131.5, ZoneId.of("Pacific/Chatham"))
+        assertTrue("Chatham, minutes after the clocks go forward: the pass begins before its crossing", p.span.startMs <= p.validFrom)
+        assertTrue("and holds now", p.validFrom <= now && now < p.validUntil)
+    }
+
     private companion object {
         const val DAY_START_MS = 1797807600000L          // 2026-12-20 23:00 UT = 2026-12-21 00:00 in Stockholm (CET)
+        const val MIN_MS = 60_000L
+        const val DAY_MS = 86_400_000L
     }
 }

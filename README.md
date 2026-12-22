@@ -288,14 +288,24 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   as the marker (not the yearly path along the ecliptic). It is bright from the Sun onwards, with an arrowhead a little ahead of the Sun
   that points the way it goes, dimmer behind it and faint below the horizon. When the Sun is the object in the crosshair or the one you
   tapped, the hours are marked along the path above the horizon, and the moments of sunrise (↑) and sunset (↓) are shown where it crosses
-  the horizon. A switch in the settings panel ("Sun’s path") turns it off (saved). Only in the Sky view.
+  the horizon. A switch in the settings panel ("Sun and Moon paths") turns it off together with the Moon's (saved). Only in the Sky view.
+- **The Moon's path** is drawn the same way, in the Moon's pale colour, but over its current pass and not the calendar day: the Moon rises
+  some 50 minutes later each day, so midnight would often cut its arc before it sets. The pass runs for 26 hours from the whole hour before
+  its last rise or set (`DayPath.moonPass`): with the Moon up you see where it rose and where it will set, tomorrow morning too; with it
+  down, where it set and where it will rise. A new pass begins at the next rise or set. Every rise and set comes from one set of samples
+  fixed in time (every 10 minutes since the epoch, against the limit for the Moon's distance at each), so a pass is the same whenever it
+  is built: an app started at a moment shows what one already running shows. The path is its topocentric position every 10
+  minutes, so it passes through the marker and does not close on itself (the Moon moves about 13° a day against the stars). When the Moon
+  is the object in the crosshair or the one you tapped, the hours are marked and moonrise (↑) and moonset (↓) are shown, by the upper limb
+  as the USNO defines them: the centre 34′ of refraction plus the Moon's apparent radius below the horizon, seen from your place. Against
+  the USNO the times are up to about 3 minutes early, mostly because the sky leaves out precession (see "Precession" below). Where the Moon
+  neither rises nor sets that day, the pass is centred on now, moves on each hour, and has neither.
 - **The planets' paths today** are drawn the same way for Mercury to Neptune, each in its own colour but fainter and thinner than the Sun's, so
   that seven of them do not drown it (`drawDayPath`, shared with the Sun's path). The path is the planet's real way across your sky for the
   local day: its own position at every 10 minutes (so it passes exactly through the marker, even for a planet that moves a degree in a day),
   bright from the planet onwards, dim behind it, faint below the horizon. When a planet is the object in the crosshair or the one you tapped, its
   path is as bright as the Sun's, with an arrowhead, the hours along it and the moments it rises (↑) and sets (↓), where it crosses the altitude
   −34′ (a point source on the horizon, `DayPath`). Checked against JPL Horizons within 2.4 minutes for all seven (docs/SOURCES.md).
-  The Moon is not included.
 - **A light pulse runs along each planet's orbit** (`OrbitPulse`): a streak with a glowing ball at its head leaves the planet, runs a quarter of a lap
   the way the planet travels round the Sun, and fades, as the pulse along the ecliptic leaves the Sun. It follows the dotted orbit curve (the real orbit
   seen from Earth now, below), whose samples run in the direction of motion (a test checks that). The planets take turns: each pulses for 3 s every
@@ -588,7 +598,7 @@ not change with the unit. The folded row "How these speeds add up" holds the old
 a sentence about the long press and the lines. Total starts off, the others on, as before.
 
 *Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch: *Object info* (distance and
-mass at the crosshair), *Sun's path*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Cosmic
+mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Cosmic
 microwave background* (on in every view; off means only far out in Space).
 Then the link "About & sources" and the version ("Cosmic Apex v1.0.0 (debug build)"). Every choice is saved under the same key as before.
 (The list used to be called "list", and it held both the values and the settings.)
@@ -727,7 +737,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 597 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 610 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
