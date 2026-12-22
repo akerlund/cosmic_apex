@@ -1,0 +1,298 @@
+package com.cosmicapex.ui.sky
+
+import android.content.Context
+import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.View
+import com.cosmicapex.MainActivity
+import com.cosmicapex.astro.Astro
+import com.cosmicapex.astro.Ctx
+import com.cosmicapex.astro.DEG
+import com.cosmicapex.astro.Motions
+import com.cosmicapex.astro.Vec3
+import com.cosmicapex.sensors.OrientationProvider
+import com.cosmicapex.ui.cmb.CmbChoice
+import com.cosmicapex.ui.cmb.CmbLayer
+import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.common.TextCache
+import com.cosmicapex.ui.labels.HitTargets
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * The sky view. Gnomonic (rectilinear) projection around the viewing direction, like a camera.
+ * Everything is drawn from ENU vectors; the camera is given either by the sensors or by azimuth/altitude when dragging.
+ */
+class SkyView(context: Context) : View(context) {
+
+    // ---------- state set by MainActivity
+    var latDeg = 59.33
+    var lonDeg = 18.07
+    var simMillis = System.currentTimeMillis()
+        set(value) {
+            if (value < field) labelTexts.clear()  // returning to now changes speeds and distances immediately
+            field = value
+        }
+    var sensorPose: OrientationProvider.Pose? = null
+        set(pose) {
+            val old = field
+            field = pose
+            // a phone held still keeps sending poses that differ in the last digits: only a real turn counts as activity
+            if (useSensors && pose != null && (old == null || (old.forward dot pose.forward) < POSE_STILL_COS || (old.up dot pose.up) < POSE_STILL_COS)) markActive()
+        }
+    var useSensors = false
+        set(value) { field = value; if (value) aimTurn.cancel() }   // the sensors take over: an old turn must not resume when manual mode returns
+    var enabled = Motions.all.map { it.id }.filter { it !in Motions.OFF_BY_DEFAULT }.toMutableSet()
+    var selected: String? = null
+        set(value) { field = value; markActive() }
+    var onSelect: ((String) -> Unit)? = null
+    var showMilkyWay = true
+    var cmb: CmbLayer? = null                   // the map of the cosmic microwave background (shared with the Space view)
+    var cmbChoice = CmbChoice.AUTO              // by default not drawn in the Sky view
+    var showSunPath = true          // the Sun's path across the sky for the day (saved)
+    var showPlanetPaths = true      // the planets' paths across the sky for the day, and a light pulse along each planet's orbit (saved)
+    var speedUnit = SpeedUnit.KM_S
+        set(value) { field = value; labelTexts.clear() }
+    var showAndromeda = true
+    var showPlanets = true
+
+    /** The info box for the object in the crosshair can be switched off (a switch in the settings panel). */
+    var showAimBox = true
+
+    /** MainActivity says whether a vector's info card is open at the top, so that the box does not go there. */
+    var isCardOpen: () -> Boolean = { false }
+
+    /** Manual mode: viewing direction. */
+    var camAz = 150.0
+    var camAlt = 25.0
+    var fovDeg = 90.0
+
+    /** Areas at the top and bottom that MainActivity covers with the top bar and the list. Labels are placed outside them. */
+    var safeTop = 0f
+    var safeBottom = 0f
+
+    // ---------- camera for the current frame
+    private val proj = SkyProjection()
+
+    private val dp = resources.displayMetrics.density
+    private val paints = SkyPaints(dp)
+    /** What a tap can hit: the label pills as drawn and the markers and arrows, rebuilt every frame. */
+    private val hits = HitTargets()
+    /** The words of the labels change slowly (a speed, a distance, a phase), so they are made four times a second and not on every frame. */
+    private val labelTexts = TextCache()
+    private val labels = SkyLabels(dp, paints)
+    private val aim = SkyAim(dp, paints)
+    private val dayPaths = SkyDayPaths(proj, paints, dp)
+    private val deepSky = SkyDeepSky(proj, paints, dp, labels)
+    private val pulses = SkyPulses(proj, paints, dp)
+    private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses)
+    private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits)
+    private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits)
+    private val backdrop = SkyBackdrop(proj, paints, dp, aim)
+
+    private var animK = 1f
+    private var lastNanos = 0L
+
+    // Time in seconds, used by the animations
+    private var tSec = 0.0
+
+    private var frameMs = 0L
+
+    // ---------- projection
+    // Displayed camera. Follows the target (sensors or manual) directly, but glides smoothly for a short time after a mode switch
+    // so that the view does not jump when switching between Sensors and Manual.
+    private var dr = Vec3(1.0, 0.0, 0.0)
+    private var du = Vec3(0.0, 0.0, 1.0)
+    private var df = Vec3(0.0, 1.0, 0.0)
+    private var camInit = false
+    private var lastSensorsMode = false
+    private var blendUntilNanos = 0L
+
+    private fun setupCamera(now: Long, dt: Double) {
+        val pose = sensorPose
+        val sensorsNow = useSensors && pose != null
+        val tr: Vec3; val tu: Vec3; val tf: Vec3
+        if (useSensors && pose != null) {
+            tr = pose.right; tu = pose.up; tf = pose.forward
+        } else {
+            // When we leave sensor mode the manual camera continues from where we were looking.
+            if (camInit && lastSensorsMode) {
+                val (az0, alt0) = Astro.toAltAz(df)
+                camAz = az0; camAlt = CameraLimits.clampAlt(alt0)
+            }
+            val az = camAz * DEG
+            val al = camAlt * DEG
+            tf = Vec3(sin(az) * cos(al), cos(az) * cos(al), sin(al))
+            tr = Vec3(cos(az), -sin(az), 0.0)
+            tu = Vec3(-sin(az) * sin(al), -cos(az) * sin(al), cos(al))
+        }
+        if (!camInit) {
+            dr = tr; du = tu; df = tf; camInit = true
+        } else {
+            if (sensorsNow != lastSensorsMode) blendUntilNanos = now + 700_000_000L
+            if (now < blendUntilNanos) {
+                val k = 1 - exp(-dt / 0.12)
+                df = (df * (1 - k) + tf * k).normalized()
+                du = (du * (1 - k) + tu * k).normalized()
+                du = (du - df * (du dot df)).normalized()
+                dr = (df cross du).normalized()
+            } else {
+                dr = tr; du = tu; df = tf
+            }
+        }
+        lastSensorsMode = sensorsNow
+        proj.configure(dr, du, df, width, height, fovDeg)
+    }
+
+    private fun polyline(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)
+
+    // ---------- when to draw
+    // The sky is drawn on every frame while something changes (a touch, a turn of the phone, a glide, a selection, a fast clock) and for
+    // ACTIVE_MS after the last change. After that only the light pulses move, so 30 frames a second are enough while one is running and
+    // 4 a second otherwise (the stars move 0.004° a second). Every extension is a time limit, so nothing can keep the view at full rate for ever.
+    private var activeUntilMs = 0L
+    private var lastDrawMs = 0L
+    private var ambientIntervalMs = AMBIENT_PULSE_MS
+    private var redrawFromTick = false
+
+    /** Something changed: draw every frame for the next [ACTIVE_MS]. */
+    fun markActive() { activeUntilMs = SystemClock.uptimeMillis() + ACTIVE_MS }
+
+    override fun invalidate() {
+        if (!redrawFromTick) markActive()
+        super.invalidate()
+    }
+
+    /** Called on every frame by the activity: draws when the policy above says it is time. */
+    fun redrawIfDue() {
+        val now = SystemClock.uptimeMillis()
+        if (now >= activeUntilMs && now - lastDrawMs < ambientIntervalMs) return
+        redrawFromTick = true
+        invalidate()
+        redrawFromTick = false
+    }
+
+    // ---------- drawing
+    override fun onDraw(c: Canvas) {
+        val now = System.nanoTime()
+        frameMs = now / 1_000_000L
+        val dt = if (lastNanos == 0L) 0.0 else ((now - lastNanos) / 1e9).coerceIn(0.0, 0.05)
+        lastNanos = now
+        animK = (1 - exp(-dt / 0.09)).toFloat()  // time constant 90 ms
+        tSec = now / 1e9
+        setupCamera(now, dt)    // first: on the first manual frame after the sensors it takes the camera from where the view points
+        if (aimTurn.step(camAz, camAlt, dt)) { camAz = aimTurn.camAz; camAlt = aimTurn.camAlt; markActive() }
+        if (now < blendUntilNanos) markActive()
+        val ctx = Ctx(simMillis, latDeg, lonDeg)
+        val frame = ctx.frame
+        c.drawColor(0xFF050816.toInt())
+        aim.beginFrame()
+
+        deepSky.drawCmb(c, frame, cmb, cmbChoice)
+        backdrop.drawGround(c)
+        if (showMilkyWay) deepSky.drawMilkyWay(c, ctx)
+        deepSky.clearM31Label()
+        if (showAndromeda) deepSky.drawAndromeda(c, frame)
+        backdrop.drawGuides(c, ctx, showMilkyWay, deepSky.galacticEnu)
+
+        pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
+        if (showSunPath) dayPaths.drawSun(c, ctx, aim.shown)
+        backdrop.drawConstellations(c, frame)
+        val zoom = backdrop.drawStars(c, frame, fovDeg)
+
+        if (showPlanets) planets.draw(c, ctx, zoom, showPlanetPaths, tSec)
+        backdrop.drawCompass(c)
+        backdrop.drawSun(c, ctx)
+
+        drawVectors(c, ctx)
+
+        if (showAimBox) aim.resolveAim(ctx, now / 1_000_000L) else aim.clearAim()
+        aim.releaseDismissed()
+        aim.resolvePin(ctx, now / 1_000_000L)
+        aim.drawReticle(c, proj.cx, proj.cy, showAimBox, useSensors)
+        aim.drawPinRing(c)
+        aim.drawAimBox(c, width, height, proj.cy, safeTop, safeBottom, isCardOpen())
+        lastDrawMs = SystemClock.uptimeMillis()
+        val pulse = (showPlanets && showPlanetPaths) || tSec % SUN_PULSE_PERIOD_S < SUN_PULSE_ACTIVE_S
+        ambientIntervalMs = if (pulse) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
+    }
+
+    /** Everything that is drawn in the vector phase: the markers, then the landmarks (their labels share the queue), then the arrows and the labels. */
+    private fun drawVectors(c: Canvas, ctx: Ctx) {
+        hits.clear()
+        labels.clearQueue()
+        val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
+        landmarks.draw(c, ctx, selected, frameMs)
+        if (showMilkyWay) deepSky.drawGalacticCentre(c, ctx, selected)
+        deepSky.queueM31Label("m31" in enabled)
+        vectors.drawEdgeArrows(c, offscreen, selected, safeTop, safeBottom, animK)
+    }
+
+    // ---------- touch handling
+    private val drag = DragTracker()
+    private val scaler = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(d: ScaleGestureDetector): Boolean {
+            fovDeg = (fovDeg / d.scaleFactor).coerceIn(15.0, 140.0); invalidate(); return true
+        }
+    })
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        scaler.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { drag.start(e.getPointerId(0), e.x, e.y); aimTurn.cancel() }
+            MotionEvent.ACTION_POINTER_DOWN -> drag.secondFinger()
+            // The finger that stays carries on from where it is, not from where it was before the pinch: otherwise its first move would be a jump.
+            MotionEvent.ACTION_POINTER_UP -> {
+                val left = (0 until e.pointerCount).firstOrNull { it != e.actionIndex }
+                if (left != null) drag.rebase(e.getPointerId(left), e.getX(left), e.getY(left)) else drag.cancel()
+            }
+            MotionEvent.ACTION_CANCEL -> drag.cancel()
+            MotionEvent.ACTION_MOVE -> if (!scaler.isInProgress && e.pointerCount == 1) {
+                if (drag.drag(e.getPointerId(0), e.x, e.y) && !useSensors) {
+                    val k = fovDeg / min(width, height)
+                    camAz = (camAz - drag.dx * k + 360) % 360
+                    camAlt = CameraLimits.clampAlt(camAlt + drag.dy * k)
+                    invalidate()
+                }
+            } else drag.secondFinger()
+            MotionEvent.ACTION_UP -> if (drag.isTap(8 * dp)) {
+                if (aim.boxContains(e.x, e.y)) {
+                    aim.dismissBox(); invalidate(); performClick()       // a tap on the info box closes it
+                } else {
+                    val hit = hits.pick(e.x, e.y, 34 * dp)
+                    if (hit != null) { aim.clearPin(); onSelect?.invoke(hit); performClick() }
+                    else if (aim.pinAt(e.x, e.y)) { invalidate(); performClick() }   // a star, planet or the Sun: open its info box
+                    else if (aim.hasPin()) { aim.clearPin(); invalidate() }                // a tap on empty sky closes it too
+                }
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    private val aimTurn = AimTurn()
+
+    /**
+     * Smoothly turns the manual camera towards an ENU direction, within the same limits as dragging. Cancelled if you touch the screen
+     * or switch to the sensors.
+     */
+    fun aimAt(enu: Vec3) {
+        if (useSensors) return
+        val (az, alt) = Astro.toAltAz(enu)
+        aimTurn.start(az, alt); invalidate()
+    }
+
+    internal companion object {
+        const val ACTIVE_MS = 700L                  // the longest animation after a change is the selection's lock-on ring, 0.6 s
+        const val AMBIENT_PULSE_MS = 33L
+        const val AMBIENT_IDLE_MS = 250L
+        const val POSE_STILL_COS = 0.99999986       // cos(0.03°)
+        const val SUN_PULSE_PERIOD_S = 6.0
+        const val SUN_PULSE_ACTIVE_S = 3.6
+    }
+}
