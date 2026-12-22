@@ -16,11 +16,14 @@ import kotlin.math.log10
  * - Space view: `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3 --ef dist_ly 2e5 --ef yaw 40 --ef pitch 30`
  *   (`stop` is the index in [SpaceStops], `dist_ly` overrides its distance, `yaw` and `pitch` are in degrees).
  * - Sky view, aimed by hand (manual mode): `--ef az 120 --ef alt 30 --ef fov 100` (degrees; any of them may be left out).
- * - Place: `--ef lat 69.65 --ef lon 18.96` (degrees, both together) puts the observer elsewhere, for polar days and nights. It is not saved, and
- *   the app neither asks for the location permission nor
- *   listens for real fixes while it is set.
+ * - Place: `--ef lat 69.65 --ef lon 18.96` (degrees, both together) puts the observer elsewhere, for polar days and nights. It is not saved in
+ *   [com.cosmicapex.Settings], but a re-creation of the activity keeps it (review finding R07), and the app neither asks for the location
+ *   permission nor listens for real fixes while it is set.
  * - Panels: `--es panel vectors|settings|none`, `--ez explain true` unfolds the note, `--ez about true` shows the About page.
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
+ *
+ * To check a re-creation (the saved session), start with `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER` as well: a
+ * start with `-n` alone makes a task of its own, and the launcher icon then opens a new, empty one instead of bringing it back.
  */
 class DebugIntent(
     private val sky: SkyView,
