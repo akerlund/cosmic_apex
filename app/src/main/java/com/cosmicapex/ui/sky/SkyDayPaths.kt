@@ -58,11 +58,7 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
         drawDayPath(c, day, ctx.epochMillis, dayPts, 0xFFE27A, shown === AimFacts.SUN, false, { t -> sunEnu(ctx, t) }, dayRise, daySet)
     }
 
-    // built again when it no longer holds (at the Moon's next rise or set; where it stays up or down, on the hour), when the time goes
-    // back before it, or when the place or time zone changes
-    private var moonPass: DayPath.MoonPass? = null
-    private var moonLat = 0L
-    private var moonLon = 0L
+    private val moonPasses = MoonPassCache()
 
     /**
      * The Moon's current pass across the sky ([DayPath.moonPass]: from its last rise or set over about a day, so that the arc is not cut at
@@ -70,13 +66,7 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
      * the one chosen) the hours are marked and the moonrise and moonset in the pass are shown, by the upper limb.
      */
     fun drawMoon(c: Canvas, ctx: Ctx, selected: Boolean) {
-        val zone = ZoneId.systemDefault()
-        val lat = Math.round(ctx.latDeg * 10); val lon = Math.round(ctx.lonDeg * 10)
-        var pass = moonPass
-        if (pass == null || pass.span.zone != zone || lat != moonLat || lon != moonLon || !pass.holds(ctx.epochMillis)) {
-            pass = DayPath.moonPass(ctx.epochMillis, ctx.latDeg, ctx.lonDeg, zone)
-            moonPass = pass; moonLat = lat; moonLon = lon
-        }
+        val pass = moonPasses.at(ctx.epochMillis, ctx.latDeg, ctx.lonDeg, ZoneId.systemDefault())
         drawDayPath(
             c, pass.span, ctx.epochMillis, pass.pts, MOON_RGB, selected, false,
             { t -> Moon.topocentricEnu(Ctx(t, ctx.latDeg, ctx.lonDeg)) }, pass.rise, pass.set,
@@ -136,18 +126,18 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
         }
         if (!sel) return
 
-        // Selected: the hours along the path above the horizon, and the horizon crossings with their times.
+        // Selected: the hours along the path above the horizon, on the samples where the clocks show a whole hour, and the horizon crossings
+        // with their times.
         paints.text.textSize = 11 * dp; paints.text.textAlign = Paint.Align.CENTER; paints.text.isFakeBoldText = false
         var last: FloatArray? = null
-        for (idx in 0 until pts.size step 6) {
-            val e = pts[idx]
+        for (mark in day.hourMarks) {
+            val e = pts.getOrNull(mark.index) ?: continue
             if (e.z <= 0) continue
             val p = proj.project(e) ?: continue
             if (!proj.onScreen(p, 8f)) continue
             paints.fill.color = (0xCC shl 24) or warm; c.drawCircle(p[0], p[1], 2.4f * dp, paints.fill)
             if (last == null || hypot(p[0] - last[0], p[1] - last[1]) > 36 * dp) {
-                val hour = Instant.ofEpochMilli(day.sampleTime(idx)).atZone(day.zone).hour
-                paints.haloText(c, "$hour", p[0], p[1] - 9 * dp, (0xEE shl 24) or warm)
+                paints.haloText(c, mark.label, p[0], p[1] - 9 * dp, (0xEE shl 24) or warm)
                 last = p
             }
         }

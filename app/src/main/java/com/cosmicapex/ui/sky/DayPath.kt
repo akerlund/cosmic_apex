@@ -7,7 +7,6 @@ import com.cosmicapex.astro.Vec3
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import kotlin.math.sin
 
 /** Pure helpers for a body's path across the local sky during one day (no Android). */
@@ -21,7 +20,23 @@ object DayPath {
         fun sampleTime(index: Int) = startMs + index * STEP_MS
 
         fun position(epochMillis: Long) = (epochMillis - startMs).toDouble() / STEP_MS
+
+        /**
+         * The samples at which the clocks of [zone] show a whole hour, with that hour: where the hours along a path are marked. From a whole
+         * hour that is every sixth sample, but after the clocks change by part of an hour (Lord Howe's half hour) the hours fall between
+         * those, and every sixth sample would mark 02:30 as 2 (review finding R14-C).
+         */
+        val hourMarks: List<HourMark> by lazy {
+            (0 until sampleCount).mapNotNull { i ->
+                val t = sampleTime(i)
+                val local = t + zone.rules.getOffset(Instant.ofEpochMilli(t)).totalSeconds * 1000L
+                if (Math.floorMod(local, HOUR_MS) != 0L) null else HourMark(i, Math.floorMod(Math.floorDiv(local, HOUR_MS), 24L).toString())
+            }
+        }
     }
+
+    /** A sample of a [Span] that falls on a whole hour, and the hour as it is written on the path. */
+    class HourMark(val index: Int, val label: String)
 
     /** A local day of ten-minute samples shared by the Sun and planets at the same observing site. */
     class Window private constructor(ctx: Ctx, zone: ZoneId, date: LocalDate) :
@@ -86,6 +101,15 @@ object DayPath {
      * the same pass, and the first frame after a crossing builds the next. (Review findings in Package 7 and R14: two searches on samples
      * that began at different moments placed the same crossing up to seconds apart, so a pass could miss the crossing it ended at, or
      * take one still to come as its last and begin after now.)
+     *
+     * A Moon that grazes the horizon can dip past the limit and back between two samples, and that set and rise are not seen (review
+     * finding R14-D: 8 minutes at 69.686° N, 18° E on 1 August 2027, from 22:31 to 22:39 UTC). Such a dip is shallow. It lasts less than
+     * the 10 minutes between two samples, so it goes at most as far past the limit as the altitude curves in 5 minutes: ½·ω²·cos φ·cos δ·
+     * (5 min)², with ω the Moon's 360° in 24 h 50 min, about 19″ where the Moon first grazes the horizon (φ near 62°). A scan every 10
+     * seconds over 2026 and 2027 from 60° to 90° north and south found 73, at most 13″ deep; the independent review found one of 18″ and
+     * 9.9 minutes at 62.17° N on 19 May 2026. The Moon's position is good to about 0.04° (144″) and the sky leaves out 0.36° of
+     * precession. Finding the dips would take finer samples at every graze, chosen from the fixed ones so that all passes still agree, to
+     * show a set and a rise that the model's own error could as well remove.
      */
     fun moonPass(nowMs: Long, latDeg: Double, lonDeg: Double, zone: ZoneId): MoonPass {
         val passMs = PASS_HOURS * HOUR_MS
@@ -94,10 +118,11 @@ object DayPath {
         val dirs = arrayOfNulls<Vec3>(n)
         val aboveLimit = DoubleArray(n)     // the sine of the altitude less that of the limit
         for (i in 0 until n) {
-            val ctx = Ctx(first + i * STEP_MS, latDeg, lonDeg)
-            val dir = Moon.topocentricEnu(ctx)
+            // the direction and the distance from one vector: the same numbers as Moon.topocentricEnu and topocentricDistanceKm give
+            val v = Moon.topocentricVector(Ctx(first + i * STEP_MS, latDeg, lonDeg))
+            val dir = v.normalized()
             dirs[i] = dir
-            aboveLimit[i] = dir.z - sin(Math.toRadians(moonH0Deg(Moon.topocentricDistanceKm(ctx))))
+            aboveLimit[i] = dir.z - sin(Math.toRadians(moonH0Deg(v.length * Moon.EARTH_RADIUS_KM)))
         }
         val all = crossingsOf(aboveLimit, first, STEP_MS)
         val last = all.lastOrNull { it.ms <= nowMs }?.ms
@@ -135,12 +160,22 @@ object DayPath {
     const val PASS_HOURS = 26L
 
     /**
-     * The whole hour of [zone] at or before [t]. Where the clocks go forward by part of an hour (Chatham: 02:45 to 03:45), the hour that
-     * [t] is in may not exist; it is moved on past the gap and so after [t], and the hour before it is the one.
+     * The last moment at or before [t] when the clocks of [zone] show a whole hour. Within one UTC offset that comes every hour; if the
+     * clocks changed less than an hour before [t] and showed no whole hour since, it is the last one before the change, in the offset that
+     * held then. So it is less than two hours before [t] however far the clocks moved: three hours forward (Casey, 2021), a day back
+     * (Alaska, 1867) or part of an hour (Lord Howe, Chatham). Truncating the local time to the hour gave a moment after [t] when the
+     * hour fell in a gap the clocks skipped, and one a day early when the local day was repeated (review finding R14-A).
      */
     private fun hourBefore(t: Long, zone: ZoneId): Long {
-        val h = Instant.ofEpochMilli(t).atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant().toEpochMilli()
-        return if (h > t) h - HOUR_MS else h
+        val rules = zone.rules
+        var at = t
+        while (true) {
+            val offsetMs = rules.getOffset(Instant.ofEpochMilli(at)).totalSeconds * 1000L
+            val hour = Math.floorDiv(at + offsetMs, HOUR_MS) * HOUR_MS - offsetMs
+            val change = rules.previousTransition(Instant.ofEpochMilli(at + 1))?.instant?.toEpochMilli() ?: return hour   // the last change at or before `at`
+            if (hour >= change) return hour
+            at = change - 1
+        }
     }
 
     /** The first moments in the day when the body crosses upwards ([rise]) and downwards ([set]) through the altitude `h0`, as epoch milliseconds, or null. */

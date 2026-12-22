@@ -11,6 +11,22 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The Moon's path at clock changes and after a short move (review findings R14-A to R14-E)
+
+- **Fixed:** where the clocks jumped by more than an hour or by a day (Casey's three hours forward in 2021, Alaska's day back in
+  1867), the whole hour that the Moon's pass begins at could fall after its rise or set: the pass began after now or ended before it,
+  and two passes built within the same hour showed different rises. It is now the last whole hour the clocks showed, in the offset
+  that held then, less than two hours earlier in every zone of the tz database from 1800 to 2050 (R14-A).
+- **Fixed:** the sky kept the Moon's pass for any place within a tenth of a degree but built it for the exact place, so after a short
+  move near the polar circle it could show a rise and a set that the new place does not have. The place is now compared exactly
+  (`MoonPassCache`, R14-B).
+- **Fixed:** the hours along the paths of the Sun, the Moon and the planets were written on every sixth sample, which is half past after
+  a half-hour clock change (Lord Howe Island marked 02:30 as 2). They are now written where the clocks show a whole hour (R14-C).
+- **Changed:** the Moon's direction and distance at each sample come from one vector, 5–8 % less time per pass.
+- **Docs:** across the five tested cases, moonrise and moonset differ from the USNO by at most 3.1 minutes, from 3.06 minutes early to
+  0.57 minutes late. A calendar day without a rise or set does not make a pass without one. A Moon that dips past the horizon and back
+  between two samples, at most about 19″ deep, is not shown (R14-D). 8 new tests.
+
 ### The Sun's up and down through the disc
 
 - **Added:** in the Space view's Milky Way, one cycle of the Sun's up and down through the galaxy's disc, from the Sun along the circle
@@ -27,8 +43,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Added:** the Moon's path across the sky, drawn like the Sun's in the Moon's colour from its position seen from your place every 10
   minutes, so it passes through the marker. It covers the Moon's current pass, 26 hours from its last rise or set, and not the calendar
   day, which would often cut the arc at midnight before the Moon sets. When the Moon is selected it shows the hours and moonrise and
-  moonset by the upper limb (the USNO's rule, `DayPath.moonH0Deg`). Against the USNO's times for Stockholm and Tromsø they are up to 3.3
-  minutes early, mostly from the precession the sky leaves out. The switch "Sun's path" is now "Sun and Moon paths" and turns both on
+  moonset by the upper limb (the USNO's rule, `DayPath.moonH0Deg`). Against the USNO's times for Stockholm and Tromsø they are at most 3.1
+  minutes off (from 3.06 early to 0.57 late), mostly from the precession the sky leaves out. The switch "Sun's path" is now "Sun and Moon paths" and turns both on
   and off; its saved choice is kept. A new pass begins on the first frame after a rise or set, and a Moon that dips below the horizon
   and comes back within the hour before the pass shows the set still to come. Every rise and set comes from one set of samples fixed in
   time, so a pass is the same whenever it is built and always holds the moment it is built for; a rise or set just ahead no longer

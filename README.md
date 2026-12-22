@@ -298,9 +298,13 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   is built: an app started at a moment shows what one already running shows. The path is its topocentric position every 10
   minutes, so it passes through the marker and does not close on itself (the Moon moves about 13° a day against the stars). When the Moon
   is the object in the crosshair or the one you tapped, the hours are marked and moonrise (↑) and moonset (↓) are shown, by the upper limb
-  as the USNO defines them: the centre 34′ of refraction plus the Moon's apparent radius below the horizon, seen from your place. Against
-  the USNO the times are up to about 3 minutes early, mostly because the sky leaves out precession (see "Precession" below). Where the Moon
-  neither rises nor sets that day, the pass is centred on now, moves on each hour, and has neither.
+  as the USNO defines them: the centre 34′ of refraction plus the Moon's apparent radius below the horizon, seen from your place. Across
+  the five tested cases, moonrise and moonset differ from the USNO by at most 3.1 minutes, ranging from 3.06 minutes early to 0.57
+  minutes late, mostly because the sky leaves out precession (see "Precession" below). A calendar day without a rise or a set does not
+  change the pass: it still runs from the last one. Only where the last rise or set is about a day or more ago (the Moon stays up or down far
+  north or south) is the pass centred on now; it moves on each hour and shows the next rise or set if that comes within it. A Moon that
+  dips past the horizon and back between two samples, at most about 19″ deep and under 10 minutes long, is not shown. The hours along the
+  paths are written where the clocks show a whole hour, also after a clock change of half an hour.
 - **The planets' paths today** are drawn the same way for Mercury to Neptune, each in its own colour but fainter and thinner than the Sun's, so
   that seven of them do not drown it (`drawDayPath`, shared with the Sun's path). The path is the planet's real way across your sky for the
   local day: its own position at every 10 minutes (so it passes exactly through the marker, even for a planet that moves a degree in a day),
@@ -746,7 +750,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 616 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 624 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

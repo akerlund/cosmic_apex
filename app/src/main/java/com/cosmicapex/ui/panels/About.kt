@@ -46,7 +46,7 @@ object About {
             "The cosmic microwave background map: Planck 2018 results IV, arXiv:1807.06208, the SMICA map from the Planck Public Data Release 3, served by NASA/IPAC IRSA, with our own motion (the dipole) taken out. " +
                 "Its distance (about 45 billion light-years, comoving) from Planck 2018 results VI, arXiv:1807.06209, Table 2. The temperature 2.72548 K: Fixsen 2009, arXiv:0911.1955. " +
                 "The Sun's path across the sky: computed here from the same Sun position as the marker. The Moon's: from its position seen from your place, " +
-                "with moonrise and moonset by the upper limb and 34′ of refraction, the U.S. Naval Observatory's rule; they come out up to about 3 minutes early, mostly because the sky leaves out precession.",
+                "with moonrise and moonset by the upper limb and 34′ of refraction, the U.S. Naval Observatory's rule; in five tested cases they differ from the USNO's by at most 3.1 minutes (from 3.06 early to 0.57 late), mostly because the sky leaves out precession.",
             "The full list, with how every value was checked and what could not be: docs/SOURCES.md in the project.",
         )),
         Section("What you should know", listOf(

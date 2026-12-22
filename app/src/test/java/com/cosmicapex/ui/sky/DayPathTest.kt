@@ -13,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -169,8 +170,8 @@ class DayPathTest {
      * leaves out precession since J2000 (docs/DESIGN.md), 0.36° in 2026, which shifts the hour angle by up to 1.5 minutes and the
      * declination by up to 0.15°; with the Moon's 0.08° against Horizons ([com.cosmicapex.astro.MoonTest]) and an altitude that changes by
      * at least 0.053° a minute at these events, those 0.23° are worth up to 4.3 minutes more, and the USNO rounds to the minute (0.5).
-     * Measured here: up to 3.1 minutes, all early but Tromsø's rise (0.6 minutes late). A Moon without parallax (about 0.95° too high)
-     * would rise and set some 17 minutes off.
+     * Measured here, across the five cases: at most 3.1 minutes, from 3.06 minutes early to 0.57 minutes late (Tromsø's rise). A Moon
+     * without parallax (about 0.95° too high) would rise and set some 17 minutes off.
      *
      * Each case is a moment and the pass it falls in: with the Moon up, the rise before it and the set after it (on the next day, too); with
      * the Moon down, the set before it and the rise after it.
@@ -266,8 +267,9 @@ class DayPathTest {
     }
 
     /**
-     * The samples fall on whole hours of the time zone, so that the hours marked along the path (every sixth sample) are whole hours, and
-     * each is the Moon's direction at its moment: in a zone 5 h 45 min from UTC, too, where they are not among the pass's own samples.
+     * The samples fall on whole hours of the time zone, so that the hours marked along the path (every sixth sample, where the clocks do
+     * not change in the span) are whole hours, and each is the Moon's direction at its moment: in a zone 5 h 45 min from UTC, too, where
+     * they are not among the pass's own samples.
      */
     @Test fun aMoonPassStartsOnAWholeHour() {
         for (zone in listOf("+01:00", "+05:30", "+05:45", "Europe/Stockholm")) {
@@ -275,7 +277,7 @@ class DayPathTest {
             val t = Instant.ofEpochMilli(p.span.startMs).atZone(ZoneId.of(zone))
             assertEquals("$zone minutes", 0, t.minute); assertEquals("$zone seconds", 0, t.second)
             assertEquals(DayPath.PASS_HOURS * 6 + 1, p.span.sampleCount.toLong())
-            for (i in listOf(0, 77, p.span.sampleCount - 1)) {
+            for (i in 0 until p.span.sampleCount) {
                 assertEquals("$zone sample $i", Moon.topocentricEnu(Ctx(p.span.sampleTime(i), 59.33, 18.07)), p.pts[i])
             }
         }
@@ -314,9 +316,8 @@ class DayPathTest {
 
     private fun pass(place: Place, t: Long) = DayPath.moonPass(t, place.lat, place.lon, place.zone)
 
-    /** All that a pass shows and how long it holds, its samples by the first, middle and last. */
-    private fun DayPath.MoonPass.shown() =
-        listOf(span.startMs, span.sampleCount, rise, set, validFrom, validUntil, pts.first(), pts[pts.size / 2], pts.last())
+    /** All that a pass shows and how long it holds, with every one of its samples. */
+    private fun DayPath.MoonPass.shown() = listOf(span.startMs, span.sampleCount, rise, set, validFrom, validUntil) + pts
 
     /** The passes from [fromUtc] on for [days], each built at the moment the one before it ends, as the sky builds them. */
     private fun chain(place: Place, fromUtc: String, days: Int): List<DayPath.MoonPass> {
@@ -463,9 +464,125 @@ class DayPathTest {
         assertTrue("and holds now", p.validFrom <= now && now < p.validUntil)
     }
 
+    /**
+     * Review finding R14-A (Package 8A.1): the whole hour before a rise or set was its local time cut to the hour, or an hour before that
+     * if the cut fell after it, which only allows for clocks that change by an hour or less. Around clock changes of two hours or more, or
+     * of a day, a pass could begin after now or end before it. Here are the changes Codex found (Casey's three hours forward in 2021,
+     * Nome's day back when Alaska was sold in 1867) and others of each kind: two hours forward (Goose Bay, 1988), a day forward over the
+     * date line (Apia skipped 30 December 2011), a quarter of an hour (Kathmandu, 1986), half an hour (Lord Howe), an hour at 02:45
+     * (Chatham) and an ordinary one (Stockholm). At moments around each, and 13 hours later (where a pass centred on now begins), at both
+     * poles, within the polar circles and further from them, a pass must begin at a whole hour by the clocks and no later than it holds
+     * from, hold now, end inside its span, be the same pass to every sample whenever in that time it is built, and meet the passes before
+     * and after it.
+     */
+    @Test fun clockChangesOfHoursOrADayKeepThePassAroundNow() {
+        val changes = listOf(
+            "Antarctica/Casey" to "2021-09-01T00:00:00Z", "America/Nome" to "1867-10-01T00:00:00Z",
+            "America/Goose_Bay" to "1988-04-01T00:00:00Z", "Pacific/Apia" to "2011-12-01T00:00:00Z",
+            "Asia/Kathmandu" to "1985-12-01T00:00:00Z", "Europe/Stockholm" to "2026-03-01T00:00:00Z",
+            "Australia/Lord_Howe" to "2026-03-01T00:00:00Z", "Pacific/Chatham" to "2026-03-01T00:00:00Z",
+        )
+        val observers = listOf(90.0 to 0.0, -90.0 to 0.0, 69.65 to 80.0, -66.28 to 110.53, 59.33 to 18.07, -0.18 to -78.47)
+        val moments = listOf(-1L, 0L, 1L, 59 * MIN_MS, HOUR_MS, 13 * HOUR_MS, 13 * HOUR_MS + 30 * MIN_MS)
+        for ((zid, after) in changes) {
+            val zone = ZoneId.of(zid)
+            var change = zone.rules.nextTransition(Instant.parse(after))
+            assertNotNull("$zid changes its clocks after $after", change)
+            repeat(2) {
+                val at = change?.instant?.toEpochMilli() ?: return@repeat
+                for (d in moments) for ((lat, lon) in observers) {
+                    val now = at + d
+                    val label = "$zid, $lat° $lon°, at ${Instant.ofEpochMilli(now)}"
+                    val p = DayPath.moonPass(now, lat, lon, zone)
+                    val end = p.span.sampleTime(p.span.sampleCount - 1)
+                    assertTrue("$label: the span begins by the time the pass holds from", p.span.startMs <= p.validFrom)
+                    assertTrue("$label: the pass holds now", p.validFrom <= now && now < p.validUntil)
+                    assertTrue("$label: and ends inside its span", p.validUntil <= end)
+                    val start = Instant.ofEpochMilli(p.span.startMs).atZone(zone)
+                    assertTrue("$label: the span begins on a whole hour ($start)", start.minute == 0 && start.second == 0 && start.nano == 0)
+                    for (t in listOf(p.validFrom, (p.validFrom + p.validUntil) / 2, p.validUntil - 1)) {
+                        assertEquals("$label: the pass built at ${Instant.ofEpochMilli(t)}", p.shown(), DayPath.moonPass(t, lat, lon, zone).shown())
+                    }
+                    assertEquals("$label: the next pass begins where it ends", p.validUntil, DayPath.moonPass(p.validUntil, lat, lon, zone).validFrom)
+                    assertEquals("$label: the last pass ends where it begins", p.validFrom, DayPath.moonPass(p.validFrom - 1, lat, lon, zone).validUntil)
+                }
+                change = zone.rules.nextTransition(change.instant)
+            }
+        }
+    }
+
+    /**
+     * Codex's case for R14-A: at 69.65° N, 80° E the Moon rises at 16:58:41.642 UTC on 2 October 2021, 57 minutes after Casey's clocks
+     * went forward from 00:01 to 03:01. The whole hour before the rise was 03:00 by the new clocks, a time that never was, which became
+     * 18:00 UTC: the pass began after now and left the rise out, and a pass built an hour later, holding the same time, showed it. The
+     * whole hour before is 00:00 by the clocks before the change, 16:00 UTC.
+     */
+    @Test fun theMoonRisingAnHourAfterCaseysClocksJumpedIsInItsPass() {
+        val zone = ZoneId.of("Antarctica/Casey")
+        val now = Instant.parse("2021-10-02T16:58:41.642Z").toEpochMilli()
+        val p = DayPath.moonPass(now, 69.65, 80.0, zone)
+        assertNotNull("a rise", p.rise)
+        assertTrue("the rise is the one at the moment, within a minute", abs(p.rise!! - now) <= MIN_MS)
+        assertEquals("the pass holds from the rise", p.rise, p.validFrom)
+        assertEquals("and its span begins at 00:00 by the clocks before the change", Instant.parse("2021-10-02T16:00:00Z").toEpochMilli(), p.span.startMs)
+        assertTrue("it holds an hour later", p.holds(now + HOUR_MS))
+        assertEquals("and a pass built then is the same", p.shown(), DayPath.moonPass(now + HOUR_MS, 69.65, 80.0, zone).shown())
+    }
+
+    /**
+     * Where the clocks change on a whole hour, the change is itself the whole hour before a crossing in the hour after it: in Stockholm
+     * the clocks go from 02:00 to 03:00 at 01:00 UTC on 29 March 2026, and from 03:00 to 02:00 at 01:00 UTC on 25 October. At 59.33° N
+     * the Moon sets about half an hour after the first change at 53.25° E, and rises about half an hour after the second at 149.25° W:
+     * both passes begin at 01:00 UTC, 03:00 and 02:00 by the new clocks, and not an hour earlier by the old ones.
+     */
+    @Test fun aClockChangeOnTheHourIsTheHourBeforeACrossingAfterIt() {
+        val zone = stockholm.zone
+        for ((change, lon) in listOf("2026-03-29T01:00:00Z" to 53.25, "2026-10-25T01:00:00Z" to -149.25)) {
+            val at = Instant.parse(change).toEpochMilli()
+            val p = DayPath.moonPass(at + HOUR_MS - 1, 59.33, lon, zone)
+            assertTrue("$change: the pass holds from a rise or set in the half hour around 01:30", abs(p.validFrom - (at + 30 * MIN_MS)) < 15 * MIN_MS)
+            assertTrue("$change: which it shows", p.validFrom == p.rise || p.validFrom == p.set)
+            assertEquals("$change: its span begins at the change", at, p.span.startMs)
+        }
+    }
+
+    /**
+     * Review finding R14-C: the hours along a path were written at every sixth sample from its start, which is a whole hour. Where the clocks
+     * change by half an hour (Lord Howe Island, from 02:00 to 02:30 on 4 October 2026 and back from 02:00 to 01:30 on 5 April) every sixth
+     * sample after the change is half past, and 02:30 was marked 2. The hours are now marked where the clocks show one. On Lord Howe's
+     * short day there is no 2 and the 3 comes 15 samples after midnight; on its long day 1 o'clock comes once (the repeated half hour runs
+     * from 01:30 to 02:00) and the 2 also 15 samples after midnight. In Stockholm, every sixth sample, from 0 to 0.
+     */
+    @Test fun theHoursAlongAPathAreTheHoursTheClocksShow() {
+        val lordHowe = ZoneId.of("Australia/Lord_Howe")
+        fun day(date: String, zone: ZoneId) = DayPath.Window(Ctx(LocalDate.parse(date).atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), -31.55, 159.08), zone)
+        val short = day("2026-10-04", lordHowe)
+        assertEquals(listOf("0", "1") + (3..23).map { "$it" } + "0", short.hourMarks.map { it.label })
+        assertEquals(listOf(0, 6, 15, 21), short.hourMarks.take(4).map { it.index })
+        val long = day("2026-04-05", lordHowe)
+        assertEquals((0..23).map { "$it" } + "0", long.hourMarks.map { it.label })
+        assertEquals(listOf(0, 6, 15, 21), long.hourMarks.take(4).map { it.index })
+        val stockholmDay = day("2026-12-21", stockholm.zone)
+        assertEquals((0..24).map { it * 6 }, stockholmDay.hourMarks.map { it.index })
+        assertEquals((0..23).map { "$it" } + "0", stockholmDay.hourMarks.map { it.label })
+
+        // the Moon's passes around Codex's two moments, against the clocks read through java.time
+        for (utc in listOf("2026-10-03T16:00:00Z", "2026-04-04T15:15:00Z")) {
+            val p = DayPath.moonPass(Instant.parse(utc).toEpochMilli(), -31.55, 159.08, lordHowe)
+            val marks = p.span.hourMarks.associateBy { it.index }
+            for (i in 0 until p.span.sampleCount) {
+                val clock = Instant.ofEpochMilli(p.span.sampleTime(i)).atZone(lordHowe)
+                val whole = clock.minute == 0 && clock.second == 0
+                assertEquals("$utc: sample $i at $clock is marked", whole, i in marks)
+                if (whole) assertEquals("$utc: sample $i at $clock", "${clock.hour}", marks.getValue(i).label)
+            }
+        }
+    }
+
     private companion object {
         const val DAY_START_MS = 1797807600000L          // 2026-12-20 23:00 UT = 2026-12-21 00:00 in Stockholm (CET)
         const val MIN_MS = 60_000L
+        const val HOUR_MS = 3_600_000L
         const val DAY_MS = 86_400_000L
     }
 }

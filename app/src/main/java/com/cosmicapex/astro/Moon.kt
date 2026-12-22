@@ -99,8 +99,12 @@ object Moon {
      */
     fun topocentricEnu(ctx: Ctx): Vec3 = topocentricVector(ctx).normalized()
 
-    /** From the observer (at the origin, one Earth radius from the Earth's centre, straight up) to the Moon, in Earth radii. */
-    private fun topocentricVector(ctx: Ctx): Vec3 {
+    /**
+     * From the observer (at the origin, one Earth radius from the Earth's centre, straight up) to the Moon, in Earth radii, in the ENU
+     * frame: [topocentricEnu] is its direction and [topocentricDistanceKm] its length. Where both are wanted for many moments (the Moon's
+     * pass across the sky), one call gives both.
+     */
+    fun topocentricVector(ctx: Ctx): Vec3 {
         val geo = ctx.frame.toEnu(directionJ2000(ctx.epochMillis)) * eclipticOfDate(ctx.epochMillis).distEarthRadii
         return geo - Vec3(0.0, 0.0, 1.0)
     }
