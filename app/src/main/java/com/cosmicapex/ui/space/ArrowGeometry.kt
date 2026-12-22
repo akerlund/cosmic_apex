@@ -1,0 +1,98 @@
+package com.cosmicapex.ui.space
+
+import kotlin.math.hypot
+
+/**
+ * Where an arrow of the Space view (a body's velocity times a time window) is on the screen. Pure maths, no Android.
+ *
+ * The arrow is a segment A–B in the world. It is cut in 3D against the camera's near plane first, because a point behind the camera has no
+ * place on the screen and its projection would put the arrow on the wrong side; only then are the two remaining ends projected, and the
+ * projected segment is cut to the screen. The result says which ends are the real A and B and which are cuts, so that a cut end gets no
+ * arrowhead, and what the user can tap is exactly the visible segment.
+ *
+ * An arrow that is less than [stubPx] long on the screen (both ends in front of the camera) is *exaggerated*: it is replaced by a stub of that
+ * length in the arrow's direction and flagged, so that it can be drawn as "not to scale". Only that is a stub: an arrow that is short on the screen
+ * because the camera cut it is not.
+ */
+object ArrowGeometry {
+    /**
+     * The shortest projected length, in px, that still gives a direction. Screen coordinates are around 10^3 and a double resolves 10^-13 there, so
+     * 10^-6 px leaves seven digits of the direction; anything shorter is rounding noise.
+     */
+    private const val MIN_DIRECTION_PX = 1e-6
+
+    class Placed(
+        /** The visible part of the segment, in screen px, from the A side to the B side. */
+        val x0: Double, val y0: Double, val x1: Double, val y1: Double,
+        /** The end at A / at B is a cut (near plane or screen edge), not the real end. A cut B end gets no head. */
+        val startCut: Boolean, val endCut: Boolean,
+        /** A and B on the screen (the real ends) if they are in front of the camera, whether or not they are inside the screen; else NaN. */
+        val startX: Double, val startY: Double, val tipX: Double, val tipY: Double,
+        /** Drawn as a stub of fixed length because the real arrow is too short to see: not to scale. */
+        val exaggerated: Boolean,
+    ) {
+        val length get() = hypot(x1 - x0, y1 - y0)
+    }
+
+    /**
+     * The arrow from A=([ax],[ay],[az]) to B=([bx],[by],[bz]) (light-years) as seen by [cam], or null if no part of it can be seen.
+     * [stubPx] is the length of a stub and the length below which an arrow becomes one.
+     */
+    fun place(cam: SpaceCamera, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, stubPx: Double): Placed? {
+        val near = cam.distanceLy * 1e-3
+        // camera-relative coordinates, depth along the view direction
+        val a = doubleArrayOf(ax - cam.eyeX, ay - cam.eyeY, az - cam.eyeZ)
+        val b = doubleArrayOf(bx - cam.eyeX, by - cam.eyeY, bz - cam.eyeZ)
+        val za = a[0] * cam.fX + a[1] * cam.fY + a[2] * cam.fZ
+        val zb = b[0] * cam.fX + b[1] * cam.fY + b[2] * cam.fZ
+        val aIn = za >= near; val bIn = zb >= near
+        if (!aIn && !bIn) return null
+        val pa = project(cam, a, za); val pb = project(cam, b, zb)
+        var exaggerated = false
+        var sx0: Double; var sy0: Double; var sx1: Double; var sy1: Double
+        var startCut = false; var endCut = false
+        if (aIn && bIn) {
+            val len = hypot(pb[0] - pa[0], pb[1] - pa[1])
+            if (len < stubPx) {
+                // too short to see: a stub in the screen direction of the arrow, found from a point further along it
+                val dx = b[0] - a[0]; val dy = b[1] - a[1]; val dz = b[2] - a[2]
+                val l = Math.sqrt(dx * dx + dy * dy + dz * dz)
+                if (l <= 0.0) return null
+                val k = cam.distanceLy * 0.02 / l
+                val c = doubleArrayOf(a[0] + dx * k, a[1] + dy * k, a[2] + dz * k)
+                val zc = c[0] * cam.fX + c[1] * cam.fY + c[2] * cam.fZ
+                // The direction on the screen is that of the further point; where that point is too close to A on the screen (or behind the near plane)
+                // the real projected A–B is the same line and gives the same direction. Only an arrow that points exactly along the line of sight has
+                // neither, and is drawn upwards.
+                var ux = 0.0; var uy = -1.0
+                val pc = if (zc >= near) project(cam, c, zc) else null
+                val sl = if (pc != null) hypot(pc[0] - pa[0], pc[1] - pa[1]) else 0.0
+                if (pc != null && sl >= MIN_DIRECTION_PX) { ux = (pc[0] - pa[0]) / sl; uy = (pc[1] - pa[1]) / sl }
+                else if (len >= MIN_DIRECTION_PX) { ux = (pb[0] - pa[0]) / len; uy = (pb[1] - pa[1]) / len }
+                exaggerated = true
+                sx0 = pa[0]; sy0 = pa[1]; sx1 = pa[0] + ux * stubPx; sy1 = pa[1] + uy * stubPx
+            } else { sx0 = pa[0]; sy0 = pa[1]; sx1 = pb[0]; sy1 = pb[1] }
+        } else {
+            // one end behind the near plane: cut the 3D segment where it crosses the plane, then project the cut
+            val k = (near - za) / (zb - za)
+            val m = doubleArrayOf(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k)
+            val pm = project(cam, m, near)
+            if (aIn) { sx0 = pa[0]; sy0 = pa[1]; sx1 = pm[0]; sy1 = pm[1]; endCut = true }
+            else { sx0 = pm[0]; sy0 = pm[1]; sx1 = pb[0]; sy1 = pb[1]; startCut = true }
+        }
+        val out = DoubleArray(5)
+        if (!LightTrail.clip(sx0, sy0, sx1, sy1, 0.0, 0.0, cam.width.toDouble(), cam.height.toDouble(), out)) return null
+        if (out[0] != sx0 || out[1] != sy0) startCut = true
+        if (out[4] > 0.5) endCut = true
+        val tip = if (exaggerated) doubleArrayOf(sx1, sy1) else if (bIn) pb else doubleArrayOf(Double.NaN, Double.NaN)
+        return Placed(
+            out[0], out[1], out[2], out[3], startCut, endCut,
+            if (aIn) pa[0] else Double.NaN, if (aIn) pa[1] else Double.NaN, tip[0], tip[1], exaggerated,
+        )
+    }
+
+    private fun project(cam: SpaceCamera, r: DoubleArray, z: Double): DoubleArray = doubleArrayOf(
+        cam.centreX + cam.focal * (r[0] * cam.rX + r[1] * cam.rY + r[2] * cam.rZ) / z,
+        cam.centreY - cam.focal * (r[0] * cam.uX + r[1] * cam.uY + r[2] * cam.uZ) / z,
+    )
+}

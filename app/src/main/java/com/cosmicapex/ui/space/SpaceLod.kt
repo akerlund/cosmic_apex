@@ -1,0 +1,26 @@
+package com.cosmicapex.ui.space
+
+import com.cosmicapex.astro.SpaceUnits
+import kotlin.math.log10
+
+/**
+ * Which layers of the Space view are visible at which viewing distance. Each layer fades in and out smoothly with log10 of the distance
+ * (in light-years), so nothing pops, and a layer that would be a grey smear at the wrong scale is gone.
+ */
+object SpaceLod {
+    private fun au(x: Double) = log10(SpaceUnits.au(x))
+
+    /** Smoothstep from 0 at [a] to 1 at [b] (log10 of light-years), clamped. */
+    fun ramp(x: Double, a: Double, b: Double): Double {
+        val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0)
+        return t * t * (3 - 2 * t)
+    }
+
+    fun solarSystem(logD: Double) = 1 - ramp(logD, au(300.0), au(3000.0))
+    fun stars(logD: Double) = ramp(logD, au(3000.0), au(30000.0)) * (1 - ramp(logD, log10(3e4), log10(3e5)))
+    fun milkyWay(logD: Double) = ramp(logD, log10(3e3), log10(3e4)) * (1 - ramp(logD, log10(3e6), log10(3e7)))
+    fun localGroup(logD: Double) = ramp(logD, log10(3e4), log10(3e5)) * (1 - ramp(logD, log10(3e7), log10(3e8)))
+    fun nearbyGalaxies(logD: Double) = ramp(logD, log10(3e5), log10(3e6))
+    fun galaxyField(logD: Double) = ramp(logD, log10(3e6), log10(3e7))
+    fun structures(logD: Double) = ramp(logD, log10(3e6), log10(3e7))
+}
