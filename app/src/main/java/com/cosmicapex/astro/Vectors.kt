@@ -56,6 +56,30 @@ object Motions {
     const val LG_L = 271.9
     const val LG_B = 29.6
 
+    /**
+     * The Local Sheet's motion relative to the CMB split into three parts, Tully et al. 2008, ApJ 676, 184 (arXiv:0705.4139), Table 3
+     * "Reference Frame Transformations": 185 ± 20 km/s towards the Virgo Cluster (l, b) = (283.8°, +74.5°); 259 ± 25 km/s away from the
+     * Local Void, (210° ± 7°, −2° ± 6°); and 455 ± 15 km/s from structure beyond 3000 km/s, (299° ± 3°, +15° ± 3°), "centered near the
+     * direction of the Centaurus Cluster". They add up to the table's 631 ± 20 km/s towards (270° ± 3°, +27° ± 3°). The Local Sheet is the
+     * layer of galaxies the Local Group is part of; the table gives the Local Group 66 ± 24 km/s relative to it. See docs/SOURCES.md.
+     */
+    const val VIRGO_PULL_SPEED = 185.0
+    const val VIRGO_PULL_L = 283.8
+    const val VIRGO_PULL_B = 74.5
+    const val VOID_PUSH_SPEED = 259.0
+    const val VOID_PUSH_L = 210.0
+    const val VOID_PUSH_B = -2.0
+    const val LARGE_SCALE_SPEED = 455.0
+    const val LARGE_SCALE_L = 299.0
+    const val LARGE_SCALE_B = 15.0
+
+    /** The three parts above: in the Space view they are drawn fainter than the motions they are part of. */
+    val LOCAL_SHEET_PARTS: Set<String> = setOf("vir", "void", "lss")
+    private val dirVirgoPull = Astro.fromGalactic(VIRGO_PULL_L, VIRGO_PULL_B)
+    private val dirVoidPush = Astro.fromGalactic(VOID_PUSH_L, VOID_PUSH_B)
+    private val dirLargeScale = Astro.fromGalactic(LARGE_SCALE_L, LARGE_SCALE_B)
+    private val tullyTable3: (Ctx) -> List<Pair<String, String>> = { listOf("Source" to "Tully et al. 2008, ApJ 676, 184 (arXiv:0705.4139), Table 3") }
+
     private val galacticSun = SUN_PECULIAR + Vec3(0.0, LSR_ROTATION, 0.0)
     private val dirPeculiar = Astro.galacticToEquatorial(SUN_PECULIAR).normalized()
     private val dirGalactic = Astro.galacticToEquatorial(galacticSun).normalized()
@@ -140,6 +164,30 @@ object Motions {
             "relative to the background radiation", "±15 km/s, ±3° in direction",
             "The Local Group (the Milky Way, Andromeda and others) moves towards Hydra and Centaurus, pulled towards the Great Attractor and the Shapley Supercluster.",
             { LG_SPEED }, { dirLg },
+        ),
+        MotionVector(
+            "vir", "Towards Virgo", 0xFFE3CCFF.toInt(),
+            "the Local Sheet relative to the galaxies within 3000 km/s", "±20 km/s",
+            "One of three parts of our motion relative to the background radiation: the fall towards the Virgo Cluster and the galaxies round it, the nearest big cluster. " +
+                "Tully et al. 2008 split the motion of the Local Sheet, the flat layer of galaxies the Local Group is part of, into this fall, the motion away from the Local Void and a large-scale pull. " +
+                "Drawn from the Local Group, which moves with the Local Sheet to within about 66 km/s.",
+            { VIRGO_PULL_SPEED }, { dirVirgoPull }, tullyTable3,
+        ),
+        MotionVector(
+            "void", "Away from the Local Void", 0xFF8E9BFF.toInt(),
+            "the Local Sheet relative to the galaxies within 3000 km/s", "±25 km/s, ±7° in l, ±6° in b",
+            "One of three parts of our motion relative to the background radiation: away from the Local Void, a big and almost empty region next to the Local Group. " +
+                "There is too little matter in the void to hold on to what lies at its edge, so the galaxies round it move away from it. " +
+                "It points almost at right angles to the fall towards Virgo. The void lies behind the Milky Way's disc, so its shape is poorly known.",
+            { VOID_PUSH_SPEED }, { dirVoidPush }, tullyTable3,
+        ),
+        MotionVector(
+            "lss", "Large-scale pull", 0xFFD98CFF.toInt(),
+            "the Local Sheet relative to the CMB, minus the motion within 3000 km/s", "±15 km/s, ±3° in direction",
+            "The largest of three parts of our motion relative to the background radiation: the pull of everything further away than about 3000 km/s of recession. " +
+                "It points near the Centaurus Cluster, towards the Norma–Hydra–Centaurus complex (the Great Attractor region) with the Shapley Supercluster behind it. " +
+                "With the fall towards Virgo and the motion away from the Local Void it adds up to 631 km/s, which is why the Local Group's arrow does not point straight at the Great Attractor.",
+            { LARGE_SCALE_SPEED }, { dirLargeScale }, tullyTable3,
         ),
         MotionVector(
             "m31", "Andromeda approaching", 0xFFBFD2FF.toInt(),

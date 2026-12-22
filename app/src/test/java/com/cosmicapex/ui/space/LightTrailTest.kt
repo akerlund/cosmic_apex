@@ -159,6 +159,14 @@ class LightTrailTest {
         }
     }
 
+    /** A part of another motion is drawn fainter than a motion, and a selected arrow, part or not, at full strength. */
+    @Test fun thePartsAreFainterUnlessSelected() {
+        assertEquals(0.9f, LightTrail.opacity(selected = false, part = false), 0f)
+        assertEquals(0.55f, LightTrail.opacity(selected = false, part = true), 0f)
+        assertEquals(1f, LightTrail.opacity(selected = true, part = true), 0f)
+        assertEquals(1f, LightTrail.opacity(selected = true, part = false), 0f)
+    }
+
     /** The phase only has to be the same every time for the same id (that is what stops the points from jumping when the list is rebuilt). */
     @Test fun thePhaseBelongsToTheIdAndIsTheSameEveryTime() {
         val phases = Motions.all.map { LightTrail.phaseOf(it.id) }

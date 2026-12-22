@@ -99,6 +99,9 @@ considered were a fixed screen length (readable but says nothing about scale) an
 it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
 curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,
 marked "not to scale" in its label and crossed by a short break mark that stays when the label is dropped; a legend line under the scale axis explains it.
+Beyond the Local Group T stays at the top of the ladder (a billion years; the scale would ask for more than the age of the universe), and the
+arrows from the galactic centre and the Local Group, which are what those views are about, are drawn at a length of their own there, 48 dp
+for 620 km/s and in proportion to the speed (`ArrowTime.minLengthDp`), with the same mark and note. Other stubs are left out that far out unless they are selected.
 
 **Light trails.** The arrows are drawn in style 02 (`ui/space/LightTrail.kt` for the geometry and the timing, pure Kotlin and unit tested;
 `ui/space/LightTrailPainter.kt` for the drawing): a thin glowing line, small points of light that run from the origin to a double open arrowhead
@@ -106,8 +109,8 @@ whose tip is exactly at the vector's real end B. The numbers of the style sheet 
 core, a pass of 2 s) are constants of `LightTrail` and a test pins them. The points of light are denser than on the sheet, one per 16 dp up to ten instead of one per 29 dp up to five. The look depends on the projected
 length alone: under 3 dp a short line, 3–26 one small open head, 26–32 the same with a point of light, 32–48 the double head scaled by
 L / 48, from 48 the full one. The points show direction, not speed (every pass takes the same time); the speed is the number at the tip.
-A short vector is never lengthened to fit the graphics (the app's own stub of 10 dp, marked "not to scale" and crossed by a break mark, is the only exception, and it
-is older than this style), and an arrow whose end is off the screen is cut at the edge and gets no head there.
+A short vector is never lengthened to fit the graphics (the app's own stubs, 10 dp, and beyond the Local Group 48 dp per 620 km/s for the arrows from the galactic centre and the Local Group, marked "not to scale" and crossed by a
+break mark, are the only exception, and they are older than this style), and an arrow whose end is off the screen is cut at the edge and gets no head there.
 Choices made on the way: (1) the glow is a stack of 14 (line) and 18 (head) strokes of falling strength, as in the reference, with the
 widths and strengths worked out once, the gradients built once per colour (the two along the line again only when its length changes; a shader that has been used is never
 modified, because on Android 8 and 9 that would change the arrows drawn earlier in the same frame), and the heads as paths that never
@@ -157,6 +160,9 @@ north, up) from time and place.
 | Sun around the Milky Way | 242.6 km/s | LSR 230 km/s towards l = 90° plus the peculiar motion | The galactic centre | Common value 220–240 km/s |
 | Solar system vs CMB | 369.82 km/s | l = 264.02°, b = 48.25° | The background radiation | Planck 2018 |
 | Milky Way vs CMB | 557–558 km/s | l ≈ 265.7°, b ≈ 28.8° | The background radiation | **Derived**: the Sun's CMB velocity minus its orbit round the centre; ±10 km/s |
+| Towards Virgo | 185 km/s | l = 283.8°, b = +74.5° | Galaxies within 3000 km/s | Tully et al. 2008, Table 3; ±20 km/s |
+| Away from the Local Void | 259 km/s | l = 210°, b = −2° | Galaxies within 3000 km/s | Tully et al. 2008, Table 3; ±25 km/s, ±7° and ±6° |
+| Large-scale pull | 455 km/s | l = 299°, b = +15° | The CMB minus the motion within 3000 km/s | Tully et al. 2008, Table 3; ±15 km/s, ±3° |
 | Local Group vs CMB | 620 km/s | l = 271.9°, b = 29.6° | The background radiation | Particle Data Group CMB review (Scott & Smoot), derived from Planck 2018 I: 620 ± 15 km/s towards (271.9° ± 2.0°, 29.6° ± 1.4°). (Earlier versions wrongly cited Kogut et al. 1993) |
 | Andromeda approaching | 301 km/s (line of sight only) | Towards M31 (RA 10.68°, Dec +41.27°) | The Sun | SIMBAD/NED (−301, −300 ± 4 km/s). Relative to the Milky Way: −109.3 ± 4.4 km/s, van der Marel et al. 2012 |
 | Heliosphere nose | 25.4 km/s | Ecliptic (255.7°, +5.1°) | The local interstellar gas | Bzowski et al. 2015, McComas et al. 2015 (IBEX), checked against the papers' tables |
@@ -252,11 +258,15 @@ because a path the graphics card cannot draw directly is filled on the processor
 | Solar system vs CMB | #FF5CA8 pink |
 | Milky Way vs CMB | #C8FF6B lime |
 | Local Group vs CMB | #B98CFF purple |
+| Towards Virgo | #E3CCFF lavender |
+| Away from the Local Void | #8E9BFF periwinkle |
+| Large-scale pull | #D98CFF orchid |
 | Andromeda approaching | #BFD2FF pale blue |
 | Heliosphere nose | #FFC18A light orange |
 | Total | #FFFFFF white |
 
-The orb's solid core has the radius 3.2 + 0.9 × log10(speed + 1) dp, so that both 0.25 and 620 km/s are visible. The *Total* vector is in the list but off by default. The background is #050816.
+The orb's solid core has the radius 3.2 + 0.9 × log10(speed + 1) dp, so that both 0.25 and 620 km/s are visible. The *Total* vector is in the list but off by default. The three parts of the Local Sheet's motion are drawn at 55 % strength in the Space view
+(the others at 90 %, a selected one at 100 %), so that they read as parts of the Local Group's arrow, not as more motions of their own. The background is #050816.
 The brand material (icon, adaptive layers, wordmark and the four top-bar icons) is in `assets/brand/`. The top bar follows
 `assets/brand/header.html`: on the left the wordmark with the coordinates under it, on the right three buttons, each an icon with its label under it:
 the view (Sky or Space, the label and the icon show where you are), Sensors (or Manual), and the time rate (Real time, or the rate). A button

@@ -1,8 +1,12 @@
 package com.cosmicapex.astro
 
-/** The body that a motion vector belongs to: where its arrow starts in the Space view. */
-enum class Anchor(val label: String) {
-    EARTH("Earth"), SUN("the Sun"), GALAXY("the Milky Way's centre"), LOCAL_GROUP("the Local Group's barycentre"), ANDROMEDA("Andromeda"),
+/**
+ * The body that a motion vector belongs to: where its arrow starts in the Space view. [largeScale] marks the motions of the Milky Way and the
+ * Local Group as a whole, the ones the views beyond the Local Group are about (see [com.cosmicapex.ui.space.ArrowTime.minLengthDp]).
+ */
+enum class Anchor(val label: String, val largeScale: Boolean = false) {
+    EARTH("Earth"), SUN("the Sun"), GALAXY("the Milky Way's centre", largeScale = true), LOCAL_GROUP("the Local Group's barycentre", largeScale = true),
+    ANDROMEDA("Andromeda"),
 }
 
 /** A motion as the Space view draws it: the body, the body's position (light-years) and its velocity (km/s), both in equatorial J2000 axes. */
@@ -12,7 +16,8 @@ class BodyVector(val motion: MotionVector, val anchor: Anchor, val position: Vec
  * Turns the list of motions into arrows that start at the bodies that move.
  *  - rotation, orbit and the total belong to Earth; the solar-apex, galactic, CMB and heliosphere-nose motions belong to the Sun;
  *  - the Milky Way's own motion relative to the CMB (derived, see [Motions]) belongs to the galactic centre;
- *  - the Local Group's motion relative to the CMB belongs to the Local Group's barycentre (the midpoint between the Milky Way and Andromeda);
+ *  - the Local Group's motion relative to the CMB belongs to the Local Group's barycentre (the midpoint between the Milky Way and Andromeda),
+ *    and so do the three parts of the Local Sheet's motion ([Motions.LOCAL_SHEET_PARTS]), as the Local Group moves with the Local Sheet;
  *  - Andromeda's motion is the velocity of Andromeda relative to the Sun. In the Sky view the marker is the direction *to* Andromeda,
  *    but Andromeda moves towards us, so the velocity points the other way: from Andromeda to the Sun.
  */
@@ -21,7 +26,7 @@ object BodyVectors {
         "rot", "orb", "tot" -> Anchor.EARTH
         "apx", "gal", "cmb", "nose" -> Anchor.SUN
         "mw" -> Anchor.GALAXY
-        "lg" -> Anchor.LOCAL_GROUP
+        "lg", "vir", "void", "lss" -> Anchor.LOCAL_GROUP
         "m31" -> Anchor.ANDROMEDA
         else -> throw IllegalArgumentException("no body for the motion '$id'")
     }

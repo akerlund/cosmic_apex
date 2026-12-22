@@ -32,6 +32,21 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### The Milky Way's and the Local Group's arrows far out (owner's observation O03)
+
+- **Changed:** at the Virgo and Cosmos stops no arrows were drawn. T stops at a billion years, which made the Milky Way's and the
+  Local Group's arrows about 11 px long at the Virgo stop, and stubs are left out that far from the solar system. Now the arrows from
+  the galactic centre and the Local Group are drawn at a length of their own once T is at the top of the ladder, 48 dp for 620 km/s
+  and in proportion for the others, with the break mark and the note "not to scale"; they show the directions and the speeds against
+  each other, not the distances. The legend under the scale axis no longer says the stub is 10 dp long.
+
+### What pulls the Local Group (owner's observation O05)
+
+- **Added:** three vectors from the Local Group, Tully et al. 2008's split (ApJ 676, 184, arXiv:0705.4139, Table 3) of the Local
+  Sheet's 631 km/s relative to the CMB: 185 km/s towards Virgo, 259 km/s away from the Local Void and a large-scale pull of 455 km/s
+  near the Centaurus Cluster, the Great Attractor region. They show why the Local Group's arrow does not point straight at the Great
+  Attractor. They are in the vector list, the Sky view and the Space view (fainter than the motions themselves), with info cards.
+
 ### Arrows during camera flights (owner's observation O02)
 
 - **Changed:** a flight between zoom stops passes many steps of the arrows' time window T, and the arrows changed length at each. Now T

@@ -20,11 +20,17 @@ class BodyVectorsTest {
         assertEquals(Anchor.EARTH, a.getValue("orb").anchor)
         assertEquals(Anchor.EARTH, a.getValue("tot").anchor)
         for (id in listOf("apx", "gal", "cmb", "nose")) assertEquals(Anchor.SUN, a.getValue(id).anchor)
-        assertEquals(Anchor.LOCAL_GROUP, a.getValue("lg").anchor)
+        for (id in listOf("lg", "vir", "void", "lss")) assertEquals(Anchor.LOCAL_GROUP, a.getValue(id).anchor)
         assertEquals(Anchor.GALAXY, a.getValue("mw").anchor)
         assertEquals(0.0, (a.getValue("mw").position - SpaceScene.galacticCentre).length, 1e-6)
         assertEquals(Anchor.ANDROMEDA, a.getValue("m31").anchor)
         assertEquals(0.0, (a.getValue("lg").position - SpaceScene.localGroupBarycentre).length, 1e-6)
+    }
+
+    /** Only the Milky Way's and the Local Group's motions, and the three parts of the Local Sheet's, are kept visible beyond the Local Group. */
+    @Test fun onlyTheMilkyWayAndTheLocalGroupAreLargeScale() {
+        val large = BodyVectors.all(ctx).filter { it.anchor.largeScale }.map { it.motion.id }.toSet()
+        assertEquals(setOf("mw", "lg") + Motions.LOCAL_SHEET_PARTS, large)
     }
 
     @Test fun theSpeedOfEveryVectorIsTheListedSpeed() {

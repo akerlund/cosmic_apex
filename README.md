@@ -183,10 +183,18 @@ The east point in equatorial coordinates is `(−sin θ, cos θ, 0)` (`LocalFram
 | Solar system vs CMB | 369.82 km/s | Galactic (l, b) = (264.021°, 48.253°) → RA 167.94°, Dec −6.94° |
 | Milky Way vs CMB (**derived**) | 557–558 km/s | The Sun's CMB velocity minus the Sun's velocity around the centre, in galactic axes: (−36.8, −487.0, +268.7) km/s → (l, b) ≈ (265.7°, 28.8°). Not measured, ±10 km/s (the rotation speed), see [docs/SOURCES.md](docs/SOURCES.md) |
 | Local Group vs CMB | 620 km/s | Galactic (l, b) = (271.9°, 29.6°) → RA 163.0°, Dec −26.0° |
+| Towards Virgo | 185 km/s | (283.8°, +74.5°) → RA 187.7°, Dec +12.4°. One of three parts of the Local Sheet's motion (below) |
+| Away from the Local Void | 259 km/s | (210°, −2°) → RA 99.7°, Dec +1.7°. The second part |
+| Large-scale pull | 455 km/s | (299°, +15°) → RA 187.2°, Dec −47.7°, near the Centaurus Cluster. The third part |
 | Andromeda approaching | 301 km/s (line of sight only, relative to the Sun) | Towards Andromeda (RA 10.68°, Dec +41.27°). Comparison vector, not part of the total |
 | Heliosphere nose | 25.4 km/s | Ecliptic (λ, β) = (255.7°, +5.1°) → RA 255.0°, Dec −17.6° (Ophiuchus). Comparison vector |
 | Total | \|v_rot + v_orbit + v_CMB\| | The direction of the same vector sum |
 
+- **The three parts** are Tully et al. 2008's split (ApJ 676, 184, Table 3) of the Local Sheet's 631 km/s relative to the CMB: the fall
+  towards Virgo, the motion away from the Local Void and the pull of everything beyond 3000 km/s, near the Centaurus Cluster (the Great
+  Attractor region, with Shapley behind it). They add up to 631 km/s towards (270°, +27°), 3° from the Local Group's arrow, and show why
+  that arrow does not point straight at the Great Attractor. The Local Sheet is the layer of galaxies the Local Group is part of; the
+  Local Group moves 66 ± 24 km/s relative to it. In the Space view they are drawn fainter than the motions themselves.
 - **Total** estimates the observer's velocity relative to the CMB. It adds east × 0.4651 cos φ, the modelled orbital
   velocity and Planck's solar-system barycentre velocity. The orbit approximates Earth's barycentric motion. Omitting
   the Sun's wobble and Earth's motion about the Earth–Moon barycentre leaves a small residual. See the
@@ -453,7 +461,10 @@ consequences you should know:
   Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp is replaced by a
   stub of 10 dp in the same direction, marked "not to scale" in its label and crossed by a short break mark, so that it is recognisable even when its label
   is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). A long arrow that is only cut by
-  the screen edge or the camera is not a stub: it gets no head where it is cut, and no break mark.
+  the screen edge or the camera is not a stub: it gets no head where it is cut, and no break mark. Beyond the Local Group (the Virgo
+  and Cosmos stops) T stays at a billion years, so the arrows from the galactic centre and the Local Group are drawn at a length of
+  their own there, 48 dp for the Local Group's 620 km/s and in proportion for the others (the Milky Way's 557 km/s is 43 dp), with the same
+  mark and note: they show the directions and the speeds against each other, not how far the motions go.
 - An arrow is velocity × T, **not a path**. Orbits curve, so over a long T the straight arrow overstates where a body goes.
 - Andromeda's arrow points from Andromeda to the Sun, because the velocity (−301 km/s) is the approach. In the Sky view the marker is
   the direction *to* Andromeda.
@@ -463,7 +474,7 @@ consequences you should know:
 | Earth's rotation, Earth around the Sun, Total | Earth |
 | Solar apex, Sun around the Milky Way, Solar system vs CMB, Heliosphere nose | the Sun |
 | Milky Way vs CMB (derived) | the galactic centre |
-| Local Group vs CMB | the Local Group's barycentre (the midpoint between the Milky Way and Andromeda, an assumption of McConnachie 2012) |
+| Local Group vs CMB, and the three parts of the Local Sheet's motion | the Local Group's barycentre (the midpoint between the Milky Way and Andromeda, an assumption of McConnachie 2012) |
 | Andromeda approaching | Andromeda |
 
 **How an arrow looks: light trails** (style 02 of the design, `ui/space/LightTrail.kt` and `ui/space/LightTrailPainter.kt`). A thin glowing line in the vector's colour, brighter the nearer the head (18 % of the
@@ -685,7 +696,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 539 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 550 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in

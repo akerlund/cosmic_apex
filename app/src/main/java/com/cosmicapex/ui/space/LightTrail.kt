@@ -65,6 +65,15 @@ object LightTrail {
     const val OPACITY_SELECTED = 1f
     const val OPACITY_NORMAL = 0.9f
 
+    /** A part of another motion ([com.cosmicapex.astro.Motions.LOCAL_SHEET_PARTS]) is drawn fainter than the motions themselves, unless it is selected. */
+    const val OPACITY_PART = 0.55f
+
+    fun opacity(selected: Boolean, part: Boolean): Float = when {
+        selected -> OPACITY_SELECTED
+        part -> OPACITY_PART
+        else -> OPACITY_NORMAL
+    }
+
     // ---- geometry
 
     /** [count] is the number of arrowheads (0, 1 or 2), [scale] their size, [shaft] the length of the line up to the notch of the rear head. */

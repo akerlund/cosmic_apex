@@ -24,6 +24,7 @@ import com.cosmicapex.astro.BodyVectors
 import com.cosmicapex.astro.CmbMap
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Galaxy
+import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planet
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SpaceBody
@@ -169,9 +170,6 @@ class SpaceView(context: Context) : View(context) {
          * much time has passed; nothing in this view asks for a picture on every screen frame.
          */
         const val MOVING_FRAME_MS = 15L
-
-        /** The length of the stub that stands for an arrow too short to see, in dp (and the length below which an arrow becomes one). */
-        const val STUB_DP = 10.0
 
         /** Sgr A*: the camera stays 30,000 light-years out, which shows the bulge and the inner disc round it. */
         val SGRA_LOG_DIST = log10(3e4)
@@ -640,7 +638,7 @@ class SpaceView(context: Context) : View(context) {
             // the screen or at the camera's near plane) gets no head, so no false tip appears there.
             val moving = trails.draw(
                 c, g.x0.toFloat(), g.y0.toFloat(), g.x1.toFloat(), g.y1.toFloat(), col, tSec, r.phase, reducedMotion, endClipped = g.endCut,
-                opacity = if (r.selected) LightTrail.OPACITY_SELECTED else LightTrail.OPACITY_NORMAL,
+                opacity = LightTrail.opacity(r.selected, r.id in Motions.LOCAL_SHEET_PARTS),
             )
             if (moving) pulsing = true
             if (g.exaggerated) drawBreakMark(c, g, col)
@@ -682,9 +680,9 @@ class SpaceView(context: Context) : View(context) {
         val speed = v.length
         if (speed <= 0.0) return null
         val end = b.position + v * (SpaceUnits.travelLy(speed, years) / speed)
-        val g = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, STUB_DP * dp) ?: return null
-        // Far out, a stub that is not to scale says nothing (the Earth's rotation next to the Local Group): it is only drawn near the solar system or when selected.
-        if (g.exaggerated && !selected && SpaceLod.solarSystem(camera.logDist) < 0.3) return null
+        val largeScale = b.anchor.largeScale
+        val g = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, ArrowTime.minLengthDp(largeScale, years, speed) * dp) ?: return null
+        if (g.exaggerated && !ArrowTime.drawsStub(largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
         val tipVisible = g.tipX > 0.0 && g.tipX < width && g.tipY > 0.0 && g.tipY < height
         val note = if (g.exaggerated) " · not to scale" else ""
         val id = b.motion.id
@@ -730,7 +728,7 @@ class SpaceView(context: Context) : View(context) {
         val stubLine = if (k.stubs) 14 * dp else 0f
         val extra = (if (k.cmb) 14 * dp else 0f) + stubLine
         drawScaleAxis(c, y - 62 * dp - extra)
-        if (k.stubs) text(c, "A break mark across an arrow: too short to draw to scale, so it is drawn 10 dp long.", 12 * dp, y - 47 * dp, 9f, 0xFFFFE08A.toInt(), 0.95f)
+        if (k.stubs) text(c, "A break mark across an arrow: too short to draw to scale, so it is drawn longer.", 12 * dp, y - 47 * dp, 9f, 0xFFFFE08A.toInt(), 0.95f)
         if (k.cmb) text(c, "Backdrop: the cosmic microwave background, Planck 2018 (±300 µK). Really ≈ 45 billion ly away", 12 * dp, y - 47 * dp - stubLine, 9f, 0xFFFFB07A.toInt(), 0.95f)
         galaxy?.field?.let { f ->
             if (k.fieldNote) text(c, "${Format.num(f.size.toDouble(), 0)} real galaxies from redshift catalogues · gaps are survey coverage, not voids", 12 * dp, y - 33 * dp, 9f, 0xFF9FB0E8.toInt(), 0.95f)

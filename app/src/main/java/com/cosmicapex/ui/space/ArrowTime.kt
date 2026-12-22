@@ -1,8 +1,10 @@
 package com.cosmicapex.ui.space
 
+import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.SpaceUnits
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.max
 
 /**
  * The time window T of the Space view's arrows: an arrow is a body's velocity times T, in the scale of the world, so all arrows share one T
@@ -54,4 +56,29 @@ object ArrowTime {
 
     /** Index of "1 year", the ladder's default before anything has been picked. */
     const val YEAR_INDEX = 5
+
+    /** An arrow shorter than this on the screen is drawn this long, as a stub that is not to scale. */
+    const val STUB_DP = 10.0
+
+    /**
+     * The shortest the Local Group's arrow is drawn once T is at the top of the ladder. Beyond the Local Group T cannot grow (a straight line over
+     * more than a billion years means nothing, and the scale would ask for more than the age of the universe), so the large-scale arrows would
+     * shrink to nothing as you zoom out; instead they stop at a length of their own, not to scale, and keep showing the direction. The others
+     * are shorter in proportion to their speed, so that they can still be compared with each other.
+     */
+    const val LARGE_SCALE_MIN_DP = 48.0
+
+    /**
+     * The shortest an arrow is drawn, in dp: for a [largeScale] motion when [years] is at the top of the ladder, [LARGE_SCALE_MIN_DP] for the
+     * Local Group's speed and in proportion for other speeds (never under [STUB_DP]); else [STUB_DP].
+     */
+    fun minLengthDp(largeScale: Boolean, years: Double, speedKmS: Double): Double =
+        if (largeScale && years >= LADDER.last()) max(STUB_DP, LARGE_SCALE_MIN_DP * speedKmS / Motions.LG_SPEED) else STUB_DP
+
+    /**
+     * Whether a stub is drawn. Far out a stub says nothing (the Earth's rotation next to the Local Group), so it is only drawn near the solar system
+     * ([solarSystem], the solar system's fade-in from [SpaceLod.solarSystem], at least 0.3) or when [selected]. The Milky Way's and the Local
+     * Group's motions are the exception: far out they are what there is to see.
+     */
+    fun drawsStub(largeScale: Boolean, selected: Boolean, solarSystem: Double): Boolean = largeScale || selected || solarSystem >= 0.3
 }
