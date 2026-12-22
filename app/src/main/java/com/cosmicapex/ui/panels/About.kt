@@ -24,7 +24,8 @@ object About {
         Section("What this shows", listOf(
             "Cosmic Apex shows in which direction you are moving through space, and how fast, as markers on the night sky (Sky) and as arrows from the bodies that move (Space).",
             "The speeds are measured against different things, so they cannot all be added. Earth's rotation is relative to Earth's centre, its orbit to the Sun, " +
-                "the Sun's motion among the nearby stars to their local average, its orbit round the galaxy to the galactic centre, and the rest to the cosmic microwave background (CMB). " +
+                "the Sun's motion among the nearby stars to their local average, its orbit round the galaxy to the galactic centre, the heliosphere nose to the gas between the stars, " +
+                "Andromeda's approach to the Sun, and the rest to the cosmic microwave background (CMB). " +
                 "Only rotation + orbit + the solar system's CMB motion add up to the Total.",
         )),
         Section("Reading the Space view", listOf(
@@ -37,7 +38,7 @@ object About {
             "The Sun among the nearby stars: Schönrich, Binney & Dehnen 2010, arXiv:0912.3693. Rotation speed of the galaxy at the Sun (229–240 km/s): Eilers et al. 2019, arXiv:1810.09466; Reid et al. 2014, arXiv:1401.5377; Bland-Hawthorn & Gerhard 2016, arXiv:1602.07702.",
             "Distance to the galactic centre (8.178 kpc): GRAVITY Collaboration 2019, arXiv:1904.05721. The Local Group's velocity (620 km/s): the Particle Data Group's review of the cosmic microwave background.",
             "Andromeda's velocity: van der Marel et al. 2012, arXiv:1205.6864; its position from NASA/IPAC NED. The Sun's motion through the interstellar gas: Bzowski et al. 2015, arXiv:1510.04835, and McComas et al. 2015.",
-            "Planets: JPL's approximate positions (Keplerian elements), and their speeds round the Sun checked against JPL Horizons. Sunrise and sunset: computed here and checked against the U.S. Naval Observatory. The black holes M87* and Sgr A*: the Event Horizon Telescope Collaboration (arXiv:1906.11238, 1906.11243, 2311.08680). The Moon: Paul Schlyter's series. Voyager 1 and 2: JPL Horizons. Stars: the HYG database, with distances from Hipparcos parallaxes and masses from the papers named in the info box.",
+            "Planets: JPL's approximate positions (Keplerian elements), and their speeds round the Sun checked against JPL Horizons. Sunrise and sunset: computed here and checked against the U.S. Naval Observatory. The black holes M87* and Sgr A*: the Event Horizon Telescope Collaboration (arXiv:1906.11238, 1906.11243, 2311.08680). The Moon: Paul Schlyter's series. Voyager 1 and 2: JPL Horizons. Stars: where their positions and magnitudes were first taken from was not recorded; they were checked afterwards against the HYG database (nothing was copied from it). Distances from Hipparcos parallaxes, masses from the papers named in the info box.",
             "Local Group galaxies: McConnachie 2012, arXiv:1204.1562. Nearby galaxies: Karachentsev et al. 2013 (Updated Nearby Galaxy Catalog). The field of 41,637 galaxies: that catalogue, the CfA Redshift Catalog (without the entries it marks as not galaxies) and RC3, through NASA HEASARC. Virgo Cluster distance: Mei et al. 2007, arXiv:astro-ph/0702510.",
             "The cosmic microwave background map: Planck 2018 results IV, arXiv:1807.06208, the SMICA map from the Planck Public Data Release 3, served by NASA/IPAC IRSA, with our own motion (the dipole) taken out. " +
                 "Its distance (about 45 billion light-years, comoving) from Planck 2018 results VI, arXiv:1807.06209, Table 2. The temperature 2.72548 K: Fixsen 2009, arXiv:0911.1955. " +

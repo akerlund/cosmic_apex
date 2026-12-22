@@ -129,8 +129,8 @@ class SpaceView(context: Context) : View(context) {
     // rings that never change: computed once (they were rebuilt every frame)
     private fun ringPts(centre: Vec3, u: Vec3, v: Vec3, r: Double, n: Int) =
         (0 until n).map { k -> val t = 2 * PI * k / n; centre + (u * cos(t) + v * sin(t)) * r }
-    private val mwEx = Galaxy.centreDir
-    private val mwEy = Astro.galacticToEquatorial(Vec3(0.0, 1.0, 0.0))
+    private val mwEx = SpaceScene.discX
+    private val mwEy = SpaceScene.discY
     private val mwDiscRadiusLy = 15.0 * SpaceUnits.LY_PER_KPC
     private val mwDisc = ringPts(SpaceScene.galacticCentre, mwEx, mwEy, mwDiscRadiusLy, 72)
     private val sunOrbitRing = ringPts(SpaceScene.galacticCentre, mwEx, mwEy, Galaxy.centreDistanceLy, 96)

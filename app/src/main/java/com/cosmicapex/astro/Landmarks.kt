@@ -267,7 +267,7 @@ object Landmarks {
             "The first black hole to be photographed. The ring is hot gas glowing round the black hole's shadow, bent by its gravity; the black hole itself is smaller than the ring. It is a landmark here, not a motion: there is no vector for it.",
         ),
         Landmark(
-            "sgra", "Sgr A* (black hole, imaged 2022)", Kind.BLACK_HOLE, 0xFFFFD27A.toInt(), fixed(266.4168, -29.0078),
+            "sgra", "Sgr A* (black hole, imaged 2022)", Kind.BLACK_HOLE, 0xFFFFD27A.toInt(), { Galaxy.sgrADir },
             { "≈ 26,700 light-years" },
             {
                 listOf(
@@ -278,7 +278,7 @@ object Landmarks {
                     "Source" to "Event Horizon Telescope Collaboration 2022, ApJ 930, L12 (arXiv:2311.08680). Position: NED. Distance: GRAVITY Collaboration 2019, A&A 625, L10 (arXiv:1904.05721)",
                 )
             },
-            "The black hole at the centre of our galaxy, the second to be photographed. The Sun goes round it once in about 230 million years. It is marked by the galactic centre's glow; it has no vector of its own.",
+            "The black hole at the centre of our galaxy, the second to be photographed. A circle round it at the Sun's distance and the local rotation speed of ${Motions.LSR_ROTATION.toInt()} km/s takes about ${Galaxy.lapMillionYears} million years; the Sun's real orbit is not a closed circle. It is marked by the galactic centre's glow; it has no vector of its own.",
             marker = false,
         ),
         Landmark(

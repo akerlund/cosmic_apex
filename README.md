@@ -238,7 +238,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   The band's *position* is exact (the same galactic matrix as the vectors). Its *brightness* is constructed:
   0.3 + 0.7·exp(−(l/45°)²), that is strongest towards the centre, and is not a photometric model. It is dimmed below the
   horizon. It is always on and is not in the list. The band replaces the dashed purple plane line.
-- **The galactic centre** (l = 0°, b = 0°, Sgr A*) is marked with a warm glow and the label "≈ 26,700 light-years".
+- **The galactic centre**, Sgr A* (RA 266.4168°, Dec −29.0078°, NED), is marked with a warm glow and the label "≈ 26,700 light-years". It is
+  0.072° from l = 0°, b = 0°, the origin of the galactic coordinates; the marker, the card, Aim there and the Space view all use the black hole's own position.
 - **Markers.** A vector is a small glowing orb, not a crosshair, so that it cannot be confused with the ring in the middle of the
   screen and so that several vectors in the same direction (Total, CMB, Local Group, Andromeda) do not pile up. The orb is a soft glow
   in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, landmarks
@@ -426,7 +427,7 @@ distance linearly. The focus does not move at the same rate: it moves by the *sh
 pans eases the focus directly. The destination is a function that is asked again at every step: a planet is followed while the simulated time runs
 (the camera arrives at where it is when the flight ends), and a card's "Fly there" for a moving body or a vector's anchor does the same. After the
 flight the camera stays where it arrived; it does not follow the body on. A pinch or another flight ends a flight in progress, a drag only turns the
-camera, and with the system's animations off a flight is a jump. Sgr A* is a destination (the adopted galactic centre, at 30,000 ly); an
+camera, and with the system's animations off a flight is a jump. Sgr A* is a destination (the black hole's position, from 30,000 ly); an
 unknown card id leaves the card open and says so in a toast.
 
 **Layers** fade in and out with the viewing distance (`SpaceLod`), so a layer never shows as a smear at the wrong scale:
@@ -619,6 +620,7 @@ Andromeda, the Magellanic Clouds and M33 are the D25 ellipses of RC3, read from 
 | Earth's orbital speed | Time dependent | JPL Table 1, Earth–Moon barycentre relative to the Sun | The orbital vector and Total share this calculation in each snapshot |
 | The Sun's peculiar motion (U, V, W) | 11.1, 12.24, 7.25 km/s | Schönrich, Binney & Dehnen 2010, MNRAS 403, 1829, arXiv:0912.3693 | Verified against the paper |
 | The galaxy's rotation speed at the Sun | 230 km/s | A round adopted value. Literature: 229.0 ± 0.2 (Eilers 2019), 238 (Bland-Hawthorn & Gerhard 2016), 240 ± 8 (Reid 2014) | The largest uncertainty among the physical values. Sgr A*'s proper motion with R₀ = 8.178 kpc gives 248.5 km/s for the Sun's speed around the centre, against 242.6 here (see SOURCES.md, finding 3) |
+| One lap round the centre | about 220 million years | Computed: 2πR₀/v with R₀ = 8.178 kpc and v = 230 km/s gives 218.4 million years (242.2 km/s, the Sun's own speed along the orbit, gives 207.4 million) | A circle for comparison: the Sun's orbit is not closed |
 | CMB dipole | 369.82 km/s towards (l, b) = (264.021°, 48.253°) | Planck 2018 Results I, A&A 641, A1, arXiv:1807.06205 | Verified against the paper. Tested against RA 167.94°, Dec −6.94° |
 | The Local Group | 620 km/s towards (l, b) = (271.9°, 29.6°) | Particle Data Group, "Cosmic Microwave Background" review (Scott & Smoot): 620 ± 15 km/s towards (271.9° ± 2.0°, 29.6° ± 1.4°), derived from Planck 2018 I | Verified. Earlier versions wrongly cited Kogut et al. 1993 (627 ± 22 km/s towards (276°, 30°)) |
 | Galactic → equatorial matrix | Standard J2000 matrix | Rebuilt from the IAU defining angles (NGP α = 192.85948°, δ = +27.12825°, l_NCP = 122.93192°) | Agrees to 5·10⁻¹¹. Tested against the galactic centre, RA 266.40°, Dec −28.94° |
@@ -680,7 +682,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 523 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 532 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in

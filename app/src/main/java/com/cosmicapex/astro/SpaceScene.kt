@@ -7,8 +7,16 @@ package com.cosmicapex.astro
 object SpaceScene {
     val ORIGIN = Vec3(0.0, 0.0, 0.0)
 
-    /** The Milky Way's centre (Sgr A*): direction from the IAU galactic system, distance R₀ = 8.178 kpc (GRAVITY Collaboration 2019). */
-    val galacticCentre: Vec3 = Galaxy.centreDir * Galaxy.centreDistanceLy
+    /** The Milky Way's centre, Sgr A*: its direction (NED), at R₀ = 8.178 kpc (GRAVITY Collaboration 2019), which is measured to it. */
+    val galacticCentre: Vec3 = Galaxy.sgrADir * Galaxy.centreDistanceLy
+
+    /**
+     * The axes of the schematic disc round [galacticCentre]: x is the direction from the Sun to the centre, y the direction of galactic
+     * longitude 90° made square to x. A circle of radius R₀ in this plane then passes through the Sun. The plane is tilted 0.046° from
+     * b = 0°, because Sgr A* is that far below the plane the galactic coordinates define.
+     */
+    val discX: Vec3 = Galaxy.sgrADir
+    val discY: Vec3 = Astro.fromGalactic(90.0, 0.0).let { (it - discX * (it dot discX)).normalized() }
 
     /** Andromeda: NED position, 2.56 million light-years (McConnachie et al. 2005). */
     val andromeda: Vec3 = Andromeda.dir * (Andromeda.DISTANCE_MLY * 1e6)

@@ -27,6 +27,14 @@ class AboutTest {
         for (id in ids) assertTrue("arXiv:$id is not in docs/SOURCES.md", sources.contains(id))
     }
 
+    /** Andromeda and the heliosphere nose are not measured against the CMB, and HYG only checked the stars: it is not their source. */
+    @Test fun namesEachReferenceFrameAndTheStarsCheck() {
+        assertTrue(text.contains("Andromeda's approach to the Sun"))
+        assertTrue(text.contains("the heliosphere nose to the gas between the stars"))
+        assertTrue(text.contains("checked afterwards against the HYG database"))
+        assertTrue(!text.contains("Stars: the HYG database"))
+    }
+
     @Test fun saysWhatIsDerivedAndWhatIsSchematic() {
         for (w in listOf("derived", "schematic", "redshift space", "not measured", "has not been measured")) assertTrue(w, text.lowercase().contains(w))
     }

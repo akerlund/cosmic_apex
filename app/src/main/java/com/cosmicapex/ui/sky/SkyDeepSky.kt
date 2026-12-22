@@ -147,7 +147,7 @@ class SkyDeepSky(
 
     /** The galactic centre (Sgr A*): warm glow, four rays and a label with the distance. */
     fun drawGalacticCentre(c: Canvas, ctx: Ctx, selected: String?) {
-        val e = ctx.frame.toEnu(Galaxy.centreDir)
+        val e = ctx.frame.toEnu(Galaxy.sgrADir)
         val p = proj.projectOnScreen(e) ?: return
         val dim = if (e.z < 0) 0.5f else 1f
         val glow = 26 * dp

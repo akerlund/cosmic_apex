@@ -34,6 +34,21 @@ class SpaceSceneTest {
         assertEquals(26_674.0, SpaceScene.galacticCentre.length, 5.0)
     }
 
+    /** The galaxy's centre in Space is Sgr A* itself (NED), as the Sky marker and the card are, and not the origin of the coordinates. */
+    @Test fun theGalacticCentreIsSgrAStar() {
+        assertEquals(0.0, angleDeg(SpaceScene.galacticCentre, Astro.fromRaDec(266.4168, -29.0078)), 1e-9)
+        assertTrue(angleDeg(SpaceScene.galacticCentre, Astro.fromGalactic(0.0, 0.0)) > 0.07)
+    }
+
+    /** The disc's axes are square and of length one, and the Sun's dashed circle (radius R₀ round the centre) passes through the Sun. */
+    @Test fun theSunsCircleGoesThroughTheSun() {
+        val x = SpaceScene.discX; val y = SpaceScene.discY
+        assertEquals(1.0, x.length, 1e-12); assertEquals(1.0, y.length, 1e-12); assertEquals(0.0, x dot y, 1e-12)
+        val nearest = SpaceScene.galacticCentre - x * Galaxy.centreDistanceLy
+        assertEquals(0.0, nearest.length, 1e-6)                                  // light-years; the old axes missed by about 34 ly
+        assertTrue(angleDeg(y, Astro.fromGalactic(90.0, 0.0)) < 0.1)              // still the direction of l = 90°
+    }
+
     @Test fun andromedaIsAt2Point56MillionLightYearsInTheRightDirection() {
         assertEquals(2.56e6, SpaceScene.andromeda.length, 1.0)
         assertEquals(0.0, angleDeg(SpaceScene.andromeda, Andromeda.dir), 1e-6)

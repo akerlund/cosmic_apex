@@ -120,7 +120,7 @@ object Motions {
         MotionVector(
             "gal", "Sun around the Milky Way", 0xFFFF8A3D.toInt(),
             "relative to the Galactic centre", "±10 km/s",
-            "The Sun's orbit around the centre of the Milky Way: the local rotation speed (about 230 km/s) plus the peculiar motion. Points towards Cygnus near Deneb. One lap takes about 230 million years.",
+            "The Sun's orbit around the centre of the Milky Way: the local rotation speed (about 230 km/s) plus the peculiar motion. Points towards Cygnus near Deneb. A circle of R₀ = ${Galaxy.CENTRE_DISTANCE_KPC} kpc at ${LSR_ROTATION.toInt()} km/s takes about ${Galaxy.lapMillionYears} million years; the Sun's real orbit is not a closed circle.",
             { galacticSun.length }, { dirGalactic },
         ),
         MotionVector(

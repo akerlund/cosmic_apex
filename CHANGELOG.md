@@ -32,6 +32,17 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Sgr A*, the lap round the galaxy and About (review findings F26–F28)
+
+- **Fixed:** the galactic centre's marker stood at l = 0°, b = 0°, the origin of the galactic coordinates, while Sgr A*'s card and Aim there
+  used the black hole's own position, 0.072° away. The marker, the card, Aim there and the Space view's centre of the galaxy and its flight
+  now all use Sgr A*'s position (NED), and the origin stays a definition for the band of the Milky Way.
+- **Fixed:** "one lap takes about 230 million years" had no source. The cards now give about 220 million years, computed as a circle of
+  R₀ = 8.178 kpc at the local rotation speed of 230 km/s, and say that the Sun's real orbit is not a closed circle.
+- **Fixed:** About said that everything after the galactic orbit is measured against the CMB. Andromeda's approach is relative to the Sun
+  and the heliosphere nose to the gas between the stars, and it says so now. It also no longer names the HYG database as the stars' source:
+  the original source of the positions was not recorded, and HYG was used only to check them afterwards.
+
 ### Back, the CMB map and the glows (review findings N02, N08, F33)
 
 - **Fixed:** Back closes the topmost layer first: the About page, then the info card, then the open panel, then the Space view. Only with
@@ -73,7 +84,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Privacy:** cloud backup is off (`allowBackup="false"`), so the saved position stays on the phone. `res/xml/data_extraction_rules.xml` (Android 12 and higher) and
   `backup_rules.xml` (older) say the same for the transfer to a new phone; Lint asks for both files, on a clean build.
 - **Build:** the CI token is read-only, the actions are pinned to commits, the Gradle distribution has a checksum, CI refuses debugging leftovers, and it runs the catalogue tools' offline tests.
-- 523 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
+- 532 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
 
 ### Added
 
