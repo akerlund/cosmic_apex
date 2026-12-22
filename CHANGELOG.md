@@ -11,7 +11,7 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
-### The Moon's path
+### The Moon's path and the About page's Close
 
 - **Added:** the Moon's path across the sky, drawn like the Sun's in the Moon's colour from its position seen from your place every 10
   minutes, so it passes through the marker. It covers the Moon's current pass, 26 hours from its last rise or set, and not the calendar
@@ -23,6 +23,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   time, so a pass is the same whenever it is built and always holds the moment it is built for; a rise or set just ahead no longer
   starts the pass after now, which had the sky build it again every frame (review finding R14). Where the Moon
   stays up or down for a day, the pass around now moves on each hour. 13 new tests.
+- **Changed:** the About page's Close is now at the bottom right, the same kind of action as the info card's (a pale cross and
+  "Close" under a thin line), instead of a small button at the top. The page is opaque, so the bottom menu no longer shows through it.
 
 ### Location replay and the emulator (review findings N04, F10–F12 and N05)
 

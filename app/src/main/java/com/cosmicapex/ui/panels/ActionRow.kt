@@ -21,10 +21,11 @@ import android.widget.TextView
  * is cancelled. One action takes the whole row and has no line beside it. When a label does not fit in its part (a large font on a narrow
  * screen), the actions are stacked at full width with a line between them.
  *
- * [lineInset] is how far the lines are indented from the row's edges: the card's text padding.
+ * [lineInset] is how far the lines are indented from the row's edges: the card's text padding. With [endAligned] the actions keep their own
+ * width and sit at the end of the row, and they are never stacked: the About page's single Close, at the bottom right.
  */
 @SuppressLint("ViewConstructor")   // built in code only, never from XML
-class ActionRow(context: Context, private val lineInset: Int) : LinearLayout(context) {
+class ActionRow(context: Context, private val lineInset: Int, private val endAligned: Boolean = false) : LinearLayout(context) {
     private val dp = resources.displayMetrics.density
     private val topLine = Paint().apply { color = PanelStyle.ROW_LINE }
     private val divider = Paint().apply { color = PanelStyle.ROW_DIVIDER }
@@ -36,18 +37,20 @@ class ActionRow(context: Context, private val lineInset: Int) : LinearLayout(con
 
     init {
         orientation = HORIZONTAL
+        if (endAligned) gravity = Gravity.END
         setWillNotDraw(false)
     }
 
     /** Adds an action. [iconDp] is the icon's square size and [color] its text colour, which also tones the part while it is pressed. */
     fun add(label: String, icon: Int, iconDp: Int, color: Int, typeface: Typeface, onClick: () -> Unit) {
-        addView(Action(context, label, icon, iconDp, color, typeface).apply { setOnClickListener { onClick() } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        val params = if (endAligned) LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT) else LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+        addView(Action(context, label, icon, iconDp, color, typeface).apply { setOnClickListener { onClick() } }, params)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (widths.size != childCount) widths = IntArray(childCount)
         for (i in 0 until childCount) { getChildAt(i).measure(unspecified, unspecified); widths[i] = getChildAt(i).measuredWidth }
-        val stack = MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && actionsStack(widths, MeasureSpec.getSize(widthMeasureSpec))
+        val stack = !endAligned && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && actionsStack(widths, MeasureSpec.getSize(widthMeasureSpec))
         if (stack != stacked) {
             stacked = stack
             orientation = if (stack) VERTICAL else HORIZONTAL

@@ -290,7 +290,8 @@ Interaction:
   a thin line above, two equal halves from edge to edge with a short line between, a turquoise sight and a pale cross as icons
   (`res/drawable/ic_aim_there.xml`, `ic_close.xml`). The whole half is the button and gets a faint tone of its text colour while pressed.
   When a label does not fit (large text on a narrow screen) the two are stacked at full width. The card's text scrolls and the card ends
-  above the bottom menu, so both actions stay in reach.
+  above the bottom menu, so both actions stay in reach. The About page ends with the same kind of row holding only *Close*, at its own
+  width at the bottom right.
 - The time button cycles through real time, 1 min/s, 1 h/s, 1 day/s and 1 wk/s. A long press returns to now. Date and time are
   shown only while time is running faster than real time.
 - The bottom of the screen is a bar of two equal buttons, *Vectors* and *Settings*, and the one panel that is open above it (never both;

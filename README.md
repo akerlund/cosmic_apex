@@ -621,7 +621,8 @@ was lifted first. In both, a pinch is never a tap.
 **The About page** (tap the logo, or "About & sources" in the Settings panel) says in the app what the numbers are, where
 they come from and what to be careful about. Its text is `ui/About.kt`, and a test checks that every paper it names is in
 [docs/SOURCES.md](docs/SOURCES.md). It covers the whole screen, so while it is open the rotation sensor, the clock and the drawing
-behind it stop, as they do when the app is in the background (`SceneGate`).
+behind it stop, as they do when the app is in the background (`SceneGate`). It closes with Back or with *Close* at the bottom right,
+the same kind of action as the info card's, under a thin line where the text ends (`ActionRow` with `endAligned`).
 
 **Back** closes what is on top, one layer at a time: the About page, then the info card, then the open panel, then the Space view.
 With nothing open it leaves the app as usual.
