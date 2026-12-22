@@ -1,0 +1,64 @@
+package com.cosmicapex.ui.panels
+
+import com.cosmicapex.astro.Andromeda
+import com.cosmicapex.astro.Cosmology
+import com.cosmicapex.astro.Galaxy
+import com.cosmicapex.astro.Moon
+import com.cosmicapex.astro.Planets
+import com.cosmicapex.astro.Probes
+import com.cosmicapex.astro.Star
+import com.cosmicapex.astro.Stars
+
+/**
+ * The text of the About page: what the app shows, where the numbers come from and what you should know before you trust them.
+ * Kept as plain data so that a test can check it against docs/SOURCES.md (every paper named here must be documented there).
+ */
+object About {
+    /** The note under the vectors' list, and the message when the cosmic microwave background is switched on. */
+    const val FRAMES_NOTE = "The speeds are measured in different reference frames. The chain that can be added is rotation + Earth's orbit + solar system vs CMB = Total. The motion around the galaxy is already included in the CMB value."
+    const val CMB_NOTE = "The cosmic microwave background: Planck 2018 (SMICA). Blue is colder and red is warmer than the average, by up to ±300 µK on 2.7255 K. Our own motion (the dipole) is taken out."
+
+    class Section(val title: String, val paragraphs: List<String>)
+
+    fun sections(version: String): List<Section> = listOf(
+        Section("What this shows", listOf(
+            "Cosmic Apex shows in which direction you are moving through space, and how fast, as markers on the night sky (Sky) and as arrows from the bodies that move (Space).",
+            "The speeds are measured against different things, so they cannot all be added. Earth's rotation is relative to Earth's centre, its orbit to the Sun, " +
+                "the Sun's motion among the nearby stars to their local average, its orbit round the galaxy to the galactic centre, and the rest to the cosmic microwave background (CMB). " +
+                "Only rotation + orbit + the solar system's CMB motion add up to the Total.",
+        )),
+        Section("Reading the Space view", listOf(
+            "An arrow is the body's speed times a time window T, which is picked from the zoom and written on the screen. It is a straight line, not an orbit: over a long T the straight arrow overstates where the body goes. " +
+                "Arrows that would be too short to see are drawn as a short stub with a break mark across it and marked \"not to scale\".",
+            "The axis at the bottom is logarithmic: every tick is ten times the one before. The marker shows how wide the screen is now. Labels sit in two columns along the screen edges.",
+        )),
+        Section("Sources", listOf(
+            "CMB dipole (369.82 km/s towards l = 264.021°, b = 48.253°): Planck 2018 results I, arXiv:1807.06205. Cosmology for distances from redshift (H0 = 67.66, Ωm = 0.3111): Planck 2018 results VI, arXiv:1807.06209. Redshifts are moved from the Sun's frame to the CMB's as Carr & Davis 2021 show, arXiv:2102.06874.",
+            "The Sun among the nearby stars: Schönrich, Binney & Dehnen 2010, arXiv:0912.3693. Rotation speed of the galaxy at the Sun (229–240 km/s): Eilers et al. 2019, arXiv:1810.09466; Reid et al. 2014, arXiv:1401.5377; Bland-Hawthorn & Gerhard 2016, arXiv:1602.07702.",
+            "Distance to the galactic centre (8.178 kpc): GRAVITY Collaboration 2019, arXiv:1904.05721. The Local Group's velocity (620 km/s): the Particle Data Group's review of the cosmic microwave background.",
+            "Andromeda's velocity: van der Marel et al. 2012, arXiv:1205.6864; its position from NASA/IPAC NED. The Sun's motion through the interstellar gas: Bzowski et al. 2015, arXiv:1510.04835, and McComas et al. 2015.",
+            "Planets: JPL's approximate positions (Keplerian elements), and their speeds round the Sun checked against JPL Horizons. Sunrise and sunset: computed here and checked against the U.S. Naval Observatory. The black holes M87* and Sgr A*: the Event Horizon Telescope Collaboration (arXiv:1906.11238, 1906.11243, 2311.08680). The Moon: Paul Schlyter's series. Voyager 1 and 2: JPL Horizons. Stars: the HYG database, with distances from Hipparcos parallaxes and masses from the papers named in the info box.",
+            "Local Group galaxies: McConnachie 2012, arXiv:1204.1562. Nearby galaxies: Karachentsev et al. 2013 (Updated Nearby Galaxy Catalog). The field of 41,637 galaxies: that catalogue, the CfA Redshift Catalog (without the entries it marks as not galaxies) and RC3, through NASA HEASARC. Virgo Cluster distance: Mei et al. 2007, arXiv:astro-ph/0702510.",
+            "The cosmic microwave background map: Planck 2018 results IV, arXiv:1807.06208, the SMICA map from the Planck Public Data Release 3, served by NASA/IPAC IRSA, with our own motion (the dipole) taken out. " +
+                "Its distance (about 45 billion light-years, comoving) from Planck 2018 results VI, arXiv:1807.06209, Table 2. The temperature 2.72548 K: Fixsen 2009, arXiv:0911.1955. " +
+                "The Sun's path across the sky: computed here from the same Sun position as the marker.",
+            "The full list, with how every value was checked and what could not be: docs/SOURCES.md in the project.",
+        )),
+        Section("What you should know", listOf(
+            "Pointing: how well the sky matches the real one depends on your phone's compass and sensors. The accuracy has not been measured in a field test yet.",
+            "The sky uses J2000 axes with sidereal time of date. Ignoring precession shifts pointing by about 0.35° in 2026. Total uses the Earth–Moon barycentre's orbit around the Sun as an approximation.",
+            "The planet model limits the clock to 1 Jan 1800 through 1 Jan 2050 UTC. Planet paths need a full local day inside this interval. Tap Limit to return to now. Voyager markers use interpolated JPL positions from Earth for ${Probes.RANGE}.",
+            "\"Milky Way vs CMB\" is derived, not measured: the solar system's CMB velocity minus the Sun's velocity round the galactic centre. It rests on the rotation speed and is uncertain by about 10 km/s. " +
+                "The Local Group's barycentre is taken as the midpoint between the Milky Way and Andromeda, which is an assumption.",
+            "Schematic in the Space view: the Milky Way's disc and the ring for the Sun's orbit are drawings, not models, and spiral arms are left out because they were not verified.",
+            "The galaxy field is real galaxies, but it is drawn in redshift space: clusters are stretched along the line of sight. The catalogues cover the sky unevenly, so a gap is not a void. " +
+                "A spot check of 59 of the galaxies against NED found a median difference of 1 km/s in velocity, but 3 of them differed by more than 500 km/s: the old catalogue has a few percent of bad entries.",
+            "Star distances from Hipparcos are poor for a few stars (Deneb, Betelgeuse, Hadar), and only 20 of the 103 stars have a sourced mass.",
+            "The CMB map is an all-sky picture of the oldest light there is, from when the universe was about 1,090 times smaller (redshift 1090, Planck 2018 VI), in colours that show only the tiny differences, ±300 µK, around 2.7255 K. " +
+                "It is drawn as a backdrop at infinity, so no parallax is shown. Planck's SMICA map is filled in where the Galactic plane and bright point sources spoil it (a pale arc near the galactic centre, a few smooth patches): " +
+                "that is made-up detail, kept for presentation, and the pipeline's authors say not to analyse it. The colour palette is our own.",
+            "The Great Attractor and the Shapley Supercluster have no single centre: their markers are approximations. The sizes and tilts of Andromeda, the Magellanic Clouds and M33 were not checked against their source.",
+        )),
+        Section("Version", listOf("Cosmic Apex v$version")),
+    )
+}

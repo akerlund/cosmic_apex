@@ -1,0 +1,33 @@
+package com.cosmicapex.ui.panels
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class AboutTest {
+    private val all = About.sections("1.2.3")
+    private val text = all.joinToString("\n") { it.title + "\n" + it.paragraphs.joinToString("\n") }
+
+    @Test fun everySectionHasText() {
+        assertTrue(all.size >= 5)
+        for (s in all) assertTrue(s.title, s.title.isNotBlank() && s.paragraphs.isNotEmpty() && s.paragraphs.all { it.isNotBlank() })
+    }
+
+    @Test fun showsTheVersion() = assertTrue(text.contains("Cosmic Apex v1.2.3"))
+
+    @Test fun noEncyclopediaIsASource() {
+        for (w in listOf("wikipedia", "encyclopedia", "britannica")) assertTrue(w, !text.lowercase().contains(w))
+    }
+
+    @Test fun everyPaperNamedHereIsDocumentedInSourcesMd() {
+        // the working directory of a unit test is the module's (app/), the documentation is one level up
+        val sources = File("../docs/SOURCES.md").readText()
+        val ids = Regex("""arXiv:([a-z\-]+/\d{7}|\d{4}\.\d{4,5})""").findAll(text).map { it.groupValues[1] }.toSet()
+        assertTrue(ids.size >= 10)
+        for (id in ids) assertTrue("arXiv:$id is not in docs/SOURCES.md", sources.contains(id))
+    }
+
+    @Test fun saysWhatIsDerivedAndWhatIsSchematic() {
+        for (w in listOf("derived", "schematic", "redshift space", "not measured", "has not been measured")) assertTrue(w, text.lowercase().contains(w))
+    }
+}
