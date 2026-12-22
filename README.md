@@ -42,6 +42,26 @@ decisions that remain are written down where they are made, each with its reason
 `AndroidManifest.xml`. Kotlin's official code style is selected (`kotlin.code.style=official`). A style linter such as ktlint or detekt
 is not used: it would be a build plugin, and it would want hundreds of the long lines in the code reflowed.
 
+### On an emulator
+
+The app runs on Android Emulator 36.4.10 with an Android 15 image (API 35, Google APIs, x86_64) when the emulator draws through
+ANGLE: `-gpu swangle`, with Vulkan left at its default. With `swiftshader_indirect`, with `guest`, or with SwiftShader and Vulkan
+switched off, the emulator process itself crashed with a segmentation fault in its RenderThread a few seconds after the app started.
+Which part of the change matters has not been isolated.
+
+```bash
+sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+avdmanager create avd -n apex35 -k "system-images;android-35;google_apis;x86_64" -d medium_phone
+# in ~/.android/avd/apex35.avd/config.ini: hw.gpu.enabled=yes and hw.gpu.mode=swangle
+$ANDROID_SDK_ROOT/emulator/emulator -avd apex35 -no-snapshot -no-boot-anim -gpu swangle
+./gradlew installDebug
+```
+
+`-d pixel_tablet` gives a tablet whose natural orientation is landscape (2560 × 1600), for the display rotations. The commands were
+checked with `-no-window -no-audio` added, so a windowed emulator has not been tried. Use an emulator, not a phone, for narrow
+or wide windows: `adb shell wm size` on a phone makes its launcher lay out the home screen again, and icons that no longer fit
+are removed and do not come back with `wm size reset`.
+
 ### Without your own Android SDK: GitHub Actions
 
 `.github/workflows/android.yml` runs the tests and builds an APK on every push. Download it under
@@ -686,7 +706,8 @@ Known simplifications:
   the thin speed lines, the switches). They can be looked at without touching: `--es panel vectors|settings|none` opens a panel and
   `--ez explain true` unfolds the note. **Not tested by anyone:** every touch on the bar and the rows, the long press, the switches, the
   unit control, the marker's glide between the buttons, screen-reader output, large text, a narrow screen and the Sky view with the menus
-  (the emulator exited with a segmentation fault a few seconds after the install, every time).
+  (the emulator exited with a segmentation fault a few seconds after the install, every time; `-gpu swangle` later fixed that, see
+  "On an emulator").
 - The zoom row (section 12) I have seen on an emulator (Android 35, 1080 × 2400, software rendering), not on the phone:
   the Space view opened at each of the seven levels (the marker, the glow and the bold label are right at every one), at a narrow
   (about 270 dp) and a wide (about 690 dp) screen. **Not tested by anyone:** tapping a level and the

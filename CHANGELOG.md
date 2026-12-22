@@ -11,12 +11,16 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
-### Location replay (review finding N05)
+### Location replay and the emulator (review findings N04, F10–F12 and N05)
 
 - **Fixed:** Android replays its last known location to a new subscription through the listener, so a fix the start-up lookup had
   rejected as too coarse or too old could still replace the saved position. An update stamped at or before the subscription is now
   judged by the same 24 h and 10 km limits, one stamped in the future is refused, and later updates are taken as they come
   (`FixPolicy.usableUpdate`). Found and checked on an Android 15 emulator. 7 new tests.
+- **Verified on an emulator:** the frame schedule after the clock is set back an hour (N04), location fixes with crossed timestamps
+  from Android's `LocationManager` (F10), the fall back to manual control when the sensor is refused (F11), and the sensor axes at all
+  four rotations on a tablet that is landscape by nature (F12).
+- **Docs:** the README says how to start an emulator that runs the app (`-gpu swangle`; other modes crashed the emulator itself).
 
 ### Space view and interaction (review findings F14–F16, F30–F32, N07, SP01–SP15 and R01–R03)
 
