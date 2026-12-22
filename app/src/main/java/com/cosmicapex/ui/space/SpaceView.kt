@@ -126,7 +126,7 @@ class SpaceView(context: Context) : View(context) {
 
     /** Asks for the next picture soon, from a touch: the activity's frame loop draws it, at most [MOVING_FRAME_MS] after the last one. */
     private fun requestFrame() { frameIntervalMs = min(frameIntervalMs, MOVING_FRAME_MS) }
-    private val HUD_BOTTOM_DP = 92f
+    private val AXIS_CLEARANCE_DP = 20f            // the labels end this far above the scale axis, clear of the screen's width written above it
     private var animK = 1f
 
     // rings that never change: computed once (they were rebuilt every frame)
@@ -335,8 +335,9 @@ class SpaceView(context: Context) : View(context) {
         drawSolarCached(c, solar)   // the rings and the orbits
         drawVectors(c)   // the arrows start under the discs of the Sun and the planets, so that the discs stay clear
         drawSolarBodies(c, solar)
+        layoutHud(now)              // first, so that the labels end above the readout as it is laid out, wrapped lines and all
         flushPills(c)
-        drawHud(c, now)
+        c.drawPicture(hudPic)
         val heavy = SpaceLod.galaxyField(logD) > 0.02 || cmbAlpha > 0f
         frameIntervalMs = if (pulsing) (if (heavy) 33L else MOVING_FRAME_MS) else 250L
         if (camera.isFlying || pills.animating || arrowWindow.moving) frameIntervalMs = min(frameIntervalMs, MOVING_FRAME_MS)
@@ -352,9 +353,11 @@ class SpaceView(context: Context) : View(context) {
      * with the camera. The camera can be up to six billion light-years from the Sun, which would shift directions by up to about 8° (asin 6/45) in a true 3D picture; that parallax is not drawn.
      */
     private fun drawCmb(c: Canvas) {
-        cmbAlpha = CmbVisibility.alpha(cmbChoice, true, camera.distanceLy)
-        val layer = cmb ?: return
-        if (cmbAlpha <= 0f || !layer.ready) return
+        val layer = cmb
+        // nothing of it counts (the readout's line, the room kept for it, the heavier frame rate) until the map is there: not while it loads,
+        // and never if it could not be read
+        cmbAlpha = CmbVisibility.shown(cmbChoice, true, camera.distanceLy, layer?.ready == true)
+        if (layer == null || cmbAlpha <= 0f) return
         cmbRot[0] = camera.rX; cmbRot[1] = camera.rY; cmbRot[2] = camera.rZ
         cmbRot[3] = camera.uX; cmbRot[4] = camera.uY; cmbRot[5] = camera.uZ
         cmbRot[6] = camera.fX; cmbRot[7] = camera.fY; cmbRot[8] = camera.fZ
@@ -597,7 +600,7 @@ class SpaceView(context: Context) : View(context) {
     private var arrowRecs: List<ArrowRec> = emptyList()
     private val arrowYears get() = arrowWindow.years
     private var anyStub = false                     // a stub that is not to scale is on the screen: the readout explains the break mark
-    private var directionsOnly = false              // the arrows show directions, not lengths to scale: the readout says so instead of T
+    private var directionWeight = 0.0               // SpaceLod.directionOnly of the last scene: above 0 the arrows are not to scale and the readout says so instead of T
 
     /**
      * Works out where the arrows are on the screen, and how long a time they stand for, when the pose, the world data, the choice of arrows or the
@@ -633,7 +636,7 @@ class SpaceView(context: Context) : View(context) {
         val w = SpaceLod.directionOnly(camera.logDist)
         arrowRecs = if (years == null) emptyList() else all.mapNotNull { buildArrow(it, years, it.motion.id == sel, w) }
         anyStub = arrowRecs.any { it.stub }
-        directionsOnly = w >= 0.5
+        directionWeight = w
     }
 
     private fun drawVectors(c: Canvas) {
@@ -709,7 +712,7 @@ class SpaceView(context: Context) : View(context) {
     /** Places and draws all pills of the frame between the top bar (with the zoom row) and the readout at the bottom. */
     private fun flushPills(c: Canvas) {
         val top = safeTop + 6 * dp
-        val bottom = height - safeBottom - HUD_BOTTOM_DP * dp - (if (cmbAlpha > 0.3f) 14 * dp else 0f) - (if (anyStub) 14 * dp else 0f)
+        val bottom = hudAxisY - AXIS_CLEARANCE_DP * dp
         pills.flush(c, width, height, top, bottom, animK, picks)
     }
 
@@ -717,29 +720,31 @@ class SpaceView(context: Context) : View(context) {
     /** What the readout at the bottom shows: when none of it has changed, the last picture of it is replayed. */
     private data class HudKey(
         val w: Int, val h: Int, val safeTop: Float, val safeBottom: Float, val years: String?, val cmb: Boolean, val fieldNote: Boolean,
-        val hint: Boolean, val span: Double, val stubs: Boolean, val directions: Boolean,
+        val hint: Boolean, val span: Double, val stubs: Boolean, val notToScale: String?,
     )
     private var hudKey: HudKey? = null
     private val hudPic = Picture()
+    private var hudAxisY = 0f                       // where the scale axis is, as the readout was last laid out: the labels end above it
 
-    private fun drawHud(c: Canvas, now: Long) {
+    /** Records the readout into [hudPic] when what it shows has changed, and with it where the scale axis ends up. */
+    private fun layoutHud(now: Long) {
         val key = HudKey(
             width, height, safeTop, safeBottom,
             // the readout of the arrows' scale only when an arrow that uses it is on the screen, and T is on a step (not in a flight or its ease)
-            arrowWindow.step?.takeIf { (arrowRecs.isNotEmpty() && !directionsOnly) || planetArrowDrawn }?.let { ArrowTime.label(it) },
+            arrowWindow.step?.takeIf { (arrowRecs.isNotEmpty() && ArrowTime.toScale(directionWeight)) || planetArrowDrawn }?.let { ArrowTime.label(it) },
             cmbAlpha > 0.3f, galaxy != null && SpaceLod.galaxyField(camera.logDist) > 0.3, hint.visible(now), camera.spanLy, anyStub,
-            directionsOnly && arrowRecs.isNotEmpty(),
+            if (!ArrowTime.toScale(directionWeight) && arrowRecs.isNotEmpty()) ArrowTime.notToScaleNote(directionWeight) else null,
         )
         if (key != hudKey) {
             val rc = hudPic.beginRecording(width, height)
-            drawHudNow(rc, key)
+            hudAxisY = drawHudNow(rc, key)
             hudPic.endRecording()
             hudKey = key
         }
-        c.drawPicture(hudPic)
     }
 
-    private fun drawHudNow(c: Canvas, k: HudKey) {
+    /** Draws the readout and returns the scale axis's y. */
+    private fun drawHudNow(c: Canvas, k: HudKey): Float {
         // (the stops along the top are the zoom row, a view of its own above this one: see ZoomRow)
         // The readout at the bottom, from the bottom up: what is schematic, what the arrows mean, a note on the galaxy field, the break marks and
         // the backdrop, then the scale axis above them. The arrows' and the field's places are kept while they are empty, so that the axis does
@@ -759,21 +764,22 @@ class SpaceView(context: Context) : View(context) {
         slot(schematic, 9f, 0xFF8D97C2.toInt(), 0.9f, 15 * dp, keep = true)
         val arrows = when {
             k.years != null -> "Arrows = speed × ${k.years} of travel"
-            k.directions -> "Arrows show directions only · the speeds are in the labels"
-            else -> null
+            else -> k.notToScale
         }
         slot(arrows, 11f, 0xFFFFE08A.toInt(), 0.95f, 15 * dp, keep = true, bold = true)
         val field = galaxy?.field?.takeIf { k.fieldNote }
         slot(field?.let { "${Format.num(it.size.toDouble(), 0)} real galaxies from redshift catalogues · gaps are survey coverage, not voids" }, 9f, 0xFF9FB0E8.toInt(), 0.95f, 15 * dp, keep = true)
         slot(if (k.stubs) "A break mark across an arrow: too short to draw to scale, so it is drawn longer." else null, 9f, 0xFFFFE08A.toInt(), 0.95f, 14 * dp, keep = false)
         slot(if (k.cmb) "Backdrop: the cosmic microwave background, Planck 2018 (±300 µK). Really ≈ 45 billion ly away" else null, 9f, 0xFFFFB07A.toInt(), 0.95f, 14 * dp, keep = false)
-        drawScaleAxis(c, top - 29 * dp)
+        val axisY = top - 29 * dp
+        drawScaleAxis(c, axisY)
         if (k.hint) {
             var b = safeTop + 20 * dp
             for (l in TextWrap.lines("Drag to rotate · pinch to zoom · tap a level above to fly", maxW) { halfWidth(it, 11f, false) * 2 }) {
                 text(c, l, width / 2f, b, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1); b += 15 * dp
             }
         }
+        return axisY
     }
 
     /** Tick labels of the scale axis: a length in light-years and what it is called. */

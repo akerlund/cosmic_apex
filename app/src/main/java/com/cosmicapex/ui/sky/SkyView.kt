@@ -171,7 +171,7 @@ class SkyView(context: Context) : View(context) {
     /** What a screen reader says for this view: where it looks and what the aim box shows (see [ViewDescription]). */
     fun describe(): String {
         val (az, alt) = Astro.toAltAz(proj.forward)
-        return ViewDescription.sky(az, alt, useSensors, (aim.pinInfo ?: aim.aimInfo)?.title)
+        return ViewDescription.sky(az, alt, useSensors, aimed = aim.aimInfo?.title, pinned = aim.pinInfo?.title)
     }
 
     /** Called on every frame by the activity: draws when the policy above says it is time. */

@@ -459,7 +459,8 @@ every arrow keeps its length on the screen and the figure is not shown; after th
 (`ArrowWindow`). From the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long, the speeds are in the labels,
 and the view says so ("Arrows show directions only"). To scale the Sun's motions would be dots next to the Milky Way, and beyond the
 Local Group T would have to be longer than the age of the universe. Between 3,000 and 30,000 light-years the lengths go over from the
-one to the other, evenly on the log scale (`SpaceLod.directionOnly`). Which arrows are drawn is still decided to scale: a motion that
+one to the other, evenly on the log scale (`SpaceLod.directionOnly`); there no arrow is speed × T, and the view says "Arrows are not to
+scale here" instead of a figure. Which arrows are drawn is still decided to scale: a motion that
 would be a stub there (the Earth's rotation next to the Milky Way) stays out unless it is selected, except the Milky Way's and the
 Local Group's motions and the parts of the Local Sheet's. Near the solar system that has three consequences you should know:
 
@@ -705,7 +706,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 583 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 590 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

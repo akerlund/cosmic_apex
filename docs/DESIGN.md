@@ -102,7 +102,8 @@ marked "not to scale" in its label and crossed by a short break mark that stays 
 From the Galaxy stop outwards the arrows only show directions (the owner's choice): every arrow is 56 dp (`ArrowTime.DIRECTION_DP`), the
 speeds are in the labels, and the readout says "Arrows show directions only" instead of T. To scale, the Sun's motions are dots next to the
 Milky Way, and beyond the Local Group T would have to be longer than the age of the universe. The lengths go over between 3,000 and 30,000
-light-years, evenly on the log scale (`SpaceLod.directionOnly`, `ArrowTime.lengthPx`). Which arrows are drawn is still decided to scale:
+light-years, evenly on the log scale (`SpaceLod.directionOnly`, `ArrowTime.lengthPx`); in that blend the readout says "Arrows are not to
+scale here" (`ArrowTime.notToScaleNote`), since no arrow there is speed × T. Which arrows are drawn is still decided to scale:
 a motion that would be a stub is left out that far out unless it is selected, or is the Milky Way's, the Local Group's or a part of the
 Local Sheet's.
 

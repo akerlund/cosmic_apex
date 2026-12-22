@@ -32,6 +32,27 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Corrections after a second review of the changes below (review findings R04–R13)
+
+- **Fixed:** in the 3,000–30,000 light-year blend the readout said "Arrows = speed × T", though no arrow there is (one was 19 % longer
+  in the review's example). It now says "Arrows are not to scale here", and "Arrows show directions only" only where every arrow is one
+  length.
+- **Fixed:** a pinch, or a vector switched on or off, during the 300 ms ease after a flight left the old T until the scene next changed.
+  The ease now settles on the new scene's step.
+- **Fixed:** the edge labels in Space ended at a fixed height, so a readout broken into more lines put the axis caption among them. They
+  now end above the axis wherever the readout puts it. A CMB map that could not be loaded no longer keeps its legend and its room there.
+- **Fixed:** the saved session also keeps the vectors switched on, a selection whose card Aim there or Fly there hid, Space's camera
+  while Sky is shown, and the pose turned by hand when the sensors were wanted but could not start. In debug builds the observer given by
+  the start intent stays, and no location permission is asked for.
+- **Fixed:** a screen reader said "aimed at" for the object whose box a tap had opened. It now says that the box shows it, and names the
+  object in the crosshair apart.
+- **Fixed:** About now gives the frames of the Local Sheet's three parts (towards Virgo and away from the Local Void relative to the
+  galaxies within 3,000 km/s, the large-scale pull relative to the CMB), and says that the sizes of Andromeda, the Magellanic Clouds
+  and M33 are RC3's instead of that they were not checked.
+- **Fixed:** `tools/verify_galaxy_field.py` drew from all the raw CfA rows, also ones the generator drops, and compared each with the
+  nearest point of any catalogue. It now draws only galaxies in the field, compares each with its own point, refuses a file that the
+  cache does not give, and stops cleanly when NED answers for none. A new run is in SOURCES.md; 8 new offline tests.
+
 ### Android 16 and the saved session (review findings N03, N10)
 
 - **Changed:** the app targets Android 16 (API 36) and is built against it, as Google Play has required for new apps and updates since
@@ -211,8 +232,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   (l, b) ≈ (266°, 29°)). It is derived, not measured: the solar system's CMB velocity minus the Sun's velocity round the centre, ±10 km/s.
 - **About page** with the sources and what to be careful about (tap the logo, or the button at the bottom of the list).
 - A logarithmic **scale axis** at the bottom of the Space view, with a marker for how wide the screen is, and a note on the galaxy field.
-- `tools/verify_galaxy_field.py`: a cross-check of the galaxy field against NED. In the run documented in SOURCES.md, 56 of 59 galaxies
-  agreed in velocity and 3 did not (5 %).
+- `tools/verify_galaxy_field.py`: a cross-check of the galaxy field against NED. In the run documented in SOURCES.md, 55 of 59 galaxies
+  agreed in velocity and 4 did not (7 %).
 - Unit tests for the new code (7 for the zoom scale, 6 for the panels and 13 for the planets' paths and pulses are new).
 
 - When a vector is selected, a thin ring locks on and a faint arc runs from "where we come from" to the marker. The arc is a symbol for

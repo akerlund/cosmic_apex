@@ -1,5 +1,6 @@
 package com.cosmicapex.ui.space
 
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 
@@ -7,7 +8,9 @@ import kotlin.math.ln
  * The arrows' time window T from one frame to the next. At rest T is a step of [ArrowTime]'s ladder, picked for the scene. A camera flight
  * between zoom stops passes many steps, and picking each would make the arrows change length again and again on the way. So from the start
  * of a flight T follows the zoom, and every arrow keeps the length it had on the screen. When the flight ends, T eases in [easeMs] to the
- * step for the new scene (at once with [update]'s `instant`, for reduced motion).
+ * step for the new scene (at once with [update]'s `instant`, for reduced motion). The ease is only for a still camera after a flight: a pinch
+ * (the scale changes) or a vector switched on or off (the scene's step changes) during it settles T at once on the step for the scene as it is
+ * then, so that the last step of a scene that is gone is never kept.
  */
 class ArrowWindow(private val easeMs: Long = EASE_MS) {
     /** T in years. */
@@ -29,6 +32,7 @@ class ArrowWindow(private val easeMs: Long = EASE_MS) {
     private var easeFrom = 0.0
     private var easeTo = 0
     private var easeStart = NOT_EASING
+    private var easePxPerLy = 0.0                   // the scale the ease started at
 
     /**
      * T for this frame, or null when there is nothing to scale. [flying] is whether a camera flight runs, [pxPerLy] the scale at the focus,
@@ -54,8 +58,9 @@ class ArrowWindow(private val easeMs: Long = EASE_MS) {
             }
             following -> {                                      // the flight has just ended
                 following = false
-                if (instant || easeMs <= 0) settle(best) else { easeFrom = years; easeTo = best; easeStart = nowMs; step = null }
+                if (instant || easeMs <= 0) settle(best) else { easeFrom = years; easeTo = best; easeStart = nowMs; easePxPerLy = pxPerLy; step = null }
             }
+            easeStart != NOT_EASING && (abs(pxPerLy / easePxPerLy - 1) > 1e-9 || best != easeTo) -> settle(best)   // the scene changed during the ease
             easeStart != NOT_EASING -> {
                 val t = ((nowMs - easeStart).toDouble() / easeMs).coerceIn(0.0, 1.0)
                 if (t >= 1.0) settle(easeTo) else {

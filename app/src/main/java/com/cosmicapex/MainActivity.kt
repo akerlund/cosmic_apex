@@ -82,7 +82,10 @@ private const val STATE_SPACE = "space"
 private const val STATE_SPACE_CAMERA = "spaceCamera"
 private const val STATE_PANEL = "panel"
 private const val STATE_ABOUT = "about"
-private const val STATE_CARD = "card"
+private const val STATE_SELECTED = "selected"
+private const val STATE_CARD_OPEN = "cardOpen"
+private const val STATE_ENABLED = "enabled"
+private const val STATE_DEBUG_PLACE = "debugPlace"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -131,6 +134,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sensors = SensorControl(orient.available, register = orient::start, unregister = orient::stop)
 
         sky = SkyView(this).apply { simMillis = clock.millis }
+        // the vectors switched on in this session, before the rows of the list are made from them (see onSaveInstanceState)
+        savedInstanceState?.getStringArrayList(STATE_ENABLED)?.let { saved -> sky.enabled = saved.filter { id -> Motions.all.any { it.id == id } }.toMutableSet() }
         settings = Settings(this)
         sky.latDeg = settings.latitude
         sky.lonDeg = settings.longitude
@@ -211,30 +216,35 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         super.onSaveInstanceState(out)
         out.putInt(STATE_RATE, clock.index); out.putLong(STATE_MILLIS, clock.millis)
         out.putBoolean(STATE_SENSORS, sensors.wanted)
+        // the pose turned by hand also when the sensors are wanted, for a phone whose sensor could not be started (manual fallback)
         out.putDouble(STATE_AZ, sky.camAz); out.putDouble(STATE_ALT, sky.camAlt); out.putDouble(STATE_FOV, sky.fovDeg)
+        out.putStringArrayList(STATE_ENABLED, ArrayList(sky.enabled))
         out.putBoolean(STATE_SPACE, spaceMode)
         val cam = space.camera
         out.putDoubleArray(STATE_SPACE_CAMERA, doubleArrayOf(cam.focus.x, cam.focus.y, cam.focus.z, cam.logDist, cam.yawDeg, cam.pitchDeg))
         out.putString(STATE_PANEL, panels.open?.name)
         out.putBoolean(STATE_ABOUT, aboutView.isOpen)
-        out.putString(STATE_CARD, sky.selected?.takeIf { info.visibility == View.VISIBLE })
+        // the selection and its card apart: Aim there and Fly there hide the card and keep the selection
+        out.putString(STATE_SELECTED, sky.selected)
+        out.putBoolean(STATE_CARD_OPEN, info.visibility == View.VISIBLE)
+        if (BuildConfig.DEBUG && debugPlace) out.putDoubleArray(STATE_DEBUG_PLACE, doubleArrayOf(sky.latDeg, sky.lonDeg))
     }
 
     private fun restoreState(b: Bundle) {
+        // a place given by the debug start intent stays in force, so that no permission is asked for and no real fix is listened to
+        if (BuildConfig.DEBUG) b.getDoubleArray(STATE_DEBUG_PLACE)?.takeIf { it.size == 2 }?.let { setPlace(it[0], it[1]) }
         clock.restore(b.getInt(STATE_RATE), b.getLong(STATE_MILLIS))
         sky.simMillis = clock.millis; space.simMillis = clock.millis
-        if (!b.getBoolean(STATE_SENSORS, true)) {
-            setSensors(false)
-            sky.camAz = b.getDouble(STATE_AZ, sky.camAz); sky.camAlt = CameraLimits.clampAlt(b.getDouble(STATE_ALT, sky.camAlt))
-        }
+        if (!b.getBoolean(STATE_SENSORS, true)) setSensors(false)
+        sky.camAz = b.getDouble(STATE_AZ, sky.camAz); sky.camAlt = CameraLimits.clampAlt(b.getDouble(STATE_ALT, sky.camAlt))
         sky.fovDeg = b.getDouble(STATE_FOV, sky.fovDeg).coerceIn(15.0, 140.0)
-        if (b.getBoolean(STATE_SPACE)) {
-            setMode(true)
-            b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
-        }
+        // Space's camera in either view, so that it is where it was when Space is opened again
+        b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
+        if (b.getBoolean(STATE_SPACE)) setMode(true)
         b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
         if (b.getBoolean(STATE_ABOUT)) aboutView.show()
-        b.getString(STATE_CARD)?.let(::select)                          // last, because changing the mode closes the card
+        // last, because changing the mode closes the card
+        b.getString(STATE_SELECTED)?.let { id -> if (b.getBoolean(STATE_CARD_OPEN)) select(id) else if (cardFor(id) != null) sky.selected = id }
     }
 
     override fun onResume() {

@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -123,5 +124,33 @@ class ArrowTimeTest {
         val dirStub = Vec3(scaled.x1 - scaled.x0, scaled.y1 - scaled.y0, 0.0).normalized()
         val dirArrow = Vec3(g.x1 - g.x0, g.y1 - g.y0, 0.0).normalized()
         assertEquals(1.0, dirStub dot dirArrow, 1e-12)
+    }
+
+    /**
+     * Review: in the blend between lengths to scale and directions, a readout of "speed × T" would be false. Checked with the length that is
+     * drawn: where T is given, the drawn length is speed × T on the screen; wherever it differs, T is not given.
+     */
+    @Test fun theReadoutGivesTOnlyWhereTheDrawnLengthIsSpeedTimesT() {
+        val scaled = 101.2                        // px, speed × T × scale for some arrow
+        val direction = ArrowTime.DIRECTION_DP * 2.625
+        for (ly in listOf(60.0, 1_000.0, 3_000.0, 9_000.0, 29_999.0, 30_000.0, 1.6e5)) {
+            val w = SpaceLod.directionOnly(log10(ly))
+            val drawn = ArrowTime.lengthPx(scaled, direction, w)
+            if (ArrowTime.toScale(w)) assertEquals("$ly ly", scaled, drawn, 1e-9)
+            else assertTrue("$ly ly: drawn $drawn px", kotlin.math.abs(drawn - scaled) > 1e-6)
+        }
+        assertTrue(ArrowTime.toScale(SpaceLod.directionOnly(log10(3_000.0))))        // the blend starts just past 3,000 light-years
+        assertFalse(ArrowTime.toScale(SpaceLod.directionOnly(log10(9_000.0))))       // 19 % longer there in the review's case
+        assertFalse(ArrowTime.toScale(SpaceLod.directionOnly(log10(30_000.0))))
+    }
+
+    @Test fun theReadoutSaysDirectionsOnlyWhereEveryArrowIsOneLength() {
+        val direction = ArrowTime.DIRECTION_DP * 2.625
+        for (ly in listOf(9_000.0, 29_000.0, 30_000.0, 1.6e5)) {
+            val w = SpaceLod.directionOnly(log10(ly))
+            val oneLength = listOf(3.0, 101.2, 900.0).all { abs(ArrowTime.lengthPx(it, direction, w) - direction) < 1e-9 }
+            assertEquals("$ly ly", oneLength, ArrowTime.notToScaleNote(w).startsWith("Arrows show directions only"))
+        }
+        assertEquals("Arrows are not to scale here · the speeds are in the labels", ArrowTime.notToScaleNote(SpaceLod.directionOnly(log10(9_000.0))))
     }
 }

@@ -1,10 +1,11 @@
 """F36, F20 and N11 for make_galaxy_field.py and make_space_catalog.py, offline: the downloads are replaced by fixtures."""
 import contextlib, hashlib, io, json, os, shutil, sys, tarfile, tempfile, unittest
+import numpy as np
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import atomic, make_galaxy_field as gf, make_space_catalog as sc, tap
+import atomic, make_galaxy_field as gf, make_space_catalog as sc, tap, verify_galaxy_field as vg
 from fixtures import GOLDEN_RAW, NEARGALCAT_FIELDS, NEARGALCAT_ROWS_FIXTURE, TABLE2, votable
 
 
@@ -357,3 +358,90 @@ class CacheTest(TempDir):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifierTest(TempDir):
+    """tools/verify_galaxy_field.py samples only zcat galaxies that are in the field and compares each with its own point (review: it sampled raw
+    rows, also the ones the generator drops, and took the nearest point of any catalogue)."""
+
+    @staticmethod
+    def named(raw):
+        """GOLDEN_RAW with NED-style zcat names (renaming changes nothing in the field)."""
+        raw = json.loads(json.dumps(raw))
+        for i, r in enumerate(raw["zcat"]):
+            r[0] = "N%d" % (1001 + i)
+        return raw
+
+    def test_the_kept_zcat_rows_are_the_files_zcat_points_in_order(self):
+        units, _, src, stats = gf.build(GOLDEN_RAW)
+        # by hand, as in GoldenOutputTest: Z1 is NGB again, Z4 and Z5 are outside the velocity window
+        self.assertEqual([r[0] for r in stats["zcat_rows"]], ["Z2", "Z3", "Z6", "Z7"])
+        for i, r in enumerate(stats["zcat_rows"]):
+            k = stats["neargalcat"] + i
+            self.assertEqual(src[k], 1)
+            self.assertAlmostEqual(float(units[k] @ gf.unit(r[1], r[2])), 1.0, places=12)
+
+    def test_the_sample_is_taken_only_from_galaxies_in_the_field(self):
+        raw = {"neargalcat": [["NGB", 150.0, 69.0, 3.6, 40]],
+               "zcat": [["I3589", 150.0002, 69.0001, 2000, 3],     # the same galaxy as NGB: not in the field
+                        ["U7", 120.0, 30.0, 9000, 40],            # a component of a multiple-nucleus galaxy: dropped
+                        ["N4874", 194.9, 27.9, 6900, -5],         # in the field
+                        ["N100", 60.0, -10.0, 1200, 10],          # in the field, but below the verifier's 1,500 km/s
+                        ["A1234+56", 70.0, 10.0, 8000, 5]],       # in the field, but NED is not asked about such names
+               "rc3": []}
+        _, _, _, stats = gf.build(raw)
+        self.assertEqual([(i, r[0]) for i, r in vg.candidates(stats)], [(1, "N4874")])
+
+    def test_the_offset_is_to_the_galaxys_own_point_and_not_the_nearest(self):
+        d = 100.0
+        p = gf.unit(194.9, 27.9) * d * vg.MLY_PER_MPC
+        xyz = np.array([p * 1.01, p + 0.3])             # its own point is 1 Mpc out; another point is nearer
+        self.assertAlmostEqual(vg.file_offset_mpc(xyz, 0, 194.9, 27.9, d), 1.0, places=6)
+
+    def test_no_answer_from_ned_gives_no_summary(self):
+        self.assertIsNone(vg.summary([]))
+        self.assertIsNone(vg.summary([("NGC 1", "no NED answer"), ("NGC 2", "no NED answer")]))
+
+    def test_the_summary_of_the_answers(self):
+        s = vg.summary([("NGC 1", 2.0, 5000.0, 4990.0, 70.0, 70.1, 0.01), ("NGC 2", "no NED answer"),
+                        ("NGC 3", 40.0, 6000.0, 6600.0, 85.0, 93.0, 0.03)])
+        self.assertEqual(s["answers"], 2)
+        self.assertEqual(s["sep_arcsec"][0], 21.0)
+        self.assertEqual(s["dv_kms"][2], 600.0)
+        self.assertEqual([o[0] for o in s["check"]], ["NGC 3"])
+
+    def run_main(self, raw, field_raw, answer):
+        self.put("raw.json", json.dumps(raw).encode())
+        units, dist, src, _ = gf.build(field_raw)
+        self.put("g.bin", gf.encode(units, dist, src))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(vg, "ned", answer), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = vg.main(["--cache", self.path("raw.json"), "--bin", self.path("g.bin")])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_main_compares_each_galaxy_with_its_point(self):
+        raw = self.named(GOLDEN_RAW)
+        rows = {"NGC " + r[0][1:]: r for r in raw["zcat"]}
+        answer = lambda name: (name, rows[name][1], rows[name][2], rows[name][3] / vg.C)    # NED agrees exactly
+        code, out, _ = self.run_main(raw, raw, answer)
+        self.assertEqual(code, 0)
+        # Z2, Z6 and Z7 (renamed) are in the field and inside 1,500-25,000 km/s; Z3 at 1,100 km/s is not asked about
+        self.assertIn("asked NED about 3 of the 3 named zcat galaxies in the field, answers for 3", out)
+        self.assertIn("in the file to where it should be, Mpc: median 0.000, max 0.000", out)
+        self.assertNotIn("CHECK", out)
+
+    def test_main_stops_when_ned_answers_for_none(self):
+        raw = self.named(GOLDEN_RAW)
+        code, out, err = self.run_main(raw, raw, lambda name: None)
+        self.assertEqual(code, 1)
+        self.assertIn("answers for 0", out)
+        self.assertIn("NED answered for none", err)
+
+    def test_main_refuses_a_file_from_another_cache(self):
+        raw = self.named(GOLDEN_RAW)
+        other = json.loads(json.dumps(raw)); other["rc3"] = other["rc3"][:2]
+        def never(name):
+            raise AssertionError("NED must not be asked")
+        code, _, err = self.run_main(raw, other, never)
+        self.assertEqual(code, 1)
+        self.assertIn("not made from this cache", err)

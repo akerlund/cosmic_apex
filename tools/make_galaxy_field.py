@@ -162,8 +162,20 @@ def drop_non_galaxies(zrows):
     return kept, dropped
 
 
+def redshift_part(rows, apex):
+    """The rows of a redshift catalogue ([name, ra, dec, cz, ...]) inside the velocity window: their unit vectors, comoving distances (Mpc) and
+    the rows themselves, in the same order."""
+    ra = np.array([r[1] for r in rows], dtype=float); dec = np.array([r[2] for r in rows], dtype=float); v = np.array([r[3] for r in rows], dtype=float)
+    u = unit(ra, dec)
+    ok = np.isfinite(v) & np.isfinite(ra) & np.isfinite(dec)
+    z = cmb_frame_z(v / C_KMS, u @ apex)
+    ok &= (C_KMS * z >= V_MIN) & (C_KMS * z <= V_MAX)
+    return u[ok], comoving_mpc(z[ok]), [r for r, k in zip(rows, ok) if k]
+
+
 def build(raw):
-    """The galaxy field from the raw rows: unit vectors, distances (Mpc), source codes, and a dict of the counts on the way."""
+    """The galaxy field from the raw rows: unit vectors, distances (Mpc), source codes, and a dict of the counts on the way. The dict also
+    holds "zcat_rows", the zcat rows that are in the field, in the file's order: the i-th is point neargalcat + i (tools/verify_galaxy_field.py)."""
     apex = galactic_to_equatorial(CMB_L, CMB_B)
     stats = {}
 
@@ -174,23 +186,16 @@ def build(raw):
     ng_d = np.array([r[3] for r in ng])
     tree = cKDTree(ng_all)
 
-    def redshift_part(rows):
-        ra = np.array([r[1] for r in rows]); dec = np.array([r[2] for r in rows]); v = np.array([r[3] for r in rows], dtype=float)
-        u = unit(ra, dec)
-        ok = np.isfinite(v) & np.isfinite(ra) & np.isfinite(dec)
-        z = cmb_frame_z(v / C_KMS, u @ apex)
-        ok &= (C_KMS * z >= V_MIN) & (C_KMS * z <= V_MAX)
-        return u[ok], comoving_mpc(z[ok])
-
     zrows, dropped = drop_non_galaxies(raw["zcat"])
     stats["zcat_not_galaxies"] = dropped
     stats["zcat_no_type"] = sum(1 for r in raw["zcat"] if r[4] is None)
-    z_u, z_d = redshift_part(zrows)
+    z_u, z_d, z_rows = redshift_part(zrows, apex)
     keep = ~match(z_u, tree, MATCH_ARCSEC)
     z_u, z_d = z_u[keep], z_d[keep]
+    stats["zcat_rows"] = [r for r, k in zip(z_rows, keep) if k]
     tree2 = cKDTree(np.concatenate([ng_all, z_u]))
 
-    r_u, r_d = redshift_part(raw["rc3"])
+    r_u, r_d, _ = redshift_part(raw["rc3"], apex)
     keep = ~match(r_u, tree2, MATCH_ARCSEC)
     r_u, r_d = r_u[keep], r_d[keep]
 

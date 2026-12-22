@@ -35,6 +35,14 @@ class AboutTest {
         assertTrue(!text.contains("Stars: the HYG database"))
     }
 
+    /** Review: the parts towards Virgo and away from the Local Void are not relative to the CMB, and the galaxies' sizes were checked against RC3. */
+    @Test fun namesTheFramesOfTheLocalSheetsPartsAndWhereTheSizesComeFrom() {
+        assertTrue(text.contains("relative to the galaxies within 3,000 km/s of recession"))
+        assertTrue(text.contains("the motion relative to the CMB with those two taken out"))
+        assertTrue(text.contains("RC3 catalogue's D25 diameters"))
+        assertTrue(!text.contains("were not checked against their source"))
+    }
+
     @Test fun saysWhatIsDerivedAndWhatIsSchematic() {
         for (w in listOf("derived", "schematic", "redshift space", "not measured", "has not been measured")) assertTrue(w, text.lowercase().contains(w))
     }

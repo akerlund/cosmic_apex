@@ -66,4 +66,14 @@ class CmbVisibilityTest {
         assertEquals(CmbChoice.AUTO, CmbChoice.parse(null))
         assertEquals(CmbChoice.AUTO, CmbChoice.parse("junk"))
     }
+
+    /** Review: a map that is still loading, or could not be read, shows nothing: no line in the readout and no room kept for one. */
+    @Test fun nothingShowsUntilTheMapIsReady() {
+        for (d in listOf(1.0, 1e7, 2.5e9)) {
+            assertEquals(0f, CmbVisibility.shown(CmbChoice.ON, true, d, ready = false), 0f)
+            assertEquals(CmbVisibility.alpha(CmbChoice.ON, true, d), CmbVisibility.shown(CmbChoice.ON, true, d, ready = true), 0f)
+        }
+        assertEquals(0f, CmbVisibility.shown(CmbChoice.AUTO, true, 2.5e9, ready = false), 0f)
+        assertTrue(CmbVisibility.shown(CmbChoice.AUTO, true, 2.5e9, ready = true) > 0.3f)
+    }
 }

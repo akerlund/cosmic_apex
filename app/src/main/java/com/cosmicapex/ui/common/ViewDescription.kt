@@ -16,8 +16,11 @@ object ViewDescription {
         return compass[((a / 45.0).roundToInt()) % 8]
     }
 
-    /** The Sky view looking at [azDeg], [altDeg], steered by the sensors or by hand, with the name of the object in the aim box if there is one. */
-    fun sky(azDeg: Double, altDeg: Double, sensors: Boolean, aimed: String?): String {
+    /**
+     * The Sky view looking at [azDeg], [altDeg], steered by the sensors or by hand. [pinned] is the object whose box was opened by a tap: the box
+     * shows it wherever the view turns. [aimed] is the object in the crosshair, said apart from the pinned one, since it is somewhere else.
+     */
+    fun sky(azDeg: Double, altDeg: Double, sensors: Boolean, aimed: String?, pinned: String?): String {
         val alt = (altDeg / 5.0).roundToInt() * 5
         val height = when {
             alt >= 90 -> "straight up"
@@ -28,7 +31,9 @@ object ViewDescription {
         }
         val look = if (alt >= 90 || alt <= -90) height else "${compassPoint(azDeg)}, $height"
         val steer = if (sensors) "follows the phone" else "turned by hand"
-        return "Sky view, $steer. Looking $look." + (aimed?.let { " Aimed at $it." } ?: "")
+        val box = pinned?.let { " The box shows $it, which was tapped." } ?: ""
+        val crosshair = aimed?.takeIf { it != pinned }?.let { " Aimed at $it." } ?: ""
+        return "Sky view, $steer. Looking $look.$box$crosshair"
     }
 
     /** The Space view near the zoom level [level], with the screen [span] across (as [com.cosmicapex.ui.space.SpaceFormat.length] writes it). */

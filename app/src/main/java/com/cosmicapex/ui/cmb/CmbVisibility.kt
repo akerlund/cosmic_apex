@@ -20,6 +20,12 @@ object CmbVisibility {
     const val FADE_FROM_LY = 8e8
     const val FULL_AT_LY = 2.5e9
 
+    /**
+     * [alpha], or 0 while the map is not there to draw (it is still loading, or it could not be read): then nothing about it shows, neither the
+     * readout's line nor the room kept for it, and it does not make the frames heavier.
+     */
+    fun shown(choice: CmbChoice, inSpace: Boolean, distanceLy: Double, ready: Boolean): Float = if (ready) alpha(choice, inSpace, distanceLy) else 0f
+
     /** 0..1: how much of the layer to draw for the choice, the view (Sky or Space) and the Space camera's distance from its focus. */
     fun alpha(choice: CmbChoice, inSpace: Boolean, distanceLy: Double): Float = when (choice) {
         CmbChoice.ON -> 1f

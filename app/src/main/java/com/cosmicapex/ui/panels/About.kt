@@ -27,6 +27,8 @@ object About {
                 "the Sun's motion among the nearby stars to their local average, its orbit round the galaxy to the galactic centre, the heliosphere nose to the gas between the stars, " +
                 "Andromeda's approach to the Sun, and the rest to the cosmic microwave background (CMB). " +
                 "Only rotation + orbit + the solar system's CMB motion add up to the Total.",
+            "The Local Sheet's motion relative to the CMB is also shown in three parts (Tully et al. 2008), which add up to it. The fall towards Virgo and the motion away from the Local Void " +
+                "are relative to the galaxies within 3,000 km/s of recession; the large-scale pull is the motion relative to the CMB with those two taken out.",
         )),
         Section("Reading the Space view", listOf(
             "Near the solar system and among the stars an arrow is the body's speed times a time window T, which is picked from the zoom and written on the screen. It is a straight line, not an orbit: over a long T the straight arrow overstates where the body goes. " +
@@ -54,12 +56,13 @@ object About {
                 "The Local Group's barycentre is taken as the midpoint between the Milky Way and Andromeda, which is an assumption.",
             "Schematic in the Space view: the Milky Way's disc and the ring for the Sun's orbit are drawings, not models, and spiral arms are left out because they were not verified.",
             "The galaxy field is real galaxies, but it is drawn in redshift space: clusters are stretched along the line of sight. The catalogues cover the sky unevenly, so a gap is not a void. " +
-                "A spot check of 59 of the galaxies against NED found a median difference of 1 km/s in velocity, but 3 of them differed by more than 500 km/s: the old catalogue has a few percent of bad entries.",
+                "A spot check of 59 of the galaxies against NED found a median difference below 1 km/s in velocity, but 4 of them differed by more than 500 km/s: the old catalogue has a few percent of bad entries.",
             "Star distances from Hipparcos are poor for a few stars (Deneb, Betelgeuse, Hadar), and only 20 of the 103 stars have a sourced mass.",
             "The CMB map is an all-sky picture of the oldest light there is, from when the universe was about 1,090 times smaller (redshift 1090, Planck 2018 VI), in colours that show only the tiny differences, ±300 µK, around 2.7255 K. " +
                 "It is drawn as a backdrop at infinity, so no parallax is shown. Planck's SMICA map is filled in where the Galactic plane and bright point sources spoil it (a pale arc near the galactic centre, a few smooth patches): " +
                 "that is made-up detail, kept for presentation, and the pipeline's authors say not to analyse it. The colour palette is our own.",
-            "The Great Attractor and the Shapley Supercluster have no single centre: their markers are approximations. The sizes and tilts of Andromeda, the Magellanic Clouds and M33 were not checked against their source.",
+            "The Great Attractor and the Shapley Supercluster have no single centre: their markers are approximations. " +
+                "In Sky, the sizes of Andromeda, the Magellanic Clouds and M33 are the RC3 catalogue's D25 diameters, read at NASA HEASARC. Only Andromeda is drawn with its tilt; the others are circles of their mean diameter.",
         )),
         Section("Version", listOf("Cosmic Apex v$version")),
     )

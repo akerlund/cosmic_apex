@@ -95,4 +95,33 @@ class ArrowWindowTest {
         assertEquals(1.0, w.update(true, 4.0, 32, false) { year }!!, 0.0)
         assertEquals(0.5, w.update(true, 8.0, 48, false) { year }!!, 1e-12)
     }
+
+    /**
+     * Review: fly to the Stars stop, then pinch further in within the ease. The ease aimed at the step for the arrival; the pinch makes a new scene
+     * with another step, and T must settle on that one at once, not finish the ease on the old step and keep it while the camera rests.
+     */
+    @Test fun aPinchDuringTheEaseSettlesOnTheNewScenesStep() {
+        val tenThousand = ladder.indexOfFirst { it == 1e4 }
+        val threeThousand = ladder.indexOfFirst { it == 3e3 }
+        val w = ArrowWindow()
+        w.update(false, 1e-3, 0, false) { million }
+        w.update(true, 1.0, 16, false) { tenThousand }                 // the flight
+        w.update(false, 1.0, 32, false) { tenThousand }                // it ends: the ease towards 10,000 years begins
+        assertTrue(w.moving)
+        assertEquals(3e3, w.update(false, 2.5, 48, false) { threeThousand }!!, 0.0)   // pinched in, 100 ms into the ease
+        assertEquals(threeThousand, w.step)
+        assertFalse(w.moving)
+    }
+
+    /** The same when a vector is switched on or off during the ease: the camera is still, but the scene's step is another. */
+    @Test fun aVectorSwitchedDuringTheEaseSettlesOnTheNewStep() {
+        val w = ArrowWindow()
+        w.update(false, 1e-3, 0, false) { million }
+        w.update(true, 1.0, 16, false) { year }
+        w.update(false, 1.0, 32, false) { year }
+        assertTrue(w.moving)
+        assertEquals(1e6, w.update(false, 1.0, 48, false) { million }!!, 0.0)
+        assertEquals(million, w.step)
+        assertFalse(w.moving)
+    }
 }

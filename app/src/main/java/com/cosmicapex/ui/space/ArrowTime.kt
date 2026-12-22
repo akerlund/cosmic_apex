@@ -67,6 +67,16 @@ object ArrowTime {
     const val DIRECTION_DP = 56.0
 
     /**
+     * True if the arrows are drawn to scale, so that the readout may say "speed × T": only before their lengths start to go over to directions
+     * ([SpaceLod.directionOnly] is 0). Anywhere in the blend an arrow is longer or shorter than speed × T, so the readout says so ([notToScaleNote]).
+     */
+    fun toScale(directionWeight: Double) = directionWeight <= 0.0
+
+    /** The readout when the arrows are not to scale: "directions only" where every arrow is one length, and in the blend before that, neither. */
+    fun notToScaleNote(directionWeight: Double): String =
+        if (directionWeight >= 1.0) "Arrows show directions only · the speeds are in the labels" else "Arrows are not to scale here · the speeds are in the labels"
+
+    /**
      * The length of an arrow on the screen, in px, when it is [scaledPx] long to scale and [directionPx] long as a direction only, at the weight
      * [w] of the second ([SpaceLod.directionOnly]). The blend is even on the log scale, so that an arrow grows or shrinks at a steady rate as
      * you zoom, however far apart the two lengths are.
