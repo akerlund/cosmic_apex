@@ -93,7 +93,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `SceneGate.kt` | Whether the sensor, the clock and the frame loop run: only while the app is in front and About is closed, started and stopped once each | no |
 | `DebugIntent.kt` | Start-intent extras for screenshots and tests (`--es mode space` and so on); only read in debug builds | yes |
 | `location/LocationTracker.kt` | Permission, a last known position and updates every 10 minutes or 5 km while the app is in front | yes |
-| `location/FixPolicy.kt` | Which fixes are believed: the newer by the time since boot, and no last known fix older than 24 hours or coarser than 10 km | no |
+| `location/FixPolicy.kt` | Which fixes are believed: the newer by the time since boot, and no last known fix older than 24 hours or coarser than 10 km, also when Android replays one to a new subscription | no |
 | `sensors/PoseMath.kt` | Declination rotation and extraction of up/forward from the rotation matrix | no |
 | `sensors/OrientationProvider.kt` | Sensors → `Pose` (right, up, forward) in geographic ENU, smoothing, calibration status | yes |
 | `sensors/SensorControl.kt` | Whether the sensors steer the view: the wish kept apart from what runs, so that a refused sensor falls back to manual and the next resume tries again | no |
@@ -706,7 +706,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 590 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 597 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

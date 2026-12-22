@@ -11,6 +11,13 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Location replay (review finding N05)
+
+- **Fixed:** Android replays its last known location to a new subscription through the listener, so a fix the start-up lookup had
+  rejected as too coarse or too old could still replace the saved position. An update stamped at or before the subscription is now
+  judged by the same 24 h and 10 km limits, one stamped in the future is refused, and later updates are taken as they come
+  (`FixPolicy.usableUpdate`). Found and checked on an Android 15 emulator. 7 new tests.
+
 ### Space view and interaction (review findings F14–F16, F30–F32, N07, SP01–SP15 and R01–R03)
 
 - **Fixed:** camera flights keep their destination in view (the focus moves with the zoom, and follows a moving planet); Sgr A* and Earth can be flown to and tapped; hidden vectors cannot be tapped; arrows are cut at the camera's near plane before they are drawn; the arrow scale no longer depends on earlier zooms; short arrows are drawn as a stub with a break mark; the galaxy field loads off the UI thread; the hint starts when Space is first shown; the scale caption survives narrow windows; the projection centre is the same for every layer.

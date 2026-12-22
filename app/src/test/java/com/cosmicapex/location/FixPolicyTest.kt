@@ -90,6 +90,58 @@ class FixPolicyTest {
     }
 
     // ---- N05: the permission result
+    // ---- N05: Android replays the last known fix to a new subscription, through the update listener
+    private val subscribed = now - 5_000_000L           // the updates were asked for 5 ms before the replay arrives
+
+    @Test fun aReplayedCoarseFixIsJudgedAsTheLastKnownFixItIs() {
+        val cached = now - 3 * hour                    // the fix the first look rejected, handed back with the same stamp
+        assertFalse(FixPolicy.usableUpdate(cached, Math.nextUp(FixPolicy.MAX_LAST_KNOWN_ACCURACY_M), subscribed, now))
+        assertTrue(FixPolicy.usableUpdate(cached, FixPolicy.MAX_LAST_KNOWN_ACCURACY_M, subscribed, now))
+        assertTrue("a replay that says nothing of its accuracy is judged by age", FixPolicy.usableUpdate(cached, null, subscribed, now))
+    }
+
+    @Test fun aReplayedOldFixIsRejectedAtTheSameAgeLimit() {
+        val limit = FixPolicy.MAX_LAST_KNOWN_AGE_NANOS
+        assertTrue(FixPolicy.usableUpdate(now - limit, 30f, subscribed, now))
+        assertFalse(FixPolicy.usableUpdate(now - limit - 1, 30f, subscribed, now))
+    }
+
+    @Test fun aFixStampedAtTheSubscriptionIsAReplay() {
+        assertFalse(FixPolicy.usableUpdate(subscribed, 20_000f, subscribed, now))
+        assertTrue("a nanosecond later it is a new measurement", FixPolicy.usableUpdate(subscribed + 1, 20_000f, subscribed, now))
+    }
+
+    @Test fun aNewFixIsTakenAsItComesHoweverCoarse() {
+        // measured after the subscription: the best the phone has now, as before the fix for N05
+        assertTrue(FixPolicy.usableUpdate(now - 1_000_000L, 50_000f, subscribed, now))
+        assertTrue(FixPolicy.usableUpdate(now, null, subscribed, now))
+    }
+
+    @Test fun anUpdateFromTheFutureIsRefused() {
+        // stamped after the subscription, so it would otherwise count as new and be taken however it looks
+        assertFalse(FixPolicy.usableUpdate(now + 1, 30f, subscribed, now))
+        assertFalse(FixPolicy.usableUpdate(now + 10 * hour, 30f, subscribed, now))
+    }
+
+    @Test fun aNewSubscriptionMakesTheLastOnesUpdatesReplays() {
+        // a coarse fix taken as an update under the first subscription, then handed back after a pause and a resume
+        val first = now - 2 * hour
+        val coarse = first + hour
+        assertTrue(FixPolicy.usableUpdate(coarse, 20_000f, first, coarse + 1_000_000L))
+        val second = now - 1_000_000L
+        assertFalse(FixPolicy.usableUpdate(coarse, 20_000f, second, now))
+    }
+
+    /** What the tracker does with a replay: the order of F10 still decides among the fixes that pass. */
+    @Test fun replaysAndUpdatesTogetherKeepTheOrderOfTheMeasurements() {
+        val order = FixOrder()
+        val tracker = { stamp: Long, accuracy: Float -> FixPolicy.usableUpdate(stamp, accuracy, subscribed, now) && order.accept(stamp) }
+        assertTrue("a fresh update", tracker(now - 1_000_000L, 40f))
+        assertFalse("then the coarse replay", tracker(now - 3 * hour, 20_000f))
+        assertFalse("and an accurate replay that is older than the update", tracker(now - 2 * hour, 40f))
+        assertTrue("a newer update still comes through", tracker(now, 60f))
+    }
+
     @Test fun anEmptyPermissionResultIsAnInterruptedRequestNotARefusal() {
         assertEquals(LocationTracker.Companion.Outcome.INTERRUPTED, LocationTracker.outcome(intArrayOf()))
     }

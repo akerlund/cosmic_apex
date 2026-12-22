@@ -30,7 +30,12 @@ internal class FixListener(private val onFix: (Location) -> Unit) : LocationList
 class LocationTracker(private val context: Context, private val onFix: (Location) -> Unit) {
     private val manager get() = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val order = FixOrder()
-    private val listener = FixListener(::deliver)
+    private var subscribedAtNanos = 0L            // when the updates were last asked for: what is stamped before is a replay ([FixPolicy.usableUpdate])
+    private val listener = FixListener { fix ->
+        if (FixPolicy.usableUpdate(fix.elapsedRealtimeNanos, fix.accuracyOrNull(), subscribedAtNanos, SystemClock.elapsedRealtimeNanos())) deliver(fix)
+    }
+
+    private fun Location.accuracyOrNull(): Float? = if (hasAccuracy()) accuracy else null
 
     /** Passes a fix on unless a newer one has already been delivered (the GPS and the network can answer out of order). */
     private fun deliver(l: Location) { if (order.accept(l.elapsedRealtimeNanos)) onFix(l) }
@@ -39,7 +44,7 @@ class LocationTracker(private val context: Context, private val onFix: (Location
 
     /**
      * Reports the newest usable last known fix at once (see [FixPolicy]), and then asks for updates from the network or the GPS, whichever is on.
-     * A last known fix that is old or coarse is skipped, and the saved position stays.
+     * A last known fix that is old or coarse is skipped, and the saved position stays, also when Android replays it to the new subscription.
      */
     @SuppressLint("MissingPermission")      // callers check hasPermission() first
     fun start() {
@@ -48,10 +53,13 @@ class LocationTracker(private val context: Context, private val onFix: (Location
         val candidates = providers.mapNotNull { lm.getLastKnownLocation(it) }
         val now = SystemClock.elapsedRealtimeNanos()                 // after the fetch, so no candidate can be stamped later than this
         candidates
-            .filter { FixPolicy.usableLastKnown(it.elapsedRealtimeNanos, if (it.hasAccuracy()) it.accuracy else null, now) }
+            .filter { FixPolicy.usableLastKnown(it.elapsedRealtimeNanos, it.accuracyOrNull(), now) }
             .maxByOrNull { it.elapsedRealtimeNanos }?.let(::deliver)
         providers.firstOrNull { it == LocationManager.NETWORK_PROVIDER || it == LocationManager.GPS_PROVIDER }
-            ?.let { lm.requestLocationUpdates(it, UPDATE_INTERVAL_MS, UPDATE_DISTANCE_M, listener) }
+            ?.let {
+                subscribedAtNanos = SystemClock.elapsedRealtimeNanos()
+                lm.requestLocationUpdates(it, UPDATE_INTERVAL_MS, UPDATE_DISTANCE_M, listener)
+            }
     }
 
     fun stop() = manager.removeUpdates(listener)

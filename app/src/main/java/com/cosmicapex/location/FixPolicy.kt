@@ -34,6 +34,19 @@ internal object FixPolicy {
         if (nowNanos - elapsedNanos > MAX_LAST_KNOWN_AGE_NANOS) return false
         return accuracyM == null || accuracyM <= MAX_LAST_KNOWN_ACCURACY_M
     }
+
+    /**
+     * Whether a fix that reaches the update listener is used. Android hands a new subscription the last known fix at once, through the
+     * listener: the same fix, with the same stamps, that [usableLastKnown] may just have rejected, and taken as an update it would replace
+     * the saved position (N05, reproduced in the emulator). So a fix stamped at or before [subscribedAtNanos], the moment the updates were
+     * asked for, is judged as a last known fix. One measured after it is a real update and is taken as it comes, however coarse: it is the
+     * best the phone has now. Either way a stamp later than [nowNanos] (read when the fix arrives) cannot be right and is refused. Which of
+     * the fixes that pass is the newest is decided after this, by [FixOrder].
+     */
+    fun usableUpdate(elapsedNanos: Long, accuracyM: Float?, subscribedAtNanos: Long, nowNanos: Long): Boolean {
+        if (elapsedNanos > nowNanos) return false
+        return elapsedNanos > subscribedAtNanos || usableLastKnown(elapsedNanos, accuracyM, nowNanos)
+    }
 }
 
 /**
