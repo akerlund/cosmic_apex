@@ -1,0 +1,258 @@
+# Changelog
+
+All notable changes to Cosmic Apex are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the version numbers follow [Semantic Versioning](https://semver.org/) (see "Versioning" in [README.md](README.md)).
+The version itself is set in [version.properties](version.properties).
+
+## [1.0.0] – 2026-12-21
+
+The first release. The code was reviewed as a whole before it: the main classes were split into small files with one job each, the
+per-frame work of the Sky view was cut, and the review's findings were fixed. The findings have short IDs (B for blockers; F, N, SP and R
+for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
+accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
+
+### Space view and interaction (review findings F14–F16, F30–F32, N07, SP01–SP15 and R01–R03)
+
+- **Fixed:** camera flights keep their destination in view (the focus moves with the zoom, and follows a moving planet); Sgr A* and Earth can be flown to and tapped; hidden vectors cannot be tapped; arrows are cut at the camera's near plane before they are drawn; the arrow scale no longer depends on earlier zooms; short arrows are drawn as a stub with a break mark; the galaxy field loads off the UI thread; the hint starts when Space is first shown; the scale caption survives narrow windows; the projection centre is the same for every layer.
+- **Sky:** pinch to drag no longer jumps; Aim there reaches the manual range and can be cancelled; labels stay clear of obstacles and of each other in a full column; the whole label is the tap target; the aim box avoids the crosshair; the CMB map is Auto, On or Off.
+
+### Galaxy source data (review findings F22–F25)
+
+- **Fixed:** six Local Group distance errors were written as 0. The generated catalogue now keeps McConnachie 2012's own error bars: separate upper and lower bounds (Andromeda XI +70/−175 kpc and three others), null where the table gives none (Pisces II, Andromeda XXII), and a cell in any other format stops `tools/make_space_catalog.py`.
+- **Fixed:** the optical sizes now come from the RC3 rows at NASA HEASARC: Andromeda 190.5′ × 61.7′ (was 190′ × 60′, and the docs had cited 178′ × 63′, which is not in the catalogue), the SMC 5.27° × 3.10° (was 5.33° × 3.08°), the LMC 10.76° × 9.16°; M33 already matched.
+- **Fixed:** Andromeda's card in the Space view credits the sources of what is drawn (NED and McConnachie et al. 2005) and not only the 2012 table. Its velocity card gives ±1 km/s, the error of the −301 km/s it shows, with RC3's −300 ± 4 alongside. The SMC card gives both the statistical and the systematic distance error.
+
+### Galaxy field, redshift frame and catalogue tools (review findings F20, F21, F36, F37, N11)
+
+- **Fixed:** the galaxy field had 74 points that the CfA Redshift Catalog marks as not galaxies (single parts of multiple-nucleus galaxies and HII regions in other galaxies). They are left out, as NASA HEASARC's documentation of the catalogue asks: the field has 41,637 galaxies (was 41,710).
+- **Fixed:** redshifts are moved from the Sun's frame to the CMB's by multiplying the factors of 1 + z (Carr & Davis 2021) instead of adding velocities, and the Great Attractor, the Shapley Supercluster and 3C 273 now use the same correction as the galaxy field instead of the heliocentric redshift. Their distances are 238 and 705 million and 2.2 billion light-years (were 234, 691 and 2,202 million), so the markers sit among the field's galaxies; the field's points moved by at most 0.67 Mpc.
+- **Fixed:** the catalogue tools refuse an incomplete or failed download (every TAP status, also one after the table), stop at a truncated FITS header with its byte offset, check the row counts and the SHA-256 of the arXiv source, and report rows they cannot read. A failed run leaves the last good files in place. 67 offline tests in `tools/tests`.
+
+### Tests and sources (review findings F38–F40)
+
+- **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
+
+### Top bar
+
+- **Changed:** the wordmark is design 2B: bolder letters with a white guide star in the A, its rays reaching through the legs and below the
+  letters (`assets/brand/cosmic-apex-wordmark.svg`, made into the drawable by `tools/wordmark_to_vector.py`). It is as wide as before and the
+  letters and the coordinates under them stay where they were.
+
+### Info card
+
+- **Changed:** the card's buttons are one row on the card's surface instead of two pill buttons: *Aim there* (or *Fly there*) with a turquoise
+  sight on the left and *Close* with a thin cross on the right, each half of the row a button with a faint press tone. They stack at full width
+  when large text does not fit, and a tall card scrolls above the bottom menu so that both stay in reach. A screen reader hears one button each.
+- **Changed:** a tap or drag on the card no longer reaches the map under it.
+
+### Review before release
+
+- **Fixed:** location updates were never stopped, so the phone went on using the radio and kept the activity alive after the app was left.
+  They now start in `onResume` and stop in `onPause`.
+- **Fixed:** the Great Attractor card gave two different distances (230 and 234 million light-years); both now come from the redshift.
+- **Sky view, less work per frame:** the redraw rate follows what changes (full rate while you touch or turn the phone, 30 a second while a
+  light pulse runs, 4 a second otherwise); the ground, the guide lines and the compass points are built once; lines that depend on the time
+  are converted every two seconds and not every frame; label texts are made four times a second. On a Pixel 8 Pro with nothing moving:
+  about 131 → 27 frames drawn per second, about 160 % → 60 % of a CPU core, Java heap 131 → 23 MB.
+- **Structure:** `ui/` is split into `sky/`, `space/`, `labels/`, `menu/`, `panels/`, `cmb/` and `common/`. The 1,500-line `SkyView` is a 340-line
+  view that draws through layers (`SkyBackdrop`, `SkyDeepSky`, `SkyPlanets`, `SkyLandmarks`, `SkyVectors`, ...). `MainActivity` no longer owns the
+  location (`LocationTracker`), the clock (`SimClock`), the saved settings (`Settings`), the About page or the card texts (`Cards`).
+- **Removed:** the older label mode (labels next to their markers) and its setting, the debugging intent extras in the release build
+  (`DebugIntent`, debug builds only), dead code, four copies of the number formatter, and duplicated physical constants.
+- **Privacy:** cloud backup is off (`allowBackup="false"`), so the saved position stays on the phone. `res/xml/data_extraction_rules.xml` (Android 12 and higher) and
+  `backup_rules.xml` (older) say the same for the transfer to a new phone; Lint asks for both files, on a clean build.
+- **Build:** the CI token is read-only, the actions are pinned to commits, the Gradle distribution has a checksum, CI refuses debugging leftovers, and it runs the catalogue tools' offline tests.
+- 511 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
+
+### Added
+
+- **Light trails: the new look of the vectors' arrows in the Space view** (style 02 of the design). Each arrow is a thin glowing line in the vector's colour
+  with small points of light that run from the origin to a double open arrowhead, its tip exactly at the vector's real end. Short arrows
+  get one smaller head (3–32 dp) or only a line (under 3 dp), and points of light only from 26 dp. The points show the direction and not the
+  speed: the speed is the number at the tip. An arrow whose end is off the screen is cut at the edge and gets no false head. The geometry and
+  the timing are in `ui/space/LightTrail.kt`, ported from the design's reference code with the same cases as its own test (15 new tests); the
+  drawing is in `ui/space/LightTrailPainter.kt`. The points move only while an arrow of 26 dp or more is in view and stand still with the system's
+  "remove animations". The Sky view is not changed, because its vectors are directions without a start and an end.
+- **The screen stays on while the app is in front.** It no longer dims and locks after the phone's screen timeout, which interrupted a
+  long look at the sky. It uses the window flag `FLAG_KEEP_SCREEN_ON`, so it ends by itself when you leave the app, and it needs no
+  permission. There is no setting for it. A window flag cannot be unit-tested; it was checked on the phone (see README, "Status").
+- **New bottom menus** (the design's measurements are in `assets/brand/reference/bottom-menus-layout.svg`): a bar of two equal buttons, *Vectors* and *Settings*, with an icon, a
+  label and an arrow each, and a star on a thin glowing line that glides under the open one. Vectors has the unit control and one row
+  per vector (colour dot, name, value, a round mark and a thin speed line); Settings has a switch for each choice (object info, the
+  Sun's path, the planets' paths, the cosmic microwave background), the link "About & sources" and the version. A folded row
+  "How these speeds add up" holds the old explanation of the reference frames word for word. The ten icons are vector drawables made from
+  the SVG files with `tools/svg_to_vector.py` (0 differing pixels each). 3 new tests. Seen on the phone (closed, Vectors,
+  Settings, the note unfolded); touches are not tested (see README, "Status"). New start-intent extras for screenshots: `--es panel vectors|settings|none` and `--ez explain true`.
+- **The planets' paths across the sky today, and a light pulse along each planet's orbit** (Sky view). Each planet gets the kind of path the Sun
+  has: its real way across your sky for the local day, in its own colour, fainter and thinner than the Sun's; the selected planet's is as bright
+  as the Sun's, with an arrowhead, the hours and the moments it rises and sets. A streak with a glowing ball at its head leaves each planet and
+  runs along its dotted orbit in the direction the planet travels, the planets taking turns (never more than two at once). One checkbox in the
+  settings panel switches both off (saved). The rise and set times of all seven planets were checked against JPL Horizons (within 2.4
+  minutes). The Moon is not included. 13 new tests.
+- The Sky view can be opened aimed at a direction from the command line (`--ef az`, `--ef alt`, `--ef fov`), which makes screenshots possible without touching the screen.
+- **A zoom row in the Space view** (the design's measurements are in `assets/brand/reference/zoom-row.svg`): seven columns of equal width under the top
+  bar (Earth, Planets, Stars, Galaxy, Group, Virgo, Cosmos), each with an icon, a dot on a thin shared line and a label. A whole column is
+  one tap target and one accessibility element (name and selected state), and a tap flies to that level exactly as the old chips did. An
+  animated star marker sits on the line and follows the camera's own continuous zoom coordinate (`camera.logDist`) through
+  `ZoomScale.position`, so it is on a column's centre exactly at its level and moves smoothly between two during a pinch or a flight. The
+  row has no animation of its own and the marker never starts a camera motion. The selected icon is turquoise with a faint glow and a
+  semi-bold label, and the other labels do not move. The old stop chips are gone from `SpaceView`. The nine new icons are vector drawables
+  made by the new `tools/svg_to_vector.py` (it compares every result with the SVG pixel by pixel, and it caught deliberately damaged
+  files). Fast time now shows a closed clock instead of the one with the green dot, which belongs to real time.
+- **Two bottom panels, and only one at a time**: *Vectors* (the km/s | km/h control and the list of motions) and *Settings* (the
+  checkboxes, About and the version). The old "Hide list" button held both the values and the settings. Going to the Sky view puts the open
+  panel away and coming back restores it.
+- **The top bar has the new icons** (Sky, Space, Sensors, Real time) and the layout of `assets/brand/header.html`: the wordmark with the
+  coordinates under it on the left, and on the right three buttons with the icon above its label, no frame. The first button shows the
+  view you are in (Sky or Space) and a tap goes to the other. The icons are vector drawables made from the SVG masters, which now live in
+  `assets/brand/icons/`; the three shapes that had no counterpart in Android's vector format (an ellipse, a circle and a rounded rectangle)
+  are written as arcs and were measured against their definitions (error below 10⁻¹⁴ px). In Space the Sensors button is dimmed instead of
+  hidden, so the buttons do not move. Not yet seen in Space or pressed (the phone was in use).
+- **The cosmic microwave background as a layer** (Planck 2018 SMICA map, open data): a three-way choice in the settings (Auto, On, Off). By default (Auto) it is off everywhere except far out in the Space view, where it fades in as a backdrop. It is drawn as a mesh behind
+  everything, and a note at the bottom of the Space view says what it is. The map is built by `tools/make_cmb_map.py` (with checks: the
+  Cold Spot in the right place, no dipole, a HEALPix round trip over all pixels) and is about 1 MB. See README, section 13, and
+  docs/SOURCES.md, "The CMB map". The SMICA map is inpainted by Planck's pipeline in the Galactic plane; the app says so.
+- **The Sun's path across the sky today** (Sky view): a curve for the whole local day with an arrowhead that points the way the Sun goes,
+  and, when the Sun is selected, the hours and the times of sunrise and sunset on the horizon. A checkbox switches it off.
+- **The Sun's card says when it rises and sets**, for your place and date (local time), with the length of the day, the highest point
+  and the altitude now. Polar night and midnight sun are said in words instead of times. Checked against the U.S. Naval Observatory
+  within 2 minutes (`SunTimes`, `SunTimesTest`).
+- **The two black holes the Event Horizon Telescope has imaged**, M87* and Sgr A*, are marked (a ring round a dark centre) in the
+  Sky view and the Space view, with a card each: size, mass and distance with their papers. They have no vectors. The galactic-centre
+  label is now Sgr A* and can be tapped.
+- **Planets in the Space view show how fast they go round the Sun** (km/s or km/h, from the same elements, checked against JPL
+  Horizons), and a thin arrow with the same scale as the vectors' arrows (speed × T).
+- **Android Lint** is part of the build (`./gradlew lintDebug`, also in CI and in `./gradlew check`). Every warning is an error;
+  the three decisions that stay are in `app/lint.xml` and in the manifest, each with its reason.
+- A monochrome layer for the launcher icon (Android 13+ themed icons).
+- **The Space view.** A button in the top bar switches between *Sky* and *Space*. Space zooms out from 0.3 AU to 6 billion light-years
+  (drag to turn, pinch to zoom, tap a scale stop to fly there) and draws each vector as an arrow from the body that moves: the Earth,
+  the Sun, the Local Group's barycentre or Andromeda. The arrow length is speed × a time window T, which is picked from the zoom and
+  written on the screen. You can see the solar system with the real planetary orbits, the 103 stars in 3D, a schematic Milky Way, the
+  101 galaxies of the Local Group, 40 bright nearby galaxies, the Virgo Cluster, the Great Attractor, the Shapley Supercluster, the
+  quasar 3C 273 and a field of 41,637 real galaxies. Sources and checks are in [docs/SOURCES.md](docs/SOURCES.md), section 4. It has
+  not yet been looked at on a phone.
+- `tools/make_galaxy_field.py` and `tools/make_space_catalog.py`, which rebuild the galaxy field and the generated catalogue from the
+  published tables.
+- A start intent for screenshots: `--es mode space --ei stop N`.
+- **Milky Way vs CMB**, a vector for our own galaxy, starting at the galactic centre in the Space view (about 557 km/s towards
+  (l, b) ≈ (266°, 29°)). It is derived, not measured: the solar system's CMB velocity minus the Sun's velocity round the centre, ±10 km/s.
+- **About page** with the sources and what to be careful about (tap the logo, or the button at the bottom of the list).
+- A logarithmic **scale axis** at the bottom of the Space view, with a marker for how wide the screen is, and a note on the galaxy field.
+- `tools/verify_galaxy_field.py`: a cross-check of the galaxy field against NED. In the run documented in SOURCES.md, 56 of 59 galaxies
+  agreed in velocity and 3 did not (5 %).
+- Unit tests for the new code (7 for the zoom scale, 6 for the panels and 13 for the planets' paths and pulses are new).
+
+- When a vector is selected, a thin ring locks on and a faint arc runs from "where we come from" to the marker. The arc is a symbol for
+  the direction, not a path (the two points are opposite, so it takes the half circle through the part of the sky you are looking at).
+- Tap a star, a planet or the Sun to open its info box (distance, mass) without putting it in the crosshair. Tap the box, or the empty sky,
+  to close it; a tap on the box also keeps the crosshair from reopening the same object until it has left the crosshair.
+- An info box for the object in the crosshair, in both Sensors and Manual mode. It sits above the list, or at the top under the top
+  bar when that would cover the crosshair, and a checkbox at the bottom of the vector list switches it off (saved). For the 103 stars it gives the
+  distance (Hipparcos parallax, rounded to its error, marked uncertain or "poorly known" where it is) and, for 20 stars, the
+  mass in solar masses with the publication and the method; the other stars say "not sourced yet". Planets, the Sun and the
+  Moon show their distance now; landmarks show the start of their card.
+- The method and every publication for the star distances and masses are in [docs/SOURCES.md](docs/SOURCES.md) (findings 8–10).
+
+### Changed
+
+- **The Sky view costs about half as much processor time.** The ground (181 polygons in one path) and the planets' dotted orbits (dash-effect strokes with
+  no clipping to the screen) could not be drawn by the graphics card and were filled on the processor on every frame. The ground is now one rotated
+  rectangle along the horizon line (`GroundFill`), and the orbits are dots worked out inside the screen (`DotLine`). On a Pixel 8 Pro, Sky aimed by hand:
+  72–115 % of a core before, 48–63 % after (medians 110 and 51 % in one scene, 94 and 51 % in another; old and new build installed alternately); the two hwui
+  worker threads went from 17–53 % to 1–7 %. The look is the same, with the orbit dots a little rounder. 12 new tests. All findings,
+  the numbers and the method are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md), together with what is still open (Sky is drawn at about 28 frames a second;
+  whether turning the phone redraws it fast enough has not been checked on the phone). New: `tools/measure_cpu.sh`.
+- **The Space view does much less work, and is capped at 60 frames a second.** The points of light make the view redraw all the time, and the
+  whole scene was recomputed on every frame. Now the planets' positions and the vector list are refreshed every 10 s of simulated time, the
+  planets' orbits once per simulated day, and the rings, orbits, arrow geometry, readout, scale axis and label pills are cached and played
+  back (README, "What is recomputed when"). Lines are cut to the screen by the new `ScreenPolyline`, which allocates nothing and is
+  tested against the version it replaced (3 new tests). Everything that moves is held to 60 frames a second
+  (`SpaceView.MOVING_FRAME_MS`; the screen runs at 120 Hz), where a turning camera had been drawn at 120. Measured on a Pixel 8 Pro at the
+  Earth level: camera still 80 % → 50 % of one CPU core and 4.0 → 1.2 ms of UI thread per frame; camera turning 141 % → 75 %. The
+  points of light cost nothing measurable. The earlier note of a "stuck" redraw flag was this: the flag is true exactly while something
+  moves, and the uncapped redraw request made it look pinned.
+- **The points of light are denser:** one per 16 dp of line, up to ten (the design sheet had one per 29 dp, up to five). `LightTrail.PULSE_SPACING`
+  and `PULSE_LIMIT`, pinned by a test.
+- **The arrows of the vectors in the Space view are drawn as light trails** (see Added). They are drawn after the orbits and before the discs
+  of the Sun and the planets, so the discs are clear where the arrows begin. A stub of 10 dp for a vector that is too short to see is no
+  longer dashed; it is still marked "not to scale" in its label. The selected arrow keeps a thin ring at its body and is a little brighter.
+- **The Space view asks for frames more often while light moves on an arrow:** every 15 ms (33 ms when the galaxy field or the microwave
+  background is drawn), instead of four a second, and only while an arrow of 26 dp or more is in view. The vectors' labels in the Space view
+  are pills with names along the edges, like the labels of the planets,
+  stars and galaxies.
+- **Both bottom panels are closed when the app starts** (the Vectors panel used to be open). Only the bar with the two buttons is there, so
+  the first thing on the screen is the sky or space. A touch on a button opens its panel as before.
+- **Touch and hold on a vector row opens its details card**; a plain touch now shows or hides the vector (the round mark is part of the
+  row). Before, a touch on the row opened the card and only the checkbox chose the vector. The design gives the touch to the choice.
+- **The two buttons of the bottom sheet keep their names** ("Vectors", "Settings"). They used to say "Show …" and "Hide …"; the open
+  state is now the arrow and the colour, and a screen reader gets "open" or "closed".
+- **The planets' paths have a row of their own in Settings** (the design has four rows; this one is added so that the earlier checkbox is not lost).
+- **"Hide list" / "Show list" became two panels.** The list held both the values and the settings; the values are now in *Vectors* and
+  every checkbox, the About page and the version are in *Settings*. The checkboxes named in the older entries below ("in the list", "at
+  the bottom of the list") are in the settings panel now. Only one panel is open at a time.
+- The Space view's hint line and the label pills moved up to make room for the zoom row (the pills start right under the top bar).
+- `app/lint.xml` ignores the `VectorPath` warning for two icons only (`ic_zoom_galaxy.xml`, `ic_zoom_group.xml`): their spiral arms are
+  the designer's single long paths, and splitting them would change the artwork. The reason is written in the file.
+- Labels now sit in two columns along the left and right screen edges, never in the middle, with a leader line to each marker. The side
+  follows the marker with a 40 px hysteresis, pills are pushed past markers and edge arrows, and a pill is at most a third of the screen
+  wide.
+
+- Vector markers are glowing orbs instead of crosshair rings, so they no longer look like the aim ring and no longer pile up when several
+  vectors point the same way. Labels are pills (colour dot, name, speed) with a thin leader line, and the edge arrows are a small orb with
+  a chevron.
+- *Total: you vs CMB* is off by default (it is still in the list; tick it to show it).
+
+- Switching to Sky hides the list; going back to Space brings it back if the switch was what hid it.
+- In the Space view the arrows that are too short to read (not to scale) and the galactic centre's label are only shown where they
+  mean something: close to the solar system, or close to the galaxy, or when selected.
+- Planet names in the Sky view have a dark outline, so that they stay readable over the dotted orbit lines.
+- The launcher icon is in
+  `mipmap-anydpi` (minSdk is 26, so `-v26` was redundant); three unused colours were removed. Lint asked for all three.
+
+### Fixed
+
+- **The pills of the vectors and the planets in the Space view showed the speed without its unit** ("1,331,352"); they now say "km/h" or "km/s"
+  as chosen.
+- **The readout at the bottom of the Space view ended up under the bottom bar** when the app was started straight in Space (the start
+  intent). The sky view, which the safe areas were measured from, is hidden in Space and had never been laid out, so its bounds were
+  zero. They are now measured from the view that is shown. It showed on the phone as three lines of text behind the bar.
+- **Tapping the Sun in the Sky view** selects it for the highlighting in the same way as tapping any other object (the object you tapped
+  or the one in the crosshair), as the Sun's path documentation says.
+- **Lag at the Galaxy scale and others:** the Space view redrew every frame, all the time. It now redraws only when something changes. Rings
+  that never change are computed once, lines are clipped to the screen before they are dashed, and the Milky Way's disc is one polygon with
+  a gradient instead of 22 stacked ones (it is now really exponential, as documented; before it fell off linearly).
+- **Another angle after a pinch:** the finger that stays down no longer turns the view when the other lifts, and a pinch is not a tap.
+- **Labels in the Space view** are edge-docked pills like in the Sky view, not plain text that was hard to read.
+- **The CMB layer flickered, the whole picture.** The map was one mesh, and the cell around the point straight behind the camera became a
+  quadrilateral whose corners lay all round the far circle (that direction is undefined and swings with the smallest turn of the phone):
+  a patch over the whole screen that jumped every frame. The mesh is now 18 × 9 tiles of 20° and a tile that is entirely behind the camera is
+  not drawn. A test over 200 random views finds such a cell on the screen in the old mesh in at least 190 of them and in none of the tiles
+  that are drawn. Not yet seen on the phone (it was locked).
+
+- Ground, horizon and other lines no longer vanish in parts when you look straight down or zoom far out: segments and polygons
+  are clipped against the camera's near plane before they are projected. (An offline simulation of the app's own geometry left
+  78 % of the ground undrawn when looking straight down at 140°; it now leaves none.) The ground has a cap round the nadir.
+- Labels no longer hop around. Each label keeps its slot until something collides with it and moves back only after the better
+  slot has been free for a while; landmark labels are hidden rather than piled up when there is no room.
+
+### The first working version (what the rest is built on)
+
+- Sky view that follows the phone through the rotation vector sensor, corrected to geographic north, and a manual mode (drag
+  to pan, pinch to zoom). Switching between the two glides smoothly.
+- Vectors with colour-coded markers, speed, edge arrows and info cards: Earth's rotation, Earth around the Sun, the Sun among
+  nearby stars, the Sun around the Milky Way, the solar system and the Local Group against the CMB, and the total. Comparison
+  vectors: Andromeda approaching and the heliosphere nose.
+- 103 bright stars with constellation lines, horizon, compass points, the ecliptic and the galactic plane.
+- The schematic Milky Way band with the galactic centre and its distance, and the Andromeda Galaxy at its true angular size
+  with a Moon comparison.
+- The Moon with its phase, the planets Mercury–Neptune and their real orbits as seen from Earth, and a pulse of light that runs
+  along the ecliptic in the direction the Sun moves.
+- Voyager 1 and 2 as markers with an info card (speed, distance, light travel time), not as vectors.
+- Landmarks with info cards: the Virgo Cluster, the Great Attractor, the Shapley Supercluster, the Magellanic Clouds, M33, the
+  Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star (with a 1,000-year trail), and the galactic and ecliptic poles.
+- A time control from real time to one week per second, speeds in km/s or km/h, and location from GPS or network.
+- A warning when the magnetometer needs calibrating.
+- The version number at the bottom of the list.
+- Sources and verification log: [docs/SOURCES.md](docs/SOURCES.md). Every landmark value is traced to a paper, a catalogue or
+  a service; no encyclopedia is used as a source, and a test enforces it.

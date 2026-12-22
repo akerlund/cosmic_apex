@@ -1,0 +1,399 @@
+# Cosmic Apex – design specification
+
+2026-12-18 · Fredrik (updated 2026-12-20)  
+Live version: https://claude.ai/artifact/SYCuvLrEYcesV5NbrZqmDJ
+
+"Cosmic Apex" is the working name for the release and the name is not decided. The code and the package (`com.cosmicapex`)
+use it. The project was previously called "Rymdvektorer" (`se.rymdvektorer`).
+
+## Purpose and vision
+
+Cosmic Apex is an Android app that shows the direction of every motion we have through space directly on the sky when you
+hold up the phone, much like Sky Map shows stars.
+
+The app should make something abstract visible: that you, standing still right now, are moving at about 370 km/s relative to
+the cosmic microwave background. Every level of motion should be possible to point at: the Earth's rotation, the orbit
+around the Sun, the Sun's orbit in the Milky Way and the motion of the Local Group.
+
+Three principles guide the design:
+
+- **Physically correct before pretty.** Every vector has a stated source, an uncertainty interval and a clear reference frame.
+- **No hidden additions.** The app shows which speeds can be added together and which are already contained in others.
+- **Works offline.** All computation happens locally from time, place and sensors, without a network.
+
+## Use cases and audience
+
+The primary user is a technically curious hobbyist who wants to understand and show the motions, outdoors under the evening
+sky or indoors.
+
+| Situation | What the user does | What the app must handle |
+| --- | --- | --- |
+| Outdoors on a clear evening | Holds up the phone and looks for directions among the stars | Stable orientation, correct north, constellations as a reference |
+| Indoors or in daytime | Drags with a finger and explores | Manual mode without sensors |
+| Showing someone else | Points out "that's where we're going" and reads out the speed | Clear labels, info cards with an explanation |
+| Understanding the yearly cycle | Fast-forwards time and watches the direction of the Earth's orbit move | A time control from real time to one week per second |
+
+## Features
+
+Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`, see "Versioning" in the [README](../README.md) and the
+[CHANGELOG](../CHANGELOG.md)); each roadmap step below is a minor version. Version 1.0 exists as Kotlin source code. Everything below is implemented. It has been installed and started on a Pixel 8
+Pro, but the pointing accuracy has not yet been measured in the field.
+
+**Implemented (1.0)**
+
+- [x] Sky view that follows the phone through the rotation vector sensor, corrected to geographic north
+- [x] Manual mode ("Manual"): drag to pan, pinch to zoom. Switching between Sensors and Manual glides smoothly
+- [x] Vectors with colour-coded markers, speed and arrows at the screen edge when the direction lies outside the view: the six
+  main motions, the total, and the comparison vectors Andromeda and the heliosphere nose
+- [x] 103 bright stars, lines for the most common constellations, horizon, compass points, the ecliptic and the galactic plane
+- [x] The Milky Way as a schematic band along the galactic plane, with the galactic centre and its distance
+- [x] The Andromeda Galaxy drawn at its real angular size (about six full Moons long) with a Moon comparison circle
+- [x] The Moon with its phase (Schlyter's series, parallax for the observer), no vector
+- [x] The planets Mercury–Neptune and their real orbits around the Sun as seen from Earth (dotted curves with direction arrows)
+- [x] Landmarks with info cards, mostly without vectors: Virgo Cluster, Great Attractor, Shapley Supercluster, the Magellanic
+  Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star (with a 1,000-year trail), the galactic and
+  ecliptic poles
+- [x] A pulse of light that runs along the ecliptic in the direction the Sun moves
+- [x] An info box for the object in the crosshair: distance and mass of the stars (Hipparcos parallaxes; masses from published
+  papers where one was found), distance now for planets, the Sun and the Moon
+- [x] Info card: speed, altitude and direction right now, RA/Dec, the nearest bright star, an explanation and the source
+- [x] Antapex ("where we come from") for the selected vector
+- [x] Location from GPS or network, saved locally, Stockholm as the default
+- [x] Time control: real time, 1 min/s, 1 h/s, 1 day/s and 1 week/s
+- [x] Speed in km/s or km/h (a segmented control, saved)
+- [x] A warning when the magnetometer needs calibrating
+- [x] The Sun's card says when it rises and sets for your place and date (checked against the U.S. Naval Observatory)
+- [x] The two black holes the Event Horizon Telescope has imaged (M87*, Sgr A*) are marked, without vectors
+- [x] Planets show their speed round the Sun in the Space view
+- [x] The Sun's path across the sky for today, with the way it goes (Sky view)
+- [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
+- [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
+- [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
+
+**Later versions**
+
+- [ ] Landscape mode (the MVP is locked to portrait)
+- [ ] Camera mode with the sky over the camera image
+- [x] A 3D view that shows how the vectors fit together, with the Earth, the Sun and the Milky Way to scale (the Space view, built; not yet looked at on a phone)
+- [ ] More stars and full constellation boundaries
+- [ ] A style linter (ktlint or detekt) if the long lines are reflowed first
+- [ ] Precession (the app is currently a J2000 model with sidereal time of the date)
+- [ ] The companions M32 and M110 next to Andromeda (reliable coordinates and position angles are needed first)
+- [ ] A home screen widget with the current total speed
+
+## The Space view
+
+The sky view puts you on the Earth. The Space view takes you out: a second custom view (`SpaceView`) with an orbit camera that
+zooms logarithmically from 0.3 AU to 6 billion light-years, and draws each vector as an arrow from the body that moves. The two
+views share the vector list, the info card and the time button; the Sky view is untouched. It is switched with a button in the top
+bar (Sky | Space) and does not use the sensors.
+
+**World.** One 3D model in light-years, equatorial J2000 axes, the Sun at the origin (the frame of the `Vec3` directions in `astro/`).
+Positions are `Double` relative to the camera; only pixel coordinates are `Float`.
+
+**Arrows.** Length = speed × a time window T, in the world's scale. T is chosen automatically from a ladder (1 day … 1 billion
+years) so that the fastest visible arrow is about a fifth of the screen's short side, and is written on the screen. The alternatives
+considered were a fixed screen length (readable but says nothing about scale) and a logarithmic length (every arrow visible, but
+it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
+curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,
+marked "not to scale" in its label and crossed by a short break mark that stays when the label is dropped; a legend line under the scale axis explains it.
+
+**Light trails.** The arrows are drawn in style 02 (`ui/space/LightTrail.kt` for the geometry and the timing, pure Kotlin and unit tested;
+`ui/space/LightTrailPainter.kt` for the drawing): a thin glowing line, small points of light that run from the origin to a double open arrowhead
+whose tip is exactly at the vector's real end B. The numbers of the style sheet (head 8 × 5.6 dp, gap 5.1, line 1.17 dp with a 0.54 dp
+core, a pass of 2 s) are constants of `LightTrail` and a test pins them. The points of light are denser than on the sheet, one per 16 dp up to ten instead of one per 29 dp up to five. The look depends on the projected
+length alone: under 3 dp a short line, 3–26 one small open head, 26–32 the same with a point of light, 32–48 the double head scaled by
+L / 48, from 48 the full one. The points show direction, not speed (every pass takes the same time); the speed is the number at the tip.
+A short vector is never lengthened to fit the graphics (the app's own stub of 10 dp, marked "not to scale" and crossed by a break mark, is the only exception, and it
+is older than this style), and an arrow whose end is off the screen is cut at the edge and gets no head there.
+Choices made on the way: (1) the glow is a stack of 14 (line) and 18 (head) strokes of falling strength, as in the reference, with the
+widths and strengths worked out once, the gradients built once per colour (the two along the line again only when its length changes; a shader that has been used is never
+modified, because on Android 8 and 9 that would change the arrows drawn earlier in the same frame), and the heads as paths that never
+change, so a frame with the camera still allocates nothing; a blur filter over the whole screen was avoided. (2) The arrows are drawn
+after the orbits and before the discs of the Sun and the planets, so the discs are clear at the origins. (3) The points are driven by the
+activity's own frame loop through `SpaceView.frameIntervalMs` (a frame every 15 ms, that is 60 a second at most and the constant
+`MOVING_FRAME_MS`, 33 ms on the heavy scales, four a second when no point is moving), not by a timer of their own; the loop stops in the background, and the system's "remove animations" makes the points
+stand still. (4) The phase of a vector is a hash of its id, so it is the same after any reload; it is not guaranteed to differ by much
+between two vectors, only to be stable. (5) The Sky view has no arrows (its vectors are directions, with no start and no end), so it is
+not changed. (6) Nothing that depends only on the camera, the time or the data is recomputed because a point of light moves: the planets and
+the vector list are refreshed every 10 s of simulated time, the orbits once per simulated day, the arrows' geometry when the camera or the
+data changes, and the rings, orbits, readout and pills are recorded as pictures and played back; lines are cut to the screen without
+allocating (`ScreenPolyline`). The numbers are in README, "What is recomputed when".
+
+**Anchors.** Each vector starts at the body it belongs to: Earth (rotation, orbit, total), the Sun (solar apex, galactic motion, CMB,
+heliosphere nose), the galactic centre (the derived Milky Way vector), the Local Group's barycentre (the midpoint of the Milky Way and Andromeda, the assumption of McConnachie 2012),
+Andromeda (its arrow points at the Sun). A test fails if a new vector has no anchor.
+
+**Layers.** Level of detail by viewing distance, with smooth ramps (`SpaceLod`), so a layer that would be a smear at the wrong scale
+is gone: the solar system and its orbits, the 103 stars in 3D, the Milky Way (schematic), the Local Group (101 galaxies), nearby
+galaxies (40), structures (Virgo, the Great Attractor, Shapley, 3C 273) and a field of 41,637 real galaxies from three catalogues. The
+Milky Way's disc and the Sun's orbit ring are drawings and say so. Everything with a number has its source in
+[SOURCES.md](SOURCES.md), section 4.
+
+**Labels and scale.** Labels are pills in two columns along the screen edges (the same placement as in the Sky view); a full column drops
+the labels that do not fit. A logarithmic axis at the bottom shows how wide the screen is. The view is redrawn only when something changes.
+
+**The About page** (the logo, or the bottom of the list) carries the sources and the caveats inside the app; a test keeps it consistent with SOURCES.md.
+
+**Known limits and open points.**
+- Not yet seen on the phone: look, performance with 41,637 points per frame, the gestures.
+- The Sky view and the Space view each have their own copy of the pill drawing (`SkyView` and `EdgePills`); they should share one once the Sky view can be checked on a screen after the change.
+- The field is in redshift space and uneven in sky coverage; it is a sample, not a map.
+- Spiral arms are not drawn (not verified).
+- The next step if the view is kept: a decision about merging labels where several vectors lie close together.
+
+## Vector model
+
+All directions are computed as unit vectors in equatorial J2000 coordinates and then rotated to local coordinates (east,
+north, up) from time and place.
+
+| Vector | Speed | Direction | Reference frame | Source |
+| --- | --- | --- | --- | --- |
+| Earth's rotation | 0.4651 × cos(latitude) km/s | The east point on the horizon | The Earth's centre | The Earth's shape and sidereal day |
+| Earth around the Sun | ≈29.29–30.29 km/s | Tangent to the modelled orbit | The Sun | JPL Earth–Moon barycentre |
+| Sun among nearby stars | 18.0 km/s | (U, V, W) = (11.1, 12.24, 7.25) | LSR | Schönrich, Binney & Dehnen 2010 |
+| Sun around the Milky Way | 242.6 km/s | LSR 230 km/s towards l = 90° plus the peculiar motion | The galactic centre | Common value 220–240 km/s |
+| Solar system vs CMB | 369.82 km/s | l = 264.02°, b = 48.25° | The background radiation | Planck 2018 |
+| Milky Way vs CMB | 557–558 km/s | l ≈ 265.7°, b ≈ 28.8° | The background radiation | **Derived**: the Sun's CMB velocity minus its orbit round the centre; ±10 km/s |
+| Local Group vs CMB | 620 km/s | l = 271.9°, b = 29.6° | The background radiation | Particle Data Group CMB review (Scott & Smoot), derived from Planck 2018 I: 620 ± 15 km/s towards (271.9° ± 2.0°, 29.6° ± 1.4°). (Earlier versions wrongly cited Kogut et al. 1993) |
+| Andromeda approaching | 301 km/s (line of sight only) | Towards M31 (RA 10.68°, Dec +41.27°) | The Sun | SIMBAD/NED (−301, −300 ± 4 km/s). Relative to the Milky Way: −109.3 ± 4.4 km/s, van der Marel et al. 2012 |
+| Heliosphere nose | 25.4 km/s | Ecliptic (255.7°, +5.1°) | The local interstellar gas | Bzowski et al. 2015, McComas et al. 2015 (IBEX), checked against the papers' tables |
+| Total | 340–399 km/s over the year | Vector sum | The background radiation | Derived |
+
+The total is a vector sum of three terms:
+
+```latex
+\vec v_{\text{tot}} = \vec v_{\text{rot}} + \vec v_{\text{orbit}} + \vec v_{\text{CMB}}
+```
+
+The Sun's motion around the galaxy and through the LSR is not added. It is already contained in the CMB dipole, which
+measures the solar system's barycentre against the background radiation. The Local Group, Andromeda, the heliosphere nose
+are separate comparison vectors and are not included in the sum either. The Voyager probes are markers with a card, not vectors.
+
+Galactic coordinates are converted with the standardised J2000 matrix. The Sun's longitude comes from the Astronomical
+Almanac's low-precision formula, which is better than 0.02° between 1950 and 2050.
+
+### Objects without vectors
+
+The planets, the Moon, Andromeda's image and the landmarks (Virgo Cluster, Great Attractor, Shapley Supercluster, the
+Magellanic Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star, the poles) are drawn as places
+on the sky only. They have markers, labels and info cards with distance, size, position now and source, but no motion vector
+of their own, and the Moon in particular has none. Where a source gives no position angle for an extended object (the
+Magellanic Clouds, M33), it is drawn as a circle with the mean diameter.
+
+The details of the positions, the sources and the checks against JPL Horizons are in the [README](../README.md).
+
+## Sensors and orientation
+
+The orientation comes from Android's `TYPE_ROTATION_VECTOR`, which merges the accelerometer, gyroscope and magnetometer.
+If it is missing, `TYPE_GEOMAGNETIC_ROTATION_VECTOR` is used, which works without a gyro but is noisier.
+
+This is how sensor data becomes a camera:
+
+1. `getRotationMatrixFromVector` gives the device's axes in world coordinates, where x points east, y towards magnetic north
+   and z up.
+2. The viewing direction is the device's −z axis, that is out through the back, and up on the screen is +y.
+3. Both are rotated from magnetic to geographic north by the declination from `GeomagneticField` (the World Magnetic Model,
+   WMM). In Stockholm the declination is about +6°, which would otherwise give a systematic error of 6°.
+4. The viewing direction and the up vector are smoothed exponentially with the factor 0.25 and then made orthogonal again with
+   Gram–Schmidt.
+5. The right direction is computed as the viewing direction cross the up vector.
+
+The magnetometer's accuracy is monitored. If it drops to LOW or UNRELIABLE, a prompt to calibrate by drawing a figure eight
+in the air is shown.
+
+The MVP is locked to portrait mode. The sky is still drawn correctly when the phone is held in landscape, because the
+projection follows the device's own axes, but the text then ends up sideways.
+
+The screen is kept on while the app is in front (a window flag, no permission), so that it neither dims nor locks while you hold the
+phone still and look at the sky.
+
+**Why the web page did not work:** the Claude app runs artifacts in a sandbox that blocks motion sensors and location.
+Chrome also requires https for `deviceorientation`, so a locally opened html file gets no sensors either. A native app has no
+such restrictions.
+
+## Rendering and UI
+
+The sky is drawn with a gnomonic projection, the same geometry as a camera lens, so that constellation lines stay straight.
+The default field of view is 90°, and you can pinch to zoom between 15° and 140°.
+
+The layers are drawn in this order:
+
+1. The ground below the horizon, a dark green semi-transparent surface
+2. The schematic Milky Way band, altitude circles at 30° and 60°, the horizon line, the ecliptic (yellow, dashed) with the
+   Sun's light pulse
+3. Constellation lines and the stars themselves, where the size follows the magnitude and names are shown below magnitude 1.3
+4. The Andromeda Galaxy, the landmarks, the planets' orbits and planets, the Moon
+5. Compass points, the zenith and the Sun
+6. Vector markers (a glowing orb in the vector's colour, never a crosshair) with a pill-shaped label (name and speed). The labels do not
+   sit next to their markers but in two columns along the left and right screen edges, never in the middle (`ui/labels/GutterLayout.kt`):
+   the side follows the marker with a 40 px hysteresis, pills are stacked from the marker's height and pushed past markers and edge
+   arrows, at most a third of the screen wide, and a thin leader line joins each pill to its marker. Optional labels (landmarks) are
+   hidden, not piled up, when there is no room. The selected vector gets a locking ring and a faint arc from "where we come
+   from" to the marker (`ui/sky/TravelArc.kt`, a symbol, not a path)
+7. Arrows at the screen edge for vectors outside the picture (a small orb with a chevron), kept below the top bar and above the list
+8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass
+   (`AimFacts.kt`, `StarFacts.kt`). The box sits above the list, or at the top if that would cover the ring (`AimBoxLayout.kt`);
+   a switch in the settings panel ("Object info") turns it off. Tapping a star, planet or the Sun opens the same box for it; tapping the box or empty sky closes it
+
+Lines are clipped against the camera's near plane before they are projected (`ui/common/NearClip.kt`), so that nothing
+vanishes when parts of it lie beside or behind the camera plane. The ground needs no clipping: it is the half of the screen below the horizon line,
+drawn as one rotated rectangle (`ui/sky/GroundFill.kt`), and the planets' dotted orbits are dots computed inside the screen (`ui/sky/DotLine.kt`),
+because a path the graphics card cannot draw directly is filled on the processor on every frame. The measurements are in `docs/PERFORMANCE.md`.
+
+| Vector | Colour |
+| --- | --- |
+| Earth's rotation | #7EE0FF cyan |
+| Earth around the Sun | #5DFF9E green |
+| Sun among nearby stars | #FFD84D yellow |
+| Sun around the Milky Way | #FF8A3D orange |
+| Solar system vs CMB | #FF5CA8 pink |
+| Milky Way vs CMB | #C8FF6B lime |
+| Local Group vs CMB | #B98CFF purple |
+| Andromeda approaching | #BFD2FF pale blue |
+| Heliosphere nose | #FFC18A light orange |
+| Total | #FFFFFF white |
+
+The orb's solid core has the radius 3.2 + 0.9 × log10(speed + 1) dp, so that both 0.25 and 620 km/s are visible. The *Total* vector is in the list but off by default. The background is #050816.
+The brand material (icon, adaptive layers, wordmark and the four top-bar icons) is in `assets/brand/`. The top bar follows
+`assets/brand/header.html`: on the left the wordmark with the coordinates under it, on the right three buttons, each an icon with its label under it:
+the view (Sky or Space, the label and the icon show where you are), Sensors (or Manual), and the time rate (Real time, or the rate). A button
+lights up (cyan label, brighter icon) while a finger is on it, and the rate button stays lit while time is not running in real time. The icon and
+label sizes follow the width of the screen as in that file (icon 9.5 %, label 2.65 %); below 355 dp it uses the file's narrower proportions.
+
+Interaction:
+
+- A tap on a marker, an edge arrow or a row in the list opens the info card. The card is built once and only its text is
+  updated, so its buttons are always tappable.
+- The *Aim there* button turns the view towards the vector. In sensor mode it first switches to manual mode and glides there.
+- The card's actions (*Aim there*, or *Fly there* in Space, and *Close*) are one row on the card's own surface (`ui/panels/ActionRow.kt`):
+  a thin line above, two equal halves from edge to edge with a short line between, a turquoise sight and a pale cross as icons
+  (`res/drawable/ic_aim_there.xml`, `ic_close.xml`). The whole half is the button and gets a faint tone of its text colour while pressed.
+  When a label does not fit (large text on a narrow screen) the two are stacked at full width. The card's text scrolls and the card ends
+  above the bottom menu, so both actions stay in reach.
+- The time button cycles through real time, 1 min/s, 1 h/s, 1 day/s and 1 wk/s. A long press returns to now. Date and time are
+  shown only while time is running faster than real time.
+- The bottom of the screen is a bar of two equal buttons, *Vectors* and *Settings*, and the one panel that is open above it (never both;
+  `ui/menu/PanelState.kt`, `ui/menu/BottomMenuBar.kt`, design in `assets/brand/reference/`). The buttons keep their names; the arrow, the colour
+  and a star marker under the button show which is open. *Vectors* is for the values: a segmented unit control (km/s | km/h) that stays
+  while the list scrolls, and one row per vector with a colour dot, name, speed and a round mark; touching the row shows or hides the
+  vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
+  of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each with a switch:
+  object info, the Sun's path, the planets' paths, the CMB layer; then About and the version. Opening one panel closes the
+  other. Both are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
+  opened by hand in Sky stays.
+- The planets, the Moon, Andromeda's image, the Milky Way band and the landmarks are always on and cannot be switched off.
+
+## Architecture and code structure
+
+The app is written in Kotlin and uses only the Android SDK, without AndroidX or third-party libraries. That keeps the build
+small and makes the code easy to follow in VS Code.
+
+```mermaid
+flowchart TD
+  S[Rotation vector<br/>accel + gyro + magnetometer] -->|raw data| OP[sensors/OrientationProvider<br/>magnetic → geographic north, smoothing]
+  P[Location<br/>GPS or network] --> MA[MainActivity<br/>lifecycle, permissions, time loop, list, info card]
+  K[Clock<br/>real time → 1 wk/s] --> MA
+  OP -->|Pose| MA
+  MA -->|location| OP
+  MA -->|time, place, pose| SV[ui/SkyView<br/>projection, drawing, gestures]
+  MA -->|info card| A[astro/<br/>Astro, LocalFrame, Motions, Stars, Planets, Moon, Landmarks]
+  SV -->|directions| A
+```
+
+The `astro/` package does not depend on Android. It can therefore be unit tested on a plain JVM and moved to another platform,
+for example a web version through Kotlin/JS. (`Landmarks.kt` uses `java.time.Instant`, which is also on the plain JVM.)
+
+Each file has one job. The Sky view draws through layers that share one projection and one set of `Paint` objects
+(`ui/sky/SkyProjection.kt`, `SkyPaints.kt`; one class per layer: `SkyBackdrop`, `SkyDeepSky`, `SkyPlanets`, `SkyLandmarks`, `SkyVectors`,
+`SkyDayPaths`, `SkyPulses`, `SkyAim`), and `SkyView` only decides what to draw and how often. The Space view, the label columns, the CMB layer,
+the menus and the panels have a folder each under `ui/` (`space/`, `labels/`, `cmb/`, `menu/`, `panels/`, with `common/` for what they share).
+`MainActivity` ties together `Settings`, `SimClock`, `location/LocationTracker`, `panels/Cards` and the views. Maths goes in classes
+that do not draw, so that it can be tested on a plain JVM. The full table of files is in the [README](../README.md#files).
+
+## Accuracy and uncertainties
+
+Compass errors can dominate near the present day. Model errors depend on the date, body and frame.
+See [model coverage and checks](SOURCES.md#time-dependent-models-and-accuracy).
+
+| Source of error | Size | Handling |
+| --- | --- | --- |
+| Magnetometer near metal, cars or speakers | 5–30° | Calibration prompt, keep your distance |
+| Uncalibrated compass | 2–10° | Figure-eight motion, monitoring of the accuracy level |
+| Magnetic declination (Stockholm about +6°) | 0° after correction | WMM via GeomagneticField |
+| Gyro drift | 1–3° per minute without the magnetometer | The fusion corrects continuously |
+| The Sun's longitude and sidereal time | under 0.02° | No action needed |
+| Proper motion of the stars since J2000 | under 0.01° for most | No action needed |
+| Precession since J2000 (not modelled) | 0.36° at the start of 2026, 0.38° at its end, against the horizon; less near the ecliptic poles, up to 0.15° for Polaris | Can be added later |
+| Planet positions (Keplerian elements) | 10–600 arcseconds in heliocentric longitude | Geocentric errors differ |
+| The Moon (Schlyter) | up to 0.05° | Checked against JPL Horizons |
+| The Great Attractor's position | The marker is the Norma Cluster; the overdensity is spread over many degrees | Drawn as a region |
+
+Every source, how each value was checked and the open findings are in [SOURCES.md](SOURCES.md).
+
+The uncertainty in the physical values is shown in the info card. The largest concerns the galaxy's rotation speed, where
+different measurements give 220–240 km/s. The direction of the Local Group is uncertain by about 2–3°. The heliosphere nose gives 23–26 km/s in different analyses. Voyager markers are available from
+1 Jan 2025 through 1 Jan 2030 at 00:00 UTC, with a date notice on open cards outside that range. Barnard's Star
+and its 1,000-year trail use the displayed date and include perspective from radial motion.
+
+The clock stops at 1 Jan 2050 UTC, with a visible Limit button to return to now. Its lower limit is 1 Jan 1800 UTC.
+These are the app's endpoints for JPL Table 1. Total uses the heliocentric Earth–Moon barycentre as a proxy for
+barycentric Earth. The residuals and the separate Planck uncertainty are in [SOURCES](SOURCES.md#total-relative-to-the-cmb).
+
+Precession is a deliberate simplification in the MVP. Both the vectors and the stars are in J2000, so they agree exactly
+with each other. Only the relationship to the horizon is shifted: by up to 0.38° at the end of 2026, growing by 0.014° a
+year, and by up to 0.15° for Polaris (measured against the U.S. Naval Observatory in `AstroTest`). The Moon is corrected to
+J2000, but the Sun marker (the Sun's longitude of date) is not.
+
+## Test plan
+
+The astronomy and the pure helper functions have unit tests that run with `./gradlew testDebugUnitTest`. See the README for the current count. The
+sensor and UI parts have been installed and started on a Pixel 8 Pro, but have not yet been field-tested for accuracy.
+
+| Test | Expected | Status |
+| --- | --- | --- |
+| The galactic centre, l = 0°, b = 0° | RA 266.40°, Dec −28.94° | Pass |
+| Direction of the CMB dipole | RA 167.94°, Dec −6.94° | Pass |
+| The Sun's longitude at the 2026 winter solstice | 270.0° ± 0.05° | Pass |
+| Earth's orbital apex | About 90.96° from the model Sun near outward quadrature in April 2027 | Pass |
+| The rotation vector | Azimuth 90°, altitude 0° | Pass |
+| The celestial pole's altitude | Equal to the latitude, at any time (a property of the local frame) | Pass |
+| Polaris's altitude | Within 0.17° of the U.S. Naval Observatory's computed altitude at two moments, Stockholm, December 2026 (measured 0.076° and 0.077°); the bound is the precession the app leaves out | Pass |
+| Rise and set of a sampled path | The first rise and the first set of a two-lap test curve, to the second; the planets against JPL Horizons within 4 minutes | Pass |
+| Constants | Obliquity = the IAU 2006 value rounded as JPL gives it; the Moon's radius and angular size against the NASA fact sheet; the planets' marker magnitudes inside their Horizons range | Pass |
+| The total speed's yearly range | Between 335 and 405 km/s | Pass |
+| Direction of the galactic rotation | The nearest bright star is in Cygnus | Pass |
+| Declination rotation, up/forward axes | See `PoseMathTest` | Pass |
+| The Moon against JPL Horizons | Position ≤ 0.05°, distance ≤ 0.1 %, phase within 0.6 percentage points (`MoonTest`) | Pass |
+| Planets against an independent computation, oppositions, Earth's perihelion | `PlanetsTest` | Pass |
+| The orbits seen from Earth | Mars between perihelion and aphelion, Venus within 47° of the Sun, curves closed, points in the direction of motion (`PlanetOrbitTest`) | Pass |
+| Voyager 1 and 2 against Horizons | Earth direction within 0.00005° and full Sun-relative speed within 0.00016 km/s on the sampled grid (EphemerisTest and SOURCES) | Pass |
+| Andromeda: position, size, vector not in the total | `AndromedaTest` and `AndromedaVectorTest` | Pass |
+| The galactic centre's distance, the band's brightness | `GalaxyTest` | Pass |
+| Edge arrows inside the visible area, number formatting | `ArrowLayoutTest` and `FormatTest` | Pass |
+| Light trails: the style sheet, the size steps, the tip exactly at B, the points of light, clipping | `LightTrailTest` (the reference's own 17 × 32 cases among them) | Pass |
+
+Field test on the phone:
+
+- [ ] Aim at Polaris and check that it is in the crosshair within 5°
+- [ ] Aim at the Sun or the Moon in daytime and compare with the Sun marker (the Moon marker too)
+- [ ] Compare with Sky Map or Stellarium on the same phone, at the same time and in the same place
+- [ ] Turn the phone around through 360° and look for jumps, drift or mirroring
+- [ ] Fast-forward a year and check that the Earth's orbital apex follows the ecliptic
+- [ ] Deny the location permission and check that the app starts with Stockholm
+- [ ] Switch back and forth between Sensors and Manual and check that the view glides without jumping
+- [ ] Check that the planets' orbit curves and the Moon's phase look right on the phone's screen (not yet seen on the device)
+
+## Roadmap
+
+The next step is to field-test 1.0. The result decides whether 1.1 should focus on sensor stability or on new features.
+
+```mermaid
+flowchart LR
+  V1[1.0 First release<br/>sky view, vectors, objects, tests] -->|Polaris within 5° in the field| V2[1.1 Stable<br/>landscape mode, precession, more stars, manual place and time]
+  V2 -->|no drift in 10 min| V3[1.2 Camera<br/>the sky over the camera, calibration]
+  V3 -->|error under 2° with the camera| V4[1.3 Understand<br/>widget, Google Play]
+```
+
+The gates are measurable requirements that must be met before the next version is started. The date is set when the field test
+for 1.0 is done. The Moon and the planets, which were planned for the camera step, are already in 1.0.
