@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Space icon: a tilted galaxy disc. Master: assets/brand/icons/space.svg (its <ellipse> is written as two arcs). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <group
+        android:pivotX="16"
+        android:pivotY="16"
+        android:rotation="-27">
+        <path
+            android:pathData="M7.3 16A8.7 6.8 0 1 0 24.7 16A8.7 6.8 0 1 0 7.3 16Z"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.2" />
+        <path
+            android:pathData="M5.2 13.1C-5 16.35 2.1 20 16 20S37 16.35 26.8 13.1"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.05" />
+    </group>
+</vector>

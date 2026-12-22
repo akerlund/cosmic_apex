@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sight of the info card's "Aim there": a turquoise ring and cross hairs around a white four-pointed star with a soft halo.
+     The star keeps its white core: the icon is never tinted as a whole. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M3.8,14a10.2,10.2 0,1 0,20.4 0a10.2,10.2 0,1 0,-20.4 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="14" android:centerY="14"
+                android:gradientRadius="10.2">
+                <item android:offset="0" android:color="#D9FFFFFF" />
+                <item android:offset="0.18" android:color="#9ED2FFFF" />
+                <item android:offset="0.44" android:color="#3B97FAFF" />
+                <item android:offset="0.72" android:color="#0E81F8FA" />
+                <item android:offset="1" android:color="#0081F8FA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M3.65,14a10.35,10.35 0,1 0,20.7 0a10.35,10.35 0,1 0,-20.7 0Z"
+        android:strokeColor="#81F8FA" android:strokeWidth="1.05" />
+    <path
+        android:pathData="M14,1V5M14,23V27M1,14H5M23,14H27"
+        android:strokeColor="#81F8FA" android:strokeWidth="1.05" android:strokeLineCap="round" />
+    <path
+        android:pathData="M14,6.15C14.87,12.77 15.05,12.89 20.65,14C15.05,15.11 14.87,15.23 14,21.85C13.13,15.23 12.95,15.11 7.35,14C12.95,12.89 13.13,12.77 14,6.15Z"
+        android:fillColor="#FFFFFF" />
+</vector>

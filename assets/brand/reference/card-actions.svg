@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="372" height="264" viewBox="0 0 372 264"><rect x="0" y="0" width="372" height="264" fill="#020615" opacity="1"/><g transform="translate(0 0)"><rect x="0" y="0" width="372" height="60" fill="#081124" opacity="1"/><g transform="translate(41.01 16)"><g fill="none">
+  
+  <defs>
+    <radialGradient id="st0Halo" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset=".18" stop-color="#D2FFFF" stop-opacity=".62"/>
+      <stop offset=".44" stop-color="#97FAFF" stop-opacity=".23"/>
+      <stop offset=".72" stop-color="#81F8FA" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#81F8FA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="14" cy="14" r="10.2" fill="url(#st0Halo)"/>
+  <g stroke="#81F8FA" stroke-width="1.05" stroke-linecap="round">
+    <circle cx="14" cy="14" r="10.35"/>
+    <path d="M14 1V5M14 23V27M1 14H5M23 14H27"/>
+  </g>
+  <path d="M14 6.15C14.87 12.77 15.05 12.89 20.65 14C15.05 15.11 14.87 15.23 14 21.85C13.13 15.23 12.95 15.11 7.35 14C12.95 12.89 13.13 12.77 14 6.15Z" fill="#FFFFFF"/>
+</g>
+</g><text x="77.01" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="15.5" fill="#81F8FA">Aim there</text><g transform="translate(244.54 19)"><g fill="none">
+  
+  <path d="M4.6 4.6L17.4 17.4M17.4 4.6L4.6 17.4" stroke="#C1D1F8" stroke-width="1.55" stroke-linecap="round"/>
+</g>
+</g><text x="274.54" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="500" font-size="15.5" fill="#C1D1F8">Close</text><rect x="13" y="0" width="346" height="0.75" fill="#607795" opacity="1"/><rect x="185.65" y="18" width="0.7" height="24" fill="#526686" opacity="1"/></g><g transform="translate(0 68)"><rect x="0" y="0" width="372" height="60" fill="#081124" opacity="1"/><rect x="0" y="0" width="186" height="60" fill="#81F8FA" opacity="0.095"/><g transform="translate(41.01 16)"><g fill="none">
+  
+  <defs>
+    <radialGradient id="st1Halo" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset=".18" stop-color="#D2FFFF" stop-opacity=".62"/>
+      <stop offset=".44" stop-color="#97FAFF" stop-opacity=".23"/>
+      <stop offset=".72" stop-color="#81F8FA" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#81F8FA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="14" cy="14" r="10.2" fill="url(#st1Halo)"/>
+  <g stroke="#81F8FA" stroke-width="1.05" stroke-linecap="round">
+    <circle cx="14" cy="14" r="10.35"/>
+    <path d="M14 1V5M14 23V27M1 14H5M23 14H27"/>
+  </g>
+  <path d="M14 6.15C14.87 12.77 15.05 12.89 20.65 14C15.05 15.11 14.87 15.23 14 21.85C13.13 15.23 12.95 15.11 7.35 14C12.95 12.89 13.13 12.77 14 6.15Z" fill="#FFFFFF"/>
+</g>
+</g><text x="77.01" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="15.5" fill="#81F8FA">Aim there</text><g transform="translate(244.54 19)"><g fill="none">
+  
+  <path d="M4.6 4.6L17.4 17.4M17.4 4.6L4.6 17.4" stroke="#C1D1F8" stroke-width="1.55" stroke-linecap="round"/>
+</g>
+</g><text x="274.54" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="500" font-size="15.5" fill="#C1D1F8">Close</text><rect x="13" y="0" width="346" height="0.75" fill="#607795" opacity="1"/><rect x="185.65" y="18" width="0.7" height="24" fill="#526686" opacity="1"/></g><g transform="translate(0 136)"><rect x="0" y="0" width="372" height="60" fill="#081124" opacity="1"/><g transform="translate(41.01 16)"><g fill="none">
+  
+  <defs>
+    <radialGradient id="st2Halo" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset=".18" stop-color="#D2FFFF" stop-opacity=".62"/>
+      <stop offset=".44" stop-color="#97FAFF" stop-opacity=".23"/>
+      <stop offset=".72" stop-color="#81F8FA" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#81F8FA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="14" cy="14" r="10.2" fill="url(#st2Halo)"/>
+  <g stroke="#81F8FA" stroke-width="1.05" stroke-linecap="round">
+    <circle cx="14" cy="14" r="10.35"/>
+    <path d="M14 1V5M14 23V27M1 14H5M23 14H27"/>
+  </g>
+  <path d="M14 6.15C14.87 12.77 15.05 12.89 20.65 14C15.05 15.11 14.87 15.23 14 21.85C13.13 15.23 12.95 15.11 7.35 14C12.95 12.89 13.13 12.77 14 6.15Z" fill="#FFFFFF"/>
+</g>
+</g><text x="77.01" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="15.5" fill="#81F8FA">Aim there</text><rect x="186" y="0" width="186" height="60" fill="#C1D1F8" opacity="0.095"/><g transform="translate(244.54 19)"><g fill="none">
+  
+  <path d="M4.6 4.6L17.4 17.4M17.4 4.6L4.6 17.4" stroke="#C1D1F8" stroke-width="1.55" stroke-linecap="round"/>
+</g>
+</g><text x="274.54" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="500" font-size="15.5" fill="#C1D1F8">Close</text><rect x="13" y="0" width="346" height="0.75" fill="#607795" opacity="1"/><rect x="185.65" y="18" width="0.7" height="24" fill="#526686" opacity="1"/></g><g transform="translate(0 204)"><rect x="0" y="0" width="372" height="60" fill="#081124" opacity="1"/><g transform="translate(151.54 19)"><g fill="none">
+  
+  <path d="M4.6 4.6L17.4 17.4M17.4 4.6L4.6 17.4" stroke="#C1D1F8" stroke-width="1.55" stroke-linecap="round"/>
+</g>
+</g><text x="181.54" y="35.33" font-family="Roboto, Arial, sans-serif" font-weight="500" font-size="15.5" fill="#C1D1F8">Close</text><rect x="13" y="0" width="346" height="0.75" fill="#607795" opacity="1"/></g></svg>

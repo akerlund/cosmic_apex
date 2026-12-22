@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/menu/chevron-up.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5 15.5 12 8.5 19 15.5"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.28" />
+</vector>

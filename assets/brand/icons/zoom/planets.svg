@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>Planets</title>
+  <g transform="rotate(-21 32 32)" stroke="#BACEFF" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16.2 32.5A15.81 15.81 0 0 1 47.8 32.5M18.5 40.2A15.8 15.8 0 0 0 45.5 40.2"/>
+    <path d="M14.75 25.5C6.5 26.7 1.35 28.95 1.35 32C1.35 36.2 14.1 39.4 32 39.4C49.9 39.4 62.65 36.2 62.65 32C62.65 28.95 57.5 26.7 49.25 25.5"/>
+    <path d="M13.95 29.65C9.15 30.45 7 31.25 7 32.1C7 33.75 18 35.3 32 35.3S57 33.75 57 32.1C57 31.25 54.85 30.45 50.05 29.65" stroke-width="1.45"/>
+  </g>
+</svg>

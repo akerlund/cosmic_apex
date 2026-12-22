@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Real time icon: a clock with a green point. Master: assets/brand/icons/real-time.svg (its <circle> is written as two arcs). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:pathData="M24.94 12.78A9.5 9.5 0 1 1 18.78 6.91"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.25" />
+    <path
+        android:pathData="M16 10.7V16H19.8"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.1" />
+    <path
+        android:fillColor="#FF12EBC8"
+        android:pathData="M20.21 8.72A2.34 2.34 0 1 0 24.89 8.72A2.34 2.34 0 1 0 20.21 8.72Z" />
+</vector>

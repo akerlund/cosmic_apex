@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" fill="none">
+  <title>Aim there</title>
+  <defs>
+    <radialGradient id="apexAimHalo" cx="50%" cy="50%" r="50%">
+      <stop stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset=".18" stop-color="#D2FFFF" stop-opacity=".62"/>
+      <stop offset=".44" stop-color="#97FAFF" stop-opacity=".23"/>
+      <stop offset=".72" stop-color="#81F8FA" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#81F8FA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="14" cy="14" r="10.2" fill="url(#apexAimHalo)"/>
+  <g stroke="#81F8FA" stroke-width="1.05" stroke-linecap="round">
+    <circle cx="14" cy="14" r="10.35"/>
+    <path d="M14 1V5M14 23V27M1 14H5M23 14H27"/>
+  </g>
+  <path d="M14 6.15C14.87 12.77 15.05 12.89 20.65 14C15.05 15.11 14.87 15.23 14 21.85C13.13 15.23 12.95 15.11 7.35 14C12.95 12.89 13.13 12.77 14 6.15Z" fill="#FFFFFF"/>
+</svg>

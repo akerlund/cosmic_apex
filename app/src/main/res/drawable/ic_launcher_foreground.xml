@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <!-- assets/brand/cosmic-apex-foreground.svg -->
+    <group android:translateX="512" android:translateY="512">
+        <!-- Repeat the same orbit and trail at quarter turns. -->
+        <group android:rotation="45">
+            <group
+                android:translateX="157" android:translateY="9"
+                android:rotation="2" android:scaleX="0.51" android:scaleY="0.44">
+                <path
+                    android:fillColor="@color/launcher_orbit"
+                    android:pathData="M-236 -77 C-108 -225 260 -208 260 -22 C260 129 20 219 -175 106 C-5 161 201 78 201 -22 C201 -145 -80 -184 -236 -77Z
+                        M-83 184 C68 207 226 139 279 17 C257 132 87 238 -83 184Z" />
+            </group>
+            <group android:rotation="180" android:scaleX="0.81" android:scaleY="0.56">
+                <path
+                    android:fillColor="@color/launcher_trail"
+                    android:pathData="M-300 0 Q-148 -6 -51 -30 Q-67 0 -51 30 Q-149 6 -300 0Z" />
+            </group>
+        </group>
+        <group android:rotation="135">
+            <group
+                android:translateX="157" android:translateY="9"
+                android:rotation="2" android:scaleX="0.51" android:scaleY="0.44">
+                <path
+                    android:fillColor="@color/launcher_orbit"
+                    android:pathData="M-236 -77 C-108 -225 260 -208 260 -22 C260 129 20 219 -175 106 C-5 161 201 78 201 -22 C201 -145 -80 -184 -236 -77Z
+                        M-83 184 C68 207 226 139 279 17 C257 132 87 238 -83 184Z" />
+            </group>
+            <group android:rotation="180" android:scaleX="0.81" android:scaleY="0.56">
+                <path
+                    android:fillColor="@color/launcher_trail"
+                    android:pathData="M-300 0 Q-148 -6 -51 -30 Q-67 0 -51 30 Q-149 6 -300 0Z" />
+            </group>
+        </group>
+        <group android:rotation="225">
+            <group
+                android:translateX="157" android:translateY="9"
+                android:rotation="2" android:scaleX="0.51" android:scaleY="0.44">
+                <path
+                    android:fillColor="@color/launcher_orbit"
+                    android:pathData="M-236 -77 C-108 -225 260 -208 260 -22 C260 129 20 219 -175 106 C-5 161 201 78 201 -22 C201 -145 -80 -184 -236 -77Z
+                        M-83 184 C68 207 226 139 279 17 C257 132 87 238 -83 184Z" />
+            </group>
+            <group android:rotation="180" android:scaleX="0.81" android:scaleY="0.56">
+                <path
+                    android:fillColor="@color/launcher_trail"
+                    android:pathData="M-300 0 Q-148 -6 -51 -30 Q-67 0 -51 30 Q-149 6 -300 0Z" />
+            </group>
+        </group>
+        <group android:rotation="315">
+            <group
+                android:translateX="157" android:translateY="9"
+                android:rotation="2" android:scaleX="0.51" android:scaleY="0.44">
+                <path
+                    android:fillColor="@color/launcher_orbit"
+                    android:pathData="M-236 -77 C-108 -225 260 -208 260 -22 C260 129 20 219 -175 106 C-5 161 201 78 201 -22 C201 -145 -80 -184 -236 -77Z
+                        M-83 184 C68 207 226 139 279 17 C257 132 87 238 -83 184Z" />
+            </group>
+            <group android:rotation="180" android:scaleX="0.81" android:scaleY="0.56">
+                <path
+                    android:fillColor="@color/launcher_trail"
+                    android:pathData="M-300 0 Q-148 -6 -51 -30 Q-67 0 -51 30 Q-149 6 -300 0Z" />
+            </group>
+        </group>
+        <path
+            android:pathData="M-119,0a119,119 0 1,0 238,0a119,119 0 1,0 -238,0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="radial"
+                    android:centerX="0" android:centerY="0"
+                    android:gradientRadius="119">
+                    <item android:offset="0" android:color="#C2FFFFFF" />
+                    <item android:offset="0.31" android:color="#3D7EE0FF" />
+                    <item android:offset="0.6" android:color="#117EE0FF" />
+                    <item android:offset="1" android:color="#007EE0FF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-31,0a31,31 0 1,0 62,0a31,31 0 1,0 -62,0Z" />
+    </group>
+</vector>

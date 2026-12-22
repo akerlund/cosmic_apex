@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="911" viewBox="0 0 393 911"><defs>
+<linearGradient id="glass" x1="0" x2="0.5" y1="0" y2="1"><stop stop-color="#0D1A31"/><stop offset="1" stop-color="#070F21"/></linearGradient>
+<linearGradient id="line"><stop stop-color="#74E5F4" stop-opacity="0"/><stop offset=".14" stop-color="#75F6F9"/><stop offset=".5" stop-color="#C8FFFF"/><stop offset=".86" stop-color="#75F6F9"/><stop offset="1" stop-color="#74E5F4" stop-opacity="0"/></linearGradient>
+<radialGradient id="bloom"><stop stop-color="#ADFCFF" stop-opacity=".46"/><stop offset=".45" stop-color="#7BF2FF" stop-opacity=".21"/><stop offset="1" stop-color="#71EBFF" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="393" height="911" rx="0" fill="#030815" stroke="none" stroke-width="0"/><g transform="translate(0 0)"><path d="M.5 54V21Q.5 .5 21 .5H372Q392.5 .5 392.5 21V54" fill="url(#glass)" stroke="#273A58" stroke-width=".75"/><rect x="196.15" y="15" width="0.7" height="20" rx="0.35" fill="#324669" stroke="none" stroke-width="0"/><g transform="translate(57.25 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="4.85" cy="14" r="3.05"/>
+  <path d="M7.41 12.35 21.3 3.45M17.58 2.95 21.3 3.45 20.25 6.99M7.7 15.07 21.6 20.3M19.62 17.12 21.6 20.3 18.06 21.42"/>
+</g></g><text x="102.25" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="middle" fill="#C1D1F8">Vectors</text><g transform="translate(145.25 25) rotate(0) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><g transform="translate(251.75 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M1.8 5H6.65M11.15 5H22.2M1.8 12H15.35M19.85 12H22.2M1.8 19H6.65M11.15 19H22.2"/>
+  <circle cx="8.9" cy="5" r="2.25"/>
+  <circle cx="17.6" cy="12" r="2.25"/>
+  <circle cx="8.9" cy="19" r="2.25"/>
+</g></g><text x="298.75" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="middle" fill="#C1D1F8">Settings</text><g transform="translate(343.75 25) rotate(0) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g></g><g transform="translate(0 70)"><path d="M.5 423V21Q.5 .5 21 .5H372Q392.5 .5 392.5 21V423" fill="url(#glass)" stroke="#273A58" stroke-width=".75"/><rect x="196.15" y="15" width="0.7" height="20" rx="0.35" fill="#324669" stroke="none" stroke-width="0"/><g transform="translate(57.25 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#81F8FA" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="4.85" cy="14" r="3.05"/>
+  <path d="M7.41 12.35 21.3 3.45M17.58 2.95 21.3 3.45 20.25 6.99M7.7 15.07 21.6 20.3M19.62 17.12 21.6 20.3 18.06 21.42"/>
+</g></g><text x="102.25" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="600" text-anchor="middle" fill="#81F8FA">Vectors</text><g transform="translate(145.25 25) rotate(180) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#81F8FA" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><rect x="23.58" y="48.3" width="149.34" height="1.4" rx="0.7" fill="url(#line)" stroke="none" stroke-width="0"/><circle cx="98.25" cy="49" r="12" fill="url(#bloom)" stroke="none" stroke-width="0"/><g transform="translate(98.25 49) rotate(0) scale(0.5833333333333334) translate(-12 -12)"><g fill="#FAFFFF">
+  
+  <path d="M12 .7C13.55 9.2 14.45 10.1 21.8 12C14.45 13.9 13.55 14.8 12 23.3C10.45 14.8 9.55 13.9 2.2 12C9.55 10.1 10.45 9.2 12 .7Z"/>
+</g></g><g transform="translate(251.75 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M1.8 5H6.65M11.15 5H22.2M1.8 12H15.35M19.85 12H22.2M1.8 19H6.65M11.15 19H22.2"/>
+  <circle cx="8.9" cy="5" r="2.25"/>
+  <circle cx="17.6" cy="12" r="2.25"/>
+  <circle cx="8.9" cy="19" r="2.25"/>
+</g></g><text x="298.75" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="middle" fill="#C1D1F8">Settings</text><g transform="translate(343.75 25) rotate(0) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><text x="16" y="85" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#C1D1F8">Speed</text><rect x="259" y="65" width="118" height="30" rx="15" fill="#14223D" stroke="#435374" stroke-width="0.85"/><rect x="318" y="67" width="57" height="26" rx="13" fill="#6DDDE4" stroke="none" stroke-width="0"/><text x="289" y="85" font-family="Roboto, Arial, sans-serif" font-size="13.3" font-weight="400" text-anchor="middle" fill="#A9BADF">km/s</text><text x="346.5" y="85" font-family="Roboto, Arial, sans-serif" font-size="13.3" font-weight="600" text-anchor="middle" fill="#071828">km/h</text><circle cx="21" cy="125" r="4.75" fill="#FF4B9D" stroke="none" stroke-width="0"/><text x="36" y="130" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#EEF4FF">Solar system vs CMB</text><text x="338" y="130" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">1,331,352</text><circle cx="367" cy="125" r="9.3" fill="#FF4B9D" stroke="none" stroke-width="0"/><g transform="translate(367 125) rotate(0) scale(0.7083333333333334) translate(-12 -12)"><g fill="none" stroke="#041020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M4.55 12.1 9.55 17.15 19.5 6.85"/>
+</g></g><rect x="16" y="147" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><circle cx="21" cy="169" r="4.75" fill="#B9FF48" stroke="none" stroke-width="0"/><text x="36" y="174" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#EEF4FF">Milky Way vs CMB</text><text x="338" y="174" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">2,007,114</text><circle cx="367" cy="169" r="9.3" fill="#B9FF48" stroke="none" stroke-width="0"/><g transform="translate(367 169) rotate(0) scale(0.7083333333333334) translate(-12 -12)"><g fill="none" stroke="#041020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M4.55 12.1 9.55 17.15 19.5 6.85"/>
+</g></g><rect x="16" y="191" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><circle cx="21" cy="213" r="4.75" fill="#C38CFF" stroke="none" stroke-width="0"/><text x="36" y="218" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#EEF4FF">Local Group vs CMB</text><text x="338" y="218" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">2,232,000</text><circle cx="367" cy="213" r="9.3" fill="#C38CFF" stroke="none" stroke-width="0"/><g transform="translate(367 213) rotate(0) scale(0.7083333333333334) translate(-12 -12)"><g fill="none" stroke="#041020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M4.55 12.1 9.55 17.15 19.5 6.85"/>
+</g></g><rect x="16" y="235" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><circle cx="21" cy="257" r="4.75" fill="#BAD5FF" stroke="none" stroke-width="0"/><text x="36" y="262" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#EEF4FF">Andromeda approaching</text><text x="338" y="262" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">1,083,600</text><circle cx="367" cy="257" r="9.3" fill="#BAD5FF" stroke="none" stroke-width="0"/><g transform="translate(367 257) rotate(0) scale(0.7083333333333334) translate(-12 -12)"><g fill="none" stroke="#041020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M4.55 12.1 9.55 17.15 19.5 6.85"/>
+</g></g><rect x="16" y="279" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><circle cx="21" cy="301" r="4.75" fill="#FFC080" stroke="none" stroke-width="0"/><text x="36" y="306" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#EEF4FF">Heliosphere nose</text><text x="338" y="306" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">91,440</text><circle cx="367" cy="301" r="9.3" fill="#FFC080" stroke="none" stroke-width="0"/><g transform="translate(367 301) rotate(0) scale(0.7083333333333334) translate(-12 -12)"><g fill="none" stroke="#041020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M4.55 12.1 9.55 17.15 19.5 6.85"/>
+</g></g><rect x="16" y="323" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><circle cx="21" cy="345" r="4.75" fill="#F8FDFF" stroke="none" stroke-width="0"/><text x="36" y="350" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">Total: you vs CMB</text><text x="338" y="350" font-family="Roboto, Arial, sans-serif" font-size="14.8" font-weight="500" text-anchor="end" fill="#EEF4FF">1,435,414</text><circle cx="367" cy="345" r="8.5" fill="none" stroke="#F8FDFF" stroke-width="1.4"/><rect x="16" y="367" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><g transform="translate(25 393) rotate(0) scale(0.8125) translate(-12 -12)"><g fill="none" stroke="#BACEFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="12" cy="12" r="9.65"/>
+  <path d="M12 11V17.1" stroke-width="1.9"/>
+  <circle cx="12" cy="7.35" r="1.22" stroke="none" fill="#BACEFF"/>
+</g></g><text x="45" y="398" font-family="Roboto, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#C1D1F8">How these speeds add up</text><g transform="translate(367 393) rotate(180) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g></g><g transform="translate(0 509)"><path d="M.5 402V21Q.5 .5 21 .5H372Q392.5 .5 392.5 21V402" fill="url(#glass)" stroke="#273A58" stroke-width=".75"/><rect x="196.15" y="15" width="0.7" height="20" rx="0.35" fill="#324669" stroke="none" stroke-width="0"/><g transform="translate(57.25 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="4.85" cy="14" r="3.05"/>
+  <path d="M7.41 12.35 21.3 3.45M17.58 2.95 21.3 3.45 20.25 6.99M7.7 15.07 21.6 20.3M19.62 17.12 21.6 20.3 18.06 21.42"/>
+</g></g><text x="102.25" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="middle" fill="#C1D1F8">Vectors</text><g transform="translate(145.25 25) rotate(0) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><g transform="translate(251.75 25) rotate(0) scale(0.9583333333333334) translate(-12 -12)"><g fill="none" stroke="#81F8FA" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M1.8 5H6.65M11.15 5H22.2M1.8 12H15.35M19.85 12H22.2M1.8 19H6.65M11.15 19H22.2"/>
+  <circle cx="8.9" cy="5" r="2.25"/>
+  <circle cx="17.6" cy="12" r="2.25"/>
+  <circle cx="8.9" cy="19" r="2.25"/>
+</g></g><text x="298.75" y="30.5" font-family="Roboto, Arial, sans-serif" font-size="15.5" font-weight="600" text-anchor="middle" fill="#81F8FA">Settings</text><g transform="translate(343.75 25) rotate(180) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#81F8FA" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><rect x="220.07999999999998" y="48.3" width="149.34" height="1.4" rx="0.7" fill="url(#line)" stroke="none" stroke-width="0"/><circle cx="294.75" cy="49" r="12" fill="url(#bloom)" stroke="none" stroke-width="0"/><g transform="translate(294.75 49) rotate(0) scale(0.5833333333333334) translate(-12 -12)"><g fill="#FAFFFF">
+  
+  <path d="M12 .7C13.55 9.2 14.45 10.1 21.8 12C14.45 13.9 13.55 14.8 12 23.3C10.45 14.8 9.55 13.9 2.2 12C9.55 10.1 10.45 9.2 12 .7Z"/>
+</g></g><g transform="translate(30 90) rotate(0) scale(1.2083333333333333) translate(-12 -12)"><g fill="none" stroke="#E4EDFF" stroke-width="1.22" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="12" cy="12" r="7.5"/>
+  <path d="M12 1.4V5.8M12 18.2V22.6M1.4 12H5.8M18.2 12H22.6"/>
+  <circle cx="12" cy="12" r="1.05" fill="#E4EDFF" stroke="none"/>
+</g></g><text x="56" y="85" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">Object info</text><text x="56" y="104" font-family="Roboto, Arial, sans-serif" font-size="12.25" font-weight="400" text-anchor="start" fill="#A9BADF">Distance and mass at the crosshair</text><rect x="337" y="79" width="40" height="22" rx="11" fill="#69E4E6" stroke="#76EFF1" stroke-width="0.65"/><circle cx="366" cy="90" r="8.7" fill="#FCFFFF" stroke="none" stroke-width="0"/><rect x="16" y="121" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><g transform="translate(30 152) rotate(0) scale(1.2083333333333333) translate(-12 -12)"><g fill="none" stroke="#E4EDFF" stroke-width="1.16" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M1.1 19.8Q12 13.65 22.9 19.8M7.72 16.97A4.8 4.8 0 1 1 16.28 16.97"/>
+  <path d="M12 4.1V6.35M4.6 7.12 6.22 8.74M19.4 7.12 17.78 8.74M1.65 14H3.9M20.1 14H22.35"/>
+</g></g><text x="56" y="147" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">Sun’s path</text><text x="56" y="166" font-family="Roboto, Arial, sans-serif" font-size="12.25" font-weight="400" text-anchor="start" fill="#A9BADF">Today’s arc in Sky view</text><rect x="337" y="141" width="40" height="22" rx="11" fill="#69E4E6" stroke="#76EFF1" stroke-width="0.65"/><circle cx="366" cy="152" r="8.7" fill="#FCFFFF" stroke="none" stroke-width="0"/><rect x="16" y="183" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><g transform="translate(30 214) rotate(0) scale(1.2083333333333333) translate(-12 -12)"><g fill="none" stroke="#E4EDFF" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round">
+  
+  <ellipse cx="12" cy="12" rx="10.65" ry="6.8"/>
+  <g fill="#E4EDFF" stroke="none">
+    <circle cx="4.7" cy="12.2" r=".64"/><circle cx="6.7" cy="14.7" r=".53"/>
+    <circle cx="7.65" cy="9.35" r=".69"/><circle cx="9.3" cy="12.55" r=".45"/>
+    <circle cx="10.6" cy="7.85" r=".46"/><circle cx="11.4" cy="15.3" r=".7"/>
+    <circle cx="12.15" cy="10.8" r=".66"/><circle cx="14.3" cy="8.4" r=".6"/>
+    <circle cx="14.6" cy="13.35" r=".5"/><circle cx="16.4" cy="15.15" r=".46"/>
+    <circle cx="17.1" cy="10.35" r=".44"/><circle cx="19.3" cy="12.4" r=".72"/>
+  </g>
+</g></g><text x="56" y="209" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">Cosmic microwave background</text><text x="56" y="228" font-family="Roboto, Arial, sans-serif" font-size="12.25" font-weight="400" text-anchor="start" fill="#A9BADF">Show the Planck 2018 map in every view</text><rect x="337" y="203" width="40" height="22" rx="11" fill="#334462" stroke="#53647F" stroke-width="0.65"/><circle cx="348" cy="214" r="8.7" fill="#FCFFFF" stroke="none" stroke-width="0"/><rect x="16" y="245" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><g transform="translate(30 276) rotate(0) scale(1.2083333333333333) translate(-12 -12)"><g fill="none" stroke="#E4EDFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M3.3 12.65 12.45 3.5Q12.95 3 13.7 3H20Q21 3 21 4V10.3Q21 11.05 20.5 11.55L11.35 20.7Q10.6 21.45 9.85 20.7L3.3 14.15Q2.55 13.4 3.3 12.65Z"/>
+  <circle cx="16.45" cy="7.55" r="1.35"/>
+</g></g><text x="56" y="271" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">Edge labels</text><text x="56" y="290" font-family="Roboto, Arial, sans-serif" font-size="12.25" font-weight="400" text-anchor="start" fill="#A9BADF">Place labels along the screen edges</text><rect x="337" y="265" width="40" height="22" rx="11" fill="#334462" stroke="#53647F" stroke-width="0.65"/><circle cx="348" cy="276" r="8.7" fill="#FCFFFF" stroke="none" stroke-width="0"/><rect x="16" y="307" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><g transform="translate(29.5 332) rotate(0) scale(0.875) translate(-12 -12)"><g fill="none" stroke="#BACEFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  
+  <circle cx="12" cy="12" r="9.65"/>
+  <path d="M12 11V17.1" stroke-width="1.9"/>
+  <circle cx="12" cy="7.35" r="1.22" stroke="none" fill="#BACEFF"/>
+</g></g><text x="56" y="337" font-family="Roboto, Arial, sans-serif" font-size="14.5" font-weight="500" text-anchor="start" fill="#EEF4FF">About &amp; sources</text><g transform="translate(367 332) rotate(90) scale(0.625) translate(-12 -12)"><g fill="none" stroke="#C1D1F8" stroke-width="2.28" stroke-linecap="round" stroke-linejoin="round">
+  
+  <path d="M5 15.5 12 8.5 19 15.5"/>
+</g></g><rect x="16" y="357" width="361" height="0.65" rx="0.325" fill="#293955" stroke="none" stroke-width="0"/><text x="16" y="385" font-family="Roboto, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start" fill="#A9BADF">Cosmic Apex v0.1.0 (debug build)</text></g></svg>

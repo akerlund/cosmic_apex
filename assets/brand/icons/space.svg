@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#BACEFF" stroke-width="1.2" stroke-linecap="round">
+  <title>Space</title>
+  <g transform="rotate(-27 16 16)">
+    <ellipse cx="16" cy="16" rx="8.7" ry="6.8"/>
+    <path d="M5.2 13.1C-5 16.35 2.1 20 16 20S37 16.35 26.8 13.1" stroke-width="1.05"/>
+  </g>
+</svg>

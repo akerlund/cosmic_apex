@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The thin cross of the info card's "Close". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="22" android:viewportHeight="22">
+    <path
+        android:pathData="M4.6,4.6L17.4,17.4M17.4,4.6L4.6,17.4"
+        android:strokeColor="#C1D1F8" android:strokeWidth="1.55" android:strokeLineCap="round" />
+</vector>

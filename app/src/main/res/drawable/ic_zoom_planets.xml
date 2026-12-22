@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/zoom/planets.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:pivotX="32"
+        android:pivotY="32"
+        android:rotation="-21">
+        <path
+            android:pathData="M16.2 32.5A15.81 15.81 0 0 1 47.8 32.5M18.5 40.2A15.8 15.8 0 0 0 45.5 40.2"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.85" />
+        <path
+            android:pathData="M14.75 25.5C6.5 26.7 1.35 28.95 1.35 32C1.35 36.2 14.1 39.4 32 39.4C49.9 39.4 62.65 36.2 62.65 32C62.65 28.95 57.5 26.7 49.25 25.5"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.85" />
+        <path
+            android:pathData="M13.95 29.65C9.15 30.45 7 31.25 7 32.1C7 33.75 18 35.3 32 35.3S57 33.75 57 32.1C57 31.25 54.85 30.45 50.05 29.65"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.45" />
+    </group>
+</vector>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/zoom/stars.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#FFBACEFF"
+        android:pathData="M25 9.6C27.44 22.65 29.35 24.56 42.4 27C29.35 29.44 27.44 31.35 25 44.4C22.56 31.35 20.65 29.44 7.6 27C20.65 24.56 22.56 22.65 25 9.6Z" />
+    <path
+        android:fillColor="#FFBACEFF"
+        android:pathData="M46.5 31.9C47.97 39.77 49.13 40.93 57 42.4C49.13 43.87 47.97 45.02 46.5 52.9C45.03 45.02 43.88 43.87 36 42.4C43.88 40.93 45.03 39.77 46.5 31.9Z" />
+</vector>

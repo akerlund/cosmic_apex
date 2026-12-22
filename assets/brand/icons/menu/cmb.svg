@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round">
+  <title>Cosmic microwave background</title>
+  <ellipse cx="12" cy="12" rx="10.65" ry="6.8"/>
+  <g fill="#E4EDFF" stroke="none">
+    <circle cx="4.7" cy="12.2" r=".64"/><circle cx="6.7" cy="14.7" r=".53"/>
+    <circle cx="7.65" cy="9.35" r=".69"/><circle cx="9.3" cy="12.55" r=".45"/>
+    <circle cx="10.6" cy="7.85" r=".46"/><circle cx="11.4" cy="15.3" r=".7"/>
+    <circle cx="12.15" cy="10.8" r=".66"/><circle cx="14.3" cy="8.4" r=".6"/>
+    <circle cx="14.6" cy="13.35" r=".5"/><circle cx="16.4" cy="15.15" r=".46"/>
+    <circle cx="17.1" cy="10.35" r=".44"/><circle cx="19.3" cy="12.4" r=".72"/>
+  </g>
+</svg>

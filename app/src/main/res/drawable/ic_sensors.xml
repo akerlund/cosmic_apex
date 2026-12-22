@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sensors icon: a phone with signal arcs. Master: assets/brand/icons/sensors.svg (its <rect rx="1.4"> is written as a path). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <group
+        android:pivotX="16"
+        android:pivotY="16"
+        android:rotation="18">
+        <path
+            android:pathData="M12.5 7H19.5A1.4 1.4 0 0 1 20.9 8.4V23.6A1.4 1.4 0 0 1 19.5 25H12.5A1.4 1.4 0 0 1 11.1 23.6V8.4A1.4 1.4 0 0 1 12.5 7Z"
+            android:strokeColor="#FFBACEFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.25" />
+    </group>
+    <path
+        android:pathData="M6.3 13A4.9 4.9 0 0 0 5.2 19M4.15 11.05A7.8 7.8 0 0 0 2.85 20.8M25.7 19A4.9 4.9 0 0 0 26.8 13M27.85 20.95A7.8 7.8 0 0 0 29.15 11.2"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.05" />
+</vector>

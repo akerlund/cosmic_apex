@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#BACEFF" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sensors</title>
+  <rect x="11.1" y="7" width="9.8" height="18" rx="1.4" transform="rotate(18 16 16)"/>
+  <path d="M6.3 13A4.9 4.9 0 0 0 5.2 19M4.15 11.05A7.8 7.8 0 0 0 2.85 20.8M25.7 19A4.9 4.9 0 0 0 26.8 13M27.85 20.95A7.8 7.8 0 0 0 29.15 11.2" stroke-width="1.05"/>
+</svg>

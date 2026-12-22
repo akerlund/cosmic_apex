@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cosmic Apex · Sky</title>
+<style>
+  body { margin:0; background:#030814; }
+  .apex {
+    container-type:inline-size;
+    color:#f6f8ff;
+    font:400 16px system-ui, sans-serif;
+    background:radial-gradient(ellipse at 85% 140%,#152a43a8,transparent 58%),linear-gradient(112deg,#030711,#061121 70%,#091727);
+  }
+  .apex-row {
+    display:grid;
+    grid-template-columns:39fr 55fr;
+    column-gap:2%;
+    align-items:center;
+    padding:clamp(7px,2.1cqw,20px) 2.6%;
+    max-width:860px;
+    margin:auto;
+  }
+  .apex-brand { display:grid; gap:min(1.05cqw,9px); padding-top:min(1.3cqw,11px); }
+  .apex-name { width:100%; display:block; }
+  .apex-location { font-size:clamp(10px,2.65cqw,20px); letter-spacing:.025em; color:#a0b6f1; }
+  .apex-tools { display:grid; grid-template-columns: .87fr 1fr 1.13fr; }
+  .apex-button {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border:0;
+    padding:0;
+    min-height:44px;
+    min-width:44px;
+    font:inherit;
+    font-size:clamp(11px,2.65cqw,20px);
+    line-height:1.2;
+    white-space:nowrap;
+    background:transparent;
+    color:inherit;
+    border-radius:8px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .apex-button img {
+    width:clamp(31px,9.5cqw,76px);
+    height:auto;
+    margin-bottom:clamp(-5px,-.56cqw,-1px);
+  }
+  .apex-button:focus-visible { outline:2px solid #6be8ff; }
+  .apex-button:active, .apex-button[aria-pressed=true] { color:#8efaff; }
+  .apex-button:active img, .apex-button[aria-pressed=true] img {
+    filter:brightness(1.14) drop-shadow(0 0 5px #09cad785);
+  }
+  @media (hover:hover) { .apex-button:hover { color:#98f7ff; } }
+  @container (width < 355px) {
+    .apex-row { grid-template-columns:36fr 58fr; }
+    .apex-tools { grid-template-columns: .8fr 1fr 1.2fr; }
+  }
+  @container (width < 305px) {
+    .apex-row { grid-template-columns:1fr; row-gap:6px; }
+    .apex-brand { width:145px; margin:auto; }
+    .apex-location { text-align:center; }
+    .apex-tools { grid-template-columns:repeat(3,1fr); }
+  }
+</style>
+<!-- Static layout. Connect the buttons' data-action to the app's own functions. -->
+<header class="apex">
+  <div class="apex-row">
+    <div class="apex-brand">
+      <svg class="apex-name" viewBox="0 0 254 24" role="img" aria-label="Cosmic Apex" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 5.2A10 10 0 1 0 19 18.8"/>
+        <path d="M28.8 14.8A10 10 0 1 1 34.9 21.4"/>
+        <path d="M27.6 19.9L35.3 11.7L37.8 15.1Z" fill="currentColor" stroke="none"/>
+        <circle cx="38" cy="12" r="2" fill="currentColor" stroke="none"/>
+        <path d="M71 5C67 .7 57.4 1 57.4 6.6C57.4 13.6 71.4 10.3 71.4 17.1C71.4 23.1 61.5 23.9 56.7 18.7M81 22V2.6L91 15.1L101 2.6V22M111 2V22M138 5.2A10 10 0 1 0 138 18.8M155 22L165 2.5L175 22M158 16.2H172M184 22V2.4H193A6 6 0 0 1 193 14.4H184M224 2.5H209V21.5H224M209 12H222M233.5 2L251.5 22M251.5 2L233.5 22"/>
+      </svg>
+      <span class="apex-location">57.68°, 11.89°</span>
+    </div>
+    <div class="apex-tools" role="group" aria-label="View controls">
+      <button type="button" class="apex-button" data-action="sky"><img src="icons/sky.svg" alt="">Sky</button>
+      <button type="button" class="apex-button" data-action="sensors"><img src="icons/sensors.svg" alt="">Sensors</button>
+      <button type="button" class="apex-button" data-action="real-time"><img src="icons/real-time.svg" alt="">Real time</button>
+    </div>
+  </div>
+</header>
+</html>

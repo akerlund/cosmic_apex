@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Cosmic Apex foreground</title>
+  <desc id="desc">Four blue and violet loops surround a white apex. Warm streaks form an X.</desc>
+  <defs>
+    <linearGradient id="orbit" gradientUnits="userSpaceOnUse" x1="-165" y1="106" x2="210" y2="-85">
+      <stop offset="0" stop-color="#FF5CA8"/>
+      <stop offset="0.25" stop-color="#B98CFF"/>
+      <stop offset="0.5" stop-color="#829FFF"/>
+      <stop offset="0.75" stop-color="#7EE0FF"/>
+      <stop offset="1" stop-color="#E6FBFF"/>
+    </linearGradient>
+    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="-300" y1="0" x2="-52" y2="0">
+      <stop offset="0" stop-color="#FF5CA8"/>
+      <stop offset="0.15" stop-color="#FF5CA8"/>
+      <stop offset="0.61" stop-color="#FF8A3D"/>
+      <stop offset="0.94" stop-color="#FFE8A8"/>
+      <stop offset="1" stop-color="#FFF1C8"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="119">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.76"/>
+      <stop offset="0.31" stop-color="#7EE0FF" stop-opacity="0.24"/>
+      <stop offset="0.6" stop-color="#7EE0FF" stop-opacity="0.066"/>
+      <stop offset="1" stop-color="#7EE0FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="apex" transform="translate(512 512)">
+    <g transform="rotate(45)">
+      <g id="arm">
+        <path transform="translate(157 9) rotate(2) scale(0.51 0.44)"
+              fill="url(#orbit)" d="M-236 -77 C-108 -225 260 -208 260 -22 C260 129 20 219 -175 106 C-5 161 201 78 201 -22 C201 -145 -80 -184 -236 -77Z M-83 184 C68 207 226 139 279 17 C257 132 87 238 -83 184Z"/>
+        <path transform="rotate(180) scale(0.81 0.56)" fill="url(#trail)" d="M-300 0 Q-148 -6 -51 -30 Q-67 0 -51 30 Q-149 6 -300 0Z"/>
+      </g>
+      <use xlink:href="#arm" transform="rotate(90)"/>
+      <use xlink:href="#arm" transform="rotate(180)"/>
+      <use xlink:href="#arm" transform="rotate(270)"/>
+    </g>
+    <circle cx="0" cy="0" r="119" fill="url(#glow)"/>
+    <circle cx="0" cy="0" r="31" fill="#FFFFFF"/>
+  </g>
+</svg>
