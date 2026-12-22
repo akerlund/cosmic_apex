@@ -35,9 +35,10 @@ class SkyPlanets(
     /**
      * The planets' orbits around the Sun, drawn as dotted closed curves as seen from Earth now. They are real orbits, not the
      * paths the planets trace among the stars: Venus and Mercury circle the Sun's direction, the outer planets form wide rings
-     * close to the ecliptic. Small arrowheads show the direction of motion. The planet sits on its own curve.
+     * close to the ecliptic. Small arrowheads show the direction of motion. The planet sits on its own curve. Returns true if a light pulse
+     * along an orbit may have shown.
      */
-    private fun drawOrbits(c: Canvas, ctx: Ctx, showPaths: Boolean, tSec: Double) {
+    private fun drawOrbits(c: Canvas, ctx: Ctx, showPaths: Boolean, tSec: Double): Boolean {
         updatePlanetOrbits(ctx.epochMillis)
         paints.line.pathEffect = null; paints.line.strokeCap = Paint.Cap.ROUND; paints.line.strokeWidth = SkyPaints.ORBIT_DOT_DP * dp
         val enus = planetOrbits.map { it.get(ctx) }
@@ -59,13 +60,16 @@ class SkyPlanets(
                 c.drawPath(paints.path, paints.fill); c.restore()
             }
         }
-        if (showPaths) pulses.drawOrbits(c, enus, tSec)
+        return showPaths && pulses.drawOrbits(c, enus, tSec)
     }
 
-    /** The planets as coloured points with names. The size follows a typical magnitude, no phase or exact brightness. */
-    fun draw(c: Canvas, ctx: Ctx, zoom: Float, showPaths: Boolean, tSec: Double) {
+    /**
+     * The planets as coloured points with names. The size follows a typical magnitude, no phase or exact brightness. Returns true if a light
+     * pulse along an orbit may have shown.
+     */
+    fun draw(c: Canvas, ctx: Ctx, zoom: Float, showPaths: Boolean, tSec: Double): Boolean {
         if (showPaths) dayPaths.drawPlanets(c, ctx, aim.shown)
-        drawOrbits(c, ctx, showPaths, tSec)
+        val pulseSeen = drawOrbits(c, ctx, showPaths, tSec)
         paints.text.textSize = 12 * dp; paints.text.textAlign = Paint.Align.LEFT; paints.text.isFakeBoldText = false
         for (pl in Planets.all) {
             val e = ctx.frame.toEnu(Planets.directionEquatorial(pl, ctx.epochMillis))
@@ -78,5 +82,6 @@ class SkyPlanets(
             c.drawCircle(p[0], p[1], r, paints.fill)
             paints.haloText(c, pl.name, p[0] + r + 4 * dp, p[1] + 4 * dp, (pl.color and 0x00FFFFFF) or ((235 * dim).toInt() shl 24), dim)
         }
+        return pulseSeen
     }
 }

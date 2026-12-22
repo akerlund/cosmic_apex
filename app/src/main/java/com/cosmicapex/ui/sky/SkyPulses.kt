@@ -15,20 +15,22 @@ import kotlin.math.sin
 
 /**
  * The two light pulses of the Sky view: one runs along the ecliptic the way the Sun moves, and one along each planet's orbit the way the planet
- * travels. Both are a streak with a glowing ball at its head. They only move while a pulse is running, which is what lets the view rest between them.
+ * travels. Both are a streak with a glowing ball at its head. They only move while a pulse is running and on the screen, which is what lets the
+ * view rest between them: each draw returns whether any part of a pulse may have shown (see [SkyProjection.segmentMayShow]).
  */
 class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float) {
 
     /**
      * Pulse along the ecliptic: a streak of light with a glowing ball at its tip leaves the Sun and travels in the direction the Sun moves, i.e. increasing
      * ecliptic longitude (eastwards, about 1° per day), so that you see which way the "path of the Sun" goes. 3.6 s of motion, then a pause,
-     * with a period of 6 s. Uses the same longitude and frame as the Sun marker and the ecliptic line.
+     * with a period of 6 s. Uses the same longitude and frame as the Sun marker and the ecliptic line. Returns true if any part of it may have shown.
      */
-    fun drawSun(c: Canvas, frame: LocalFrame, sunLon: Double, tSec: Double) {
+    fun drawSun(c: Canvas, frame: LocalFrame, sunLon: Double, tSec: Double): Boolean {
         val period = SkyView.SUN_PULSE_PERIOD_S
         val active = SkyView.SUN_PULSE_ACTIVE_S
         val ph = tSec % period
-        if (ph > active) return
+        if (ph > active) return false
+        var seen = false
         val u = ph / active
         val head = u * 110.0                      // degrees from the Sun
         val tail = 16.0
@@ -46,6 +48,7 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
                 paints.line.color = (0x00FFCC4D) or ((f * f * 235 * env).toInt().coerceIn(0, 255) shl 24)
                 paints.line.strokeWidth = (1.5f + 3f * f) * dp
                 c.drawLine(prev[0], prev[1], p[0], p[1], paints.line)
+                if (!seen) seen = proj.segmentMayShow(prev[0], prev[1], p[0], p[1], paints.line.strokeWidth)
             }
             prev = p
         }
@@ -62,16 +65,20 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
             paints.glow.shader = null
             paints.fill.color = ((255 * a).toInt() shl 24) or 0x00FFF3C4
             c.drawCircle(tip[0], tip[1], 4.5f * dp, paints.fill)
+            seen = true
         }
+        return seen
     }
 
     /**
      * A light pulse along each planet's orbit: a streak with a glowing ball at its head leaves the planet and runs a quarter of a lap the way the planet
      * travels round the Sun (the orbit's samples run in that direction), as the pulse along the ecliptic leaves the Sun. The planets take turns
      * (see [OrbitPulse]), so there are never more than two at once. It follows the dotted orbit, which is the real orbit seen from Earth now.
+     * Returns true if any part of a pulse may have shown.
      */
-    fun drawOrbits(c: Canvas, enus: List<List<Vec3>>, tSec: Double) {
+    fun drawOrbits(c: Canvas, enus: List<List<Vec3>>, tSec: Double): Boolean {
         val count = Planets.all.size
+        var seen = false
         paints.line.pathEffect = null; paints.line.strokeCap = Paint.Cap.ROUND
         Planets.all.forEachIndexed { i, pl ->
             val u = OrbitPulse.progress(tSec, i, count)
@@ -93,6 +100,7 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
                     paints.line.color = rgb or ((f * f * 230 * env).toInt().coerceIn(0, 255) shl 24)
                     paints.line.strokeWidth = (1.2f + 2.4f * f) * dp
                     c.drawLine(prev[0], prev[1], q[0], q[1], paints.line)
+                    if (!seen) seen = proj.segmentMayShow(prev[0], prev[1], q[0], q[1], paints.line.strokeWidth)
                 }
                 prev = q
             }
@@ -104,8 +112,10 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
                 paints.glow.shader = null
                 paints.fill.color = ((255 * a).toInt() shl 24) or Colors.lighten(rgb)
                 c.drawCircle(tip[0], tip[1], 3.2f * dp, paints.fill)
+                seen = true
             }
         }
         paints.line.strokeCap = Paint.Cap.BUTT
+        return seen
     }
 }

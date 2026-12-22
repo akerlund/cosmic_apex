@@ -65,6 +65,13 @@ class SkyProjection {
     fun onScreen(p: FloatArray?, margin: Float = 0f) =
         p != null && p[0] > margin && p[0] < width - margin && p[1] > margin && p[1] < height - margin
 
+    /**
+     * True if the segment from ([x0], [y0]) to ([x1], [y1]) may show on the screen: its bounding box overlaps the screen widened by [margin].
+     * A cheap test that can only err towards true (a long diagonal past a corner), which costs a few frames and never hides anything.
+     */
+    fun segmentMayShow(x0: Float, y0: Float, x1: Float, y1: Float, margin: Float = 0f) =
+        maxOf(x0, x1) > -margin && minOf(x0, x1) < width + margin && maxOf(y0, y1) > -margin && minOf(y0, y1) < height + margin
+
     /** The screen point of [w] if it is in front of the camera and at least [margin] pixels inside the screen (a negative margin lets it be outside), else null. */
     fun projectOnScreen(w: Vec3, margin: Float = 0f): FloatArray? = project(w)?.takeIf { onScreen(it, margin) }
 

@@ -122,7 +122,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
 | `ui/panels/` | The About page and its text, the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
-| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`) | no |
+| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`), line breaking for the Space view's notes (`TextWrap`), the screen reader's text for the two drawn views (`ViewDescription`) | no |
 
 ### Resources and tools
 
@@ -531,7 +531,8 @@ and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOU
 **Labels** are pills in two columns along the screen edges, as in the Sky view, with a thin leader line to each marker (`EdgePills`, which uses
 the same `GutterLayout`): the vectors' pills have the name and the speed with its unit. When a column is full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
-labels of planets, stars and galaxies are pills too.
+labels of planets, stars and galaxies are pills too. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
+further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
 
 **The zoom row** (`ZoomRow.kt`, `ZoomScale.kt`) sits under the top bar in the Space view, one column per level of `SpaceStops.all`: an icon
 above, a dot on a thin line shared by all seven, and the name below. The whole column is one tap target (it calls `SpaceView.flyToStop`,
@@ -573,7 +574,9 @@ Then the link "About & sources" and the version ("Cosmic Apex v1.0.0 (debug buil
 
 **The scale axis** at the bottom is logarithmic from 0.3 AU to 6 billion light-years, with a tick for every tenfold step and labelled
 ticks at 1 AU, 100 AU, 1 ly, 1,000 ly, 1 million ly and 1 billion ly. The marker shows how wide the screen is. Where the galaxy field is visible,
-a line says that the dots are real galaxies and that a gap is survey coverage, not a void.
+a line says that the dots are real galaxies and that a gap is survey coverage, not a void. A note too wide for the screen is broken into lines,
+at " · " first (`TextWrap`), and the axis moves up with it; the places of the arrows' line and the galaxy note are kept while they are empty, so
+the axis does not jump when they come and go.
 
 **Redrawing.** The sky view is redrawn every frame because it follows the sensors. The Space view is redrawn only when something changes
 (a touch, a glide, a fast clock) and otherwise four times a second; it used to redraw every frame, which made the large scales lag. Rings
@@ -700,8 +703,11 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 563 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 580 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
+- A screen reader reads the buttons, the lists and the cards, and for the two drawn views a text of their own: where the sky looks (eight
+  compass points, 5° of altitude) and what the aim box shows, or the Space level and how wide the screen is (`ViewDescription`). The text
+  drawn on the canvas (labels, notes) is sized in dp and does not follow the system's font size.
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in
   [docs/DESIGN.md](docs/DESIGN.md) remains (Polaris within 5° is the gate for 1.1).

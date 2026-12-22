@@ -32,6 +32,17 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Sky at rest, star names, the Space readout and screen readers (review findings F34, N06, N09 and owner's observation O01)
+
+- **Fixed:** the Sky view drew 30 frames a second whenever a light pulse ran, also off the screen, and with the planets' paths on one
+  always runs. It now does so only while a pulse may show, and 4 a second otherwise.
+- **Changed:** single stars' names are left out from 30,000 light-years outwards (shown fully up to 3,000). Further out they all sit on the
+  Sun and only crowded the edge columns at the Galaxy stop.
+- **Fixed:** the notes at the bottom of the Space view ran past the right edge of a narrow screen. A note too wide is broken into lines,
+  at " · " first.
+- **Fixed:** a screen reader had nothing to say for the Sky and Space views. It now hears where the sky looks and what the aim box shows,
+  or the Space level and how wide the screen is.
+
 ### Arrows as directions from the Galaxy stop outwards (owner's observations O03 and O06)
 
 - **Changed:** from the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long, the speeds are in the labels,

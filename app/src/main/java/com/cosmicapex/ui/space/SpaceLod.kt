@@ -18,6 +18,13 @@ object SpaceLod {
 
     fun solarSystem(logD: Double) = 1 - ramp(logD, au(300.0), au(3000.0))
     fun stars(logD: Double) = ramp(logD, au(3000.0), au(30000.0)) * (1 - ramp(logD, log10(3e4), log10(3e5)))
+
+    /**
+     * How far the single stars' names are shown: fully up to 3,000 light-years and gone at 30,000, as the Milky Way comes in. The named stars
+     * are all within a few thousand light-years, so further out they sit on the Sun and their names would only crowd the edge columns,
+     * while the stars themselves fade out more slowly as the background of the Galaxy stop.
+     */
+    fun starNames(logD: Double) = 1 - ramp(logD, log10(3e3), log10(3e4))
     fun milkyWay(logD: Double) = ramp(logD, log10(3e3), log10(3e4)) * (1 - ramp(logD, log10(3e6), log10(3e7)))
     fun localGroup(logD: Double) = ramp(logD, log10(3e4), log10(3e5)) * (1 - ramp(logD, log10(3e7), log10(3e8)))
     fun nearbyGalaxies(logD: Double) = ramp(logD, log10(3e5), log10(3e6))

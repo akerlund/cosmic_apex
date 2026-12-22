@@ -40,6 +40,8 @@ import com.cosmicapex.ui.cmb.CmbVisibility
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.NearClip
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.common.TextWrap
+import com.cosmicapex.ui.common.ViewDescription
 import com.cosmicapex.ui.labels.EdgePills
 import com.cosmicapex.ui.labels.HitTargets
 import java.util.concurrent.atomic.AtomicBoolean
@@ -328,7 +330,7 @@ class SpaceView(context: Context) : View(context) {
         drawStructures(c, SpaceLod.structures(logD).toFloat())
         drawGalaxies(c, SpaceCatalog.nearby, SpaceLod.nearbyGalaxies(logD).toFloat(), 2f)
         drawLocalGroup(c, SpaceLod.localGroup(logD).toFloat())
-        drawStars(c, SpaceLod.stars(logD).toFloat())
+        drawStars(c, SpaceLod.stars(logD).toFloat(), SpaceLod.starNames(logD) > 0.3)
         val solar = SpaceLod.solarSystem(logD).toFloat()
         drawSolarCached(c, solar)   // the rings and the orbits
         drawVectors(c)   // the arrows start under the discs of the Sun and the planets, so that the discs stay clear
@@ -481,7 +483,7 @@ class SpaceView(context: Context) : View(context) {
         }
     }
 
-    private fun drawStars(c: Canvas, a: Float) {
+    private fun drawStars(c: Canvas, a: Float, named: Boolean) {
         if (a < 0.02f) return
         for ((s, pos) in starPos) {
             val p = proj(pos) ?: continue
@@ -489,7 +491,7 @@ class SpaceView(context: Context) : View(context) {
             val r = (1.1f + (2.2f - s.mag.toFloat()).coerceIn(0f, 3f) * 0.55f) * dp
             glow(c, p[0], p[1], r * 3.5f, 0xFFCFE0FF.toInt(), 0.45f * a)
             dot(c, p[0], p[1], r, 0xFFFFFFFF.toInt(), a)
-            if (s.mag < 1.0 && a > 0.3f) pills.add("star:" + s.name, p[0], p[1], r + 2 * dp, s.name, SpaceFormat.length(pos.length), 0xFFB5C6F5.toInt(), tappable = true)
+            if (named && s.mag < 1.0 && a > 0.3f) pills.add("star:" + s.name, p[0], p[1], r + 2 * dp, s.name, SpaceFormat.length(pos.length), 0xFFB5C6F5.toInt(), tappable = true)
             picks.addPoint(p[0], p[1], "star:" + s.name)
         }
     }
@@ -739,24 +741,39 @@ class SpaceView(context: Context) : View(context) {
 
     private fun drawHudNow(c: Canvas, k: HudKey) {
         // (the stops along the top are the zoom row, a view of its own above this one: see ZoomRow)
-        // readout at the bottom: the scale axis, a note on the galaxy field, what the arrows mean
-        val y = height - safeBottom - 10 * dp
-        val stubLine = if (k.stubs) 14 * dp else 0f
-        val extra = (if (k.cmb) 14 * dp else 0f) + stubLine
-        drawScaleAxis(c, y - 62 * dp - extra)
-        if (k.stubs) text(c, "A break mark across an arrow: too short to draw to scale, so it is drawn longer.", 12 * dp, y - 47 * dp, 9f, 0xFFFFE08A.toInt(), 0.95f)
-        if (k.cmb) text(c, "Backdrop: the cosmic microwave background, Planck 2018 (±300 µK). Really ≈ 45 billion ly away", 12 * dp, y - 47 * dp - stubLine, 9f, 0xFFFFB07A.toInt(), 0.95f)
-        galaxy?.field?.let { f ->
-            if (k.fieldNote) text(c, "${Format.num(f.size.toDouble(), 0)} real galaxies from redshift catalogues · gaps are survey coverage, not voids", 12 * dp, y - 33 * dp, 9f, 0xFF9FB0E8.toInt(), 0.95f)
+        // The readout at the bottom, from the bottom up: what is schematic, what the arrows mean, a note on the galaxy field, the break marks and
+        // the backdrop, then the scale axis above them. The arrows' and the field's places are kept while they are empty, so that the axis does
+        // not jump when they come and go. A note too wide for the screen is broken into lines and pushes the ones above it up (review finding N06).
+        val x = 12 * dp
+        val maxW = width - 24 * dp
+        var top = height - safeBottom - 13 * dp + 15 * dp     // so that the lowest line's baseline is 13 dp above the safe area
+        fun slot(s: String?, size: Float, color: Int, a: Float, gap: Float, keep: Boolean, bold: Boolean = false) {
+            if (s == null) { if (keep) top -= gap; return }
+            val lines = TextWrap.lines(s, maxW) { halfWidth(it, size, bold) * 2 }
+            val lineH = (size + 4) * dp
+            var b = top - gap - (lines.size - 1) * lineH
+            top = b
+            for (l in lines) { text(c, l, x, b, size, color, a, bold); b += lineH }
         }
-        if (k.years != null) {
-            text(c, "Arrows = speed × ${k.years} of travel", 12 * dp, y - 18 * dp, 11f, 0xFFFFE08A.toInt(), 0.95f, bold = true)
-            text(c, "Straight arrows, not orbits. Disc, orbit ring and barycentre are schematic.", 12 * dp, y - 3 * dp, 9f, 0xFF8D97C2.toInt(), 0.9f)
-        } else {
-            if (k.directions) text(c, "Arrows show directions only · the speeds are in the labels", 12 * dp, y - 18 * dp, 11f, 0xFFFFE08A.toInt(), 0.95f, bold = true)
-            text(c, "Disc, orbit ring and barycentre are schematic.", 12 * dp, y - 3 * dp, 9f, 0xFF8D97C2.toInt(), 0.9f)
+        val schematic = if (k.years != null) "Straight arrows, not orbits. Disc, orbit ring and barycentre are schematic." else "Disc, orbit ring and barycentre are schematic."
+        slot(schematic, 9f, 0xFF8D97C2.toInt(), 0.9f, 15 * dp, keep = true)
+        val arrows = when {
+            k.years != null -> "Arrows = speed × ${k.years} of travel"
+            k.directions -> "Arrows show directions only · the speeds are in the labels"
+            else -> null
         }
-        if (k.hint) text(c, "Drag to rotate · pinch to zoom · tap a level above to fly", width / 2f, safeTop + 20 * dp, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1)
+        slot(arrows, 11f, 0xFFFFE08A.toInt(), 0.95f, 15 * dp, keep = true, bold = true)
+        val field = galaxy?.field?.takeIf { k.fieldNote }
+        slot(field?.let { "${Format.num(it.size.toDouble(), 0)} real galaxies from redshift catalogues · gaps are survey coverage, not voids" }, 9f, 0xFF9FB0E8.toInt(), 0.95f, 15 * dp, keep = true)
+        slot(if (k.stubs) "A break mark across an arrow: too short to draw to scale, so it is drawn longer." else null, 9f, 0xFFFFE08A.toInt(), 0.95f, 14 * dp, keep = false)
+        slot(if (k.cmb) "Backdrop: the cosmic microwave background, Planck 2018 (±300 µK). Really ≈ 45 billion ly away" else null, 9f, 0xFFFFB07A.toInt(), 0.95f, 14 * dp, keep = false)
+        drawScaleAxis(c, top - 29 * dp)
+        if (k.hint) {
+            var b = safeTop + 20 * dp
+            for (l in TextWrap.lines("Drag to rotate · pinch to zoom · tap a level above to fly", maxW) { halfWidth(it, 11f, false) * 2 }) {
+                text(c, l, width / 2f, b, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1); b += 15 * dp
+            }
+        }
     }
 
     /** Tick labels of the scale axis: a length in light-years and what it is called. */
@@ -822,6 +839,10 @@ class SpaceView(context: Context) : View(context) {
     override fun performClick(): Boolean = super.performClick()
 
     /** Flies to the level [index] of [SpaceStops] (a tap on the zoom row): the same flight the stop buttons always made. */
+    /** What a screen reader says for this view: the nearest zoom level and how wide the screen is (see [ViewDescription]). */
+    fun describe(): String =
+        ViewDescription.space(SpaceStops.all.minBy { abs(it.logDist - camera.logDist) }.label, SpaceFormat.length(camera.spanLy))
+
     fun flyToStop(index: Int) {
         val s = SpaceStops.all.getOrNull(index) ?: return
         camera.flyTo({ s.focus }, s.logDist, key = s.focus, instant = reducedMotion); invalidate(); performClick()

@@ -17,6 +17,7 @@ import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextCache
+import com.cosmicapex.ui.common.ViewDescription
 import com.cosmicapex.ui.labels.HitTargets
 import kotlin.math.cos
 import kotlin.math.exp
@@ -152,8 +153,8 @@ class SkyView(context: Context) : View(context) {
 
     // ---------- when to draw
     // The sky is drawn on every frame while something changes (a touch, a turn of the phone, a glide, a selection, a fast clock) and for
-    // ACTIVE_MS after the last change. After that only the light pulses move, so 30 frames a second are enough while one is running and
-    // 4 a second otherwise (the stars move 0.004° a second). Every extension is a time limit, so nothing can keep the view at full rate for ever.
+    // ACTIVE_MS after the last change. After that only the light pulses move, so 30 frames a second are enough while one is on the screen and
+    // 4 a second otherwise (the stars move 0.004° a second). A pulse that comes into view is caught by the next of those frames. Every extension is a time limit, so nothing can keep the view at full rate for ever.
     private var activeUntilMs = 0L
     private var lastDrawMs = 0L
     private var ambientIntervalMs = AMBIENT_PULSE_MS
@@ -165,6 +166,12 @@ class SkyView(context: Context) : View(context) {
     override fun invalidate() {
         if (!redrawFromTick) markActive()
         super.invalidate()
+    }
+
+    /** What a screen reader says for this view: where it looks and what the aim box shows (see [ViewDescription]). */
+    fun describe(): String {
+        val (az, alt) = Astro.toAltAz(proj.forward)
+        return ViewDescription.sky(az, alt, useSensors, (aim.pinInfo ?: aim.aimInfo)?.title)
     }
 
     /** Called on every frame by the activity: draws when the policy above says it is time. */
@@ -199,12 +206,12 @@ class SkyView(context: Context) : View(context) {
         if (showAndromeda) deepSky.drawAndromeda(c, frame)
         backdrop.drawGuides(c, ctx, showMilkyWay, deepSky.galacticEnu)
 
-        pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
+        var pulseSeen = pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
         if (showSunPath) dayPaths.drawSun(c, ctx, aim.shown)
         backdrop.drawConstellations(c, frame)
         val zoom = backdrop.drawStars(c, frame, fovDeg)
 
-        if (showPlanets) planets.draw(c, ctx, zoom, showPlanetPaths, tSec)
+        if (showPlanets && planets.draw(c, ctx, zoom, showPlanetPaths, tSec)) pulseSeen = true
         backdrop.drawCompass(c)
         backdrop.drawSun(c, ctx)
 
@@ -217,8 +224,7 @@ class SkyView(context: Context) : View(context) {
         aim.drawPinRing(c)
         aim.drawAimBox(c, width, height, proj.cy, safeTop, safeBottom, isCardOpen())
         lastDrawMs = SystemClock.uptimeMillis()
-        val pulse = (showPlanets && showPlanetPaths) || tSec % SUN_PULSE_PERIOD_S < SUN_PULSE_ACTIVE_S
-        ambientIntervalMs = if (pulse) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
+        ambientIntervalMs = if (pulseSeen) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
     }
 
     /** Everything that is drawn in the vector phase: the markers, then the landmarks (their labels share the queue), then the arrows and the labels. */

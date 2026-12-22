@@ -16,6 +16,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.FrameLayout
@@ -281,8 +282,21 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         val due = ticks.next(spaceMode, !clock.advancingFast, space.frameIntervalMs, PANEL_REFRESH_MS)
         if (!spaceMode) { if (clock.advancingFast) sky.markActive(); sky.redrawIfDue() }
         else if (due.drawSpace) space.invalidate()
-        if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle() }
+        if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle(); describeView() }
         if (!isFinishing) sky.postOnAnimation(tickRunnable)
+    }
+
+    private val accessibility by lazy { getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager }
+
+    /**
+     * Gives the drawn view on show a text for screen readers (review finding N09): where the sky looks and what is aimed at, or the Space level.
+     * Only while an accessibility service is on, and only when the text changes, so that nothing is made four times a second for no one.
+     */
+    private fun describeView() {
+        if (!accessibility.isEnabled) return
+        val view: View = if (spaceMode) space else sky
+        val text = if (spaceMode) space.describe() else sky.describe()
+        if (view.contentDescription?.toString() != text) view.contentDescription = text
     }
 
     // ---------------------------------------------------------------- Back

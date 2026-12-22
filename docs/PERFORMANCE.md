@@ -120,8 +120,9 @@ These are code-level observations. The device timings above predate these update
 
 ## Open
 
-- **Sky is drawn at about 28 frames a second, not 60.** The ambient interval is 33 ms while a light pulse runs (always, with the planets' paths
-  on) and 250 ms otherwise. By reading the code, a new sensor value does not mark the view active (`MainActivity.onPose` only sets
+- **Sky is drawn at about 28 frames a second, not 60.** The ambient interval is 33 ms while a light pulse may show on the screen and 250 ms
+  otherwise. (It used to be 33 ms whenever a pulse ran, on screen or not, which with the planets' paths on was always; each pulse now reports
+  whether a segment's bounding box or its head is on the screen, review finding F34.) By reading the code, a new sensor value does not mark the view active (`MainActivity.onPose` only sets
   `sensorPose`), so turning the phone is drawn at that rate too, although a comment in `MainActivity.tick` says the sky follows the sensors
   every frame. **Not verified on the phone**, because it needs the phone to be turned. A naive fix would keep the view at the screen's full
   rate for as long as the sensor jitters; it should mark the view active only when the pose has changed by more than a small angle.
