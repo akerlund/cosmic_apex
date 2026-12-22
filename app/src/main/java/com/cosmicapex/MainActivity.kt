@@ -1,0 +1,591 @@
+package com.cosmicapex
+
+import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.hardware.SensorManager
+import android.location.Location
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.cosmicapex.astro.Astro
+import com.cosmicapex.astro.Ctx
+import com.cosmicapex.astro.Motions
+import com.cosmicapex.astro.Planets
+import com.cosmicapex.astro.Probes
+import com.cosmicapex.location.LocationTracker
+import com.cosmicapex.sensors.OrientationProvider
+import com.cosmicapex.sensors.SensorControl
+import com.cosmicapex.ui.cmb.CmbChoice
+import com.cosmicapex.ui.cmb.CmbLayer
+import com.cosmicapex.ui.common.Format
+import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.menu.CappedScrollView
+import com.cosmicapex.ui.menu.CollapsibleRow
+import com.cosmicapex.ui.menu.LinkRow
+import com.cosmicapex.ui.menu.MenuBar
+import com.cosmicapex.ui.menu.MenuStyle
+import com.cosmicapex.ui.menu.Panel
+import com.cosmicapex.ui.menu.PanelState
+import com.cosmicapex.ui.menu.SettingRow
+import com.cosmicapex.ui.menu.SheetBackground
+import com.cosmicapex.ui.menu.TopBarButton
+import com.cosmicapex.ui.menu.ChoiceRow
+import com.cosmicapex.ui.menu.SegmentedControl
+import com.cosmicapex.ui.menu.VectorRow
+import com.cosmicapex.ui.menu.WordmarkView
+import com.cosmicapex.ui.panels.About
+import com.cosmicapex.ui.panels.AboutPage
+import com.cosmicapex.ui.panels.ActionRow
+import com.cosmicapex.ui.panels.Card
+import com.cosmicapex.ui.panels.Cards
+import com.cosmicapex.ui.panels.PanelStyle
+import com.cosmicapex.ui.sky.SkyView
+import com.cosmicapex.ui.space.SpaceStops
+import com.cosmicapex.ui.space.SpaceView
+import com.cosmicapex.ui.space.ZoomRow
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.min
+
+/** How often the lists and the cards are updated with new numbers. */
+private const val PANEL_REFRESH_MS = 250L
+
+class MainActivity : Activity(), OrientationProvider.Listener {
+
+    private lateinit var sky: SkyView
+    private lateinit var topBar: View
+    private lateinit var sheet: View
+    private lateinit var aboutView: AboutPage
+    private val panels = PanelState()       // which panel of the bottom sheet is open: the vectors, the settings or none (never both)
+    private lateinit var vectorsPanel: View
+    private lateinit var settingsPanel: View
+    private lateinit var menuBar: MenuBar                // the two buttons at the top of the sheet, Vectors and Settings
+    private lateinit var explain: CollapsibleRow
+    private val vectorRows = mutableMapOf<String, VectorRow>()
+    private lateinit var unitControl: SegmentedControl<SpeedUnit>
+    private lateinit var zoomRow: ZoomRow   // the levels Earth to Cosmos with the marker, under the top bar in the Space view
+    private lateinit var subtitle: TextView
+    private lateinit var msg: TextView
+    private lateinit var info: LinearLayout
+    private lateinit var btnSensors: TopBarButton
+    private lateinit var btnMode: TopBarButton
+    private lateinit var space: SpaceView
+    private val cmbLayer = CmbLayer()                   // the Planck map, shared by the Sky and Space views
+    private var cmbChoice = CmbChoice.AUTO             // AUTO: only far out in Space; ON / OFF: everywhere (saved)
+    private var spaceMode = false
+    private lateinit var btnRate: TopBarButton
+    private lateinit var orient: OrientationProvider
+    private lateinit var sensors: SensorControl
+
+    private val clock = SimClock()
+    private lateinit var settings: Settings
+    private val ticks = TickScheduler { SystemClock.uptimeMillis() }         // monotonic: the wall clock can be set back
+
+    private val dp by lazy { resources.displayMetrics.density }
+    private fun Int.dp() = (this * dp).toInt()
+    private fun Float.dp() = (this * dp).toInt()
+    private val style by lazy { PanelStyle(this) }
+
+    // ---------------------------------------------------------------- lifecycle
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The screen stays on, and is not dimmed, for as long as the app is in front: it is for looking at and is often held still for minutes.
+        // The flag belongs to the window, so it ends by itself when you leave the app or turn the screen off by hand. It needs no permission.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        orient = OrientationProvider(getSystemService(Context.SENSOR_SERVICE) as SensorManager, ::displayRotation)
+        orient.listener = this
+        sensors = SensorControl(orient.available, register = orient::start, unregister = orient::stop)
+
+        sky = SkyView(this).apply { simMillis = clock.millis }
+        settings = Settings(this)
+        sky.latDeg = settings.latitude
+        sky.lonDeg = settings.longitude
+        orient.updateLocation(sky.latDeg, sky.lonDeg)
+        sky.onSelect = { select(it) }
+        unit = settings.speedUnit
+        sky.speedUnit = unit
+        sky.showAimBox = settings.showAimBox
+        sky.showSunPath = settings.showSunPath
+        sky.showPlanetPaths = settings.showPlanetPaths
+
+        val root = FrameLayout(this)
+        // Do not draw under the status bar, the camera cutout or the navigation bar.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+                WindowInsets.CONSUMED
+            } else insets
+        }
+        root.addView(sky, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        space = SpaceView(this).apply {
+            simMillis = clock.millis
+            latDeg = sky.latDeg; lonDeg = sky.lonDeg; speedUnit = unit; visibility = View.GONE
+            enabledIds = { sky.enabled }; selectedId = { sky.selected }
+            onSelect = { select(it) }
+        }
+        root.addView(space, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        cmbChoice = settings.cmbChoice
+        applyCmbChoice()
+        topBar = buildTopBar()
+        root.addView(topBar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
+        msg = TextView(this).apply {
+            setTextColor(0xFFFFD98A.toInt()); textSize = 13f; visibility = View.GONE
+            background = style.rounded(0xCC281C00.toInt(), 10); setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
+        }
+        // The card: a scrolling body over a row of actions that stays in view. The row runs from edge to edge, so the card clips it to its round corners.
+        info = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            background = style.rounded(0xF00A1026.toInt(), 14); clipToOutline = true
+        }
+        sky.isCardOpen = { info.visibility == View.VISIBLE }
+        root.addView(info, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
+        // The message box is added after the card so that it is drawn on top of it.
+        root.addView(msg, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
+        sheet = buildSheet()
+        root.addView(sheet, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
+        // The card ends above the bottom menu, so that a tall card (large text on a small screen) scrolls and its actions stay in reach.
+        sheet.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val lp = info.layoutParams as FrameLayout.LayoutParams
+            val margin = bottom - top + 8.dp()
+            if (lp.bottomMargin != margin) info.post { lp.bottomMargin = margin; info.layoutParams = lp }
+        }
+        aboutView = AboutPage(this)
+        root.addView(aboutView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // The sky view needs to know what the top bar and the open panel cover, so that labels end up outside them.
+        val safeAreas = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSafeAreas() }
+        topBar.addOnLayoutChangeListener(safeAreas); sheet.addOnLayoutChangeListener(safeAreas)
+        sky.addOnLayoutChangeListener(safeAreas); space.addOnLayoutChangeListener(safeAreas)
+        setContentView(root)
+        if (BuildConfig.DEBUG) DebugIntent(
+            sky, space,
+            setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
+            openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
+            select = ::select,
+        ).apply(intent)
+
+        if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
+        if (!debugPlace) requestLocation()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!spaceMode) setSensors(sensors.wanted)
+        if (!debugPlace && location.hasPermission()) location.start()      // the updates stop in onPause
+        clock.resume()
+        showRate()
+        sky.removeCallbacks(tickRunnable)
+        tick()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        sky.removeCallbacks(tickRunnable)
+        orient.stop()
+        location.stop()
+    }
+
+    private val tickRunnable = Runnable { tick() }
+
+    private fun updateSafeAreas() {
+        // Measured from the view that is shown: the other one is GONE and gets no layout, so when the app starts straight in Space
+        // (the start intent) the sky's bounds are still zero and the readout at the bottom would end up under the bar.
+        val shown = if (spaceMode) space else sky
+        sky.safeTop = max(0, topBar.bottom - shown.top).toFloat()
+        sky.safeBottom = max(0, shown.bottom - sheet.top).toFloat()
+        space.safeTop = sky.safeTop; space.safeBottom = sky.safeBottom
+        // The cards sit just under the top bar, whatever its height (in the Space view it holds the zoom row too).
+        val below = topBar.bottom - (topBar.parent as View).paddingTop + 2.dp()
+        for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let { if (it.topMargin != below) { it.topMargin = below; v.layoutParams = it } }
+    }
+
+    /** Shows the open panel of the bottom sheet (at most one) and moves the marker under the open button. Closed, only the bar is left. */
+    private fun applyPanels() {
+        vectorsPanel.visibility = if (panels.isOpen(Panel.VECTORS)) View.VISIBLE else View.GONE
+        settingsPanel.visibility = if (panels.isOpen(Panel.SETTINGS)) View.VISIBLE else View.GONE
+        menuBar.setOpen(panels.open)
+    }
+
+    /** Switches between the sky seen from Earth and the view from outside (planets, galaxies, vectors as arrows). */
+    private fun setMode(toSpace: Boolean) {
+        spaceMode = toSpace
+        // The sky is for looking at: the open panel goes away when you switch to it, and comes back with Space if it was the switch that hid it.
+        if (toSpace) panels.enterSpace() else panels.enterSky()
+        applyPanels()
+        zoomRow.visibility = if (toSpace) View.VISIBLE else View.GONE
+        space.visibility = if (toSpace) View.VISIBLE else View.GONE
+        sky.visibility = if (toSpace) View.GONE else View.VISIBLE
+        btnMode.label = if (toSpace) "Space" else "Sky"
+        btnMode.setIconResource(if (toSpace) R.drawable.ic_space else R.drawable.ic_sky)
+        btnSensors.isEnabled = !toSpace         // the sensors only steer the sky: dimmed in Space, so the buttons stay where they are
+        if (toSpace) orient.stop() else setSensors(sensors.wanted)
+        info.visibility = View.GONE
+    }
+
+    private fun tick() {
+        val wasLimited = clock.limited
+        val hadProbes = Probes.covers(sky.simMillis)
+        sky.simMillis = clock.tick()
+        space.simMillis = sky.simMillis
+        val probesChanged = hadProbes != Probes.covers(sky.simMillis)
+        if (wasLimited != clock.limited) {
+            showRate()
+            if (clock.limited) toast("Planet model limit reached. Tap Limit to return to now.")
+        } else if (probesChanged && hadProbes) toast("Voyager markers hidden. Positions cover ${Probes.RANGE}.")
+        // The sky follows the sensors every frame. Space only needs a new picture when something changes (a touch, a glide, a fast clock); otherwise
+        // four a second is plenty for the slowly moving planets. It used to redraw every frame, which made the heavy scales lag. The one thing that
+        // asks for more is the light on the arrows (see SpaceView.frameIntervalMs): a frame at a time while a point of light is in view, and no more.
+        if (spaceMode) zoomRow.setZoom(space.camera.logDist)          // the marker goes where the camera's own zoom says, every frame
+        val due = ticks.next(spaceMode, !clock.advancingFast, space.frameIntervalMs, PANEL_REFRESH_MS)
+        if (!spaceMode) { if (clock.advancingFast) sky.markActive(); sky.redrawIfDue() }
+        else if (due.drawSpace) space.invalidate()
+        if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle() }
+        if (!isFinishing) sky.postOnAnimation(tickRunnable)
+    }
+
+    // ---------------------------------------------------------------- sensors
+    override fun onPose(pose: OrientationProvider.Pose) { sky.sensorPose = pose }
+
+    override fun onAccuracy(accuracy: Int) {
+        if (accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW && sky.useSensors)
+            toast("The compass needs calibration: draw a figure eight in the air with the phone and keep it away from metal.")
+    }
+
+    /** The display's rotation in quarter turns, which the sensor axes do not follow (see `PoseMath.upAndForward`). */
+    @Suppress("DEPRECATION")
+    private fun displayRotation() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display.rotation else windowManager.defaultDisplay.rotation
+
+    /** [on] is also what comes back at the next resume, so a debug start intent that aims by hand is not undone by `onResume`. */
+    private fun setSensors(on: Boolean) {
+        sky.useSensors = sensors.want(on)
+        if (!sky.useSensors) sky.sensorPose = null               // an old pose must not steer the view when the sensors are on again
+        if (on && !sky.useSensors && orient.available) toast("The rotation sensor could not be started. Drag with your finger to look around (manual mode).")
+        btnSensors.label = if (sky.useSensors) "Sensors" else "Manual"  // the text shows the mode, no colour marking
+    }
+
+    // ---------------------------------------------------------------- location
+    private val location = LocationTracker(this) { setLocation(it) }
+
+    /** Asks for the permission if it is missing. With it, [onResume] starts the updates (and [onPause] stops them). */
+    private fun requestLocation() {
+        if (!location.hasPermission()) requestPermissions(LocationTracker.PERMISSIONS, 1)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        when (LocationTracker.outcome(res)) {
+            LocationTracker.Companion.Outcome.GRANTED -> location.start()
+            LocationTracker.Companion.Outcome.DENIED -> toast("Without location access the last saved position is used (default: Stockholm).")
+            LocationTracker.Companion.Outcome.INTERRUPTED -> Unit      // an empty result is a cancelled request, not a refusal
+        }
+    }
+
+    private var debugPlace = false
+
+    /** The debug start intent's observer: shown everywhere like a position fix, but not saved. While it is set the app neither asks for the location permission nor listens for fixes. */
+    private fun setPlace(latDeg: Double, lonDeg: Double) {
+        debugPlace = true
+        sky.latDeg = latDeg; sky.lonDeg = lonDeg
+        space.latDeg = latDeg; space.lonDeg = lonDeg
+        orient.updateLocation(latDeg, lonDeg)
+        refreshSubtitle()
+    }
+
+    private fun setLocation(l: Location) {
+        sky.latDeg = l.latitude; sky.lonDeg = l.longitude
+        space.latDeg = l.latitude; space.lonDeg = l.longitude
+        orient.updateLocation(l.latitude, l.longitude, l.altitude)
+        settings.savePosition(l.latitude, l.longitude)
+        refreshSubtitle()
+    }
+
+    // ---------------------------------------------------------------- UI
+    private fun buildTopBar(): View {
+        // The layout of assets/brand/header.html: on the left the wordmark with the coordinates under it, on the right three buttons, each an
+        // icon with its label under it. Sizes follow the width of the screen, as the mock-up's container units do.
+        val widthDp = resources.configuration.screenWidthDp.toFloat()
+        val narrow = widthDp < 355f
+        val iconDp = TopBarButton.iconSizeDp(widthDp); val textSp = TopBarButton.textSizeSp(widthDp)
+        val gap = (widthDp * 0.02f * dp).toInt()
+        val sidePad = (widthDp * 0.026f * dp).toInt()
+        val vertPad = (widthDp * 0.021f).coerceIn(7f, 20f).dp()
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(sidePad, vertPad, sidePad, vertPad)
+        }
+        // brand column: the wordmark as wide as the column, the coordinates under it
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, min(1.3f * widthDp / 100f, 11f).dp(), 0, 0)
+            // The wordmark draws outside its own bounds: the star's light below the letters, and the apex of the A up into this column's
+            // top padding. A column clips its children to its padding unless told not to, whatever clipChildren says.
+            clipChildren = false; clipToPadding = false
+        }
+        brand.addView(WordmarkView(this).apply {
+            contentDescription = "Cosmic Apex"
+            setOnClickListener { aboutView.show() }      // tap the logo for the About page
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        subtitle = TextView(this).apply {
+            textSize = textSp.coerceAtLeast(10f) - 0.8f; setTextColor(0xFFA0B6F1.toInt()); letterSpacing = 0.025f; maxLines = 2; includeFontPadding = false
+        }
+        brand.addView(subtitle, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = min(1.05f * widthDp / 100f, 9f).dp() })
+        bar.addView(brand, LinearLayout.LayoutParams(0, WRAP_CONTENT, if (narrow) 36f else 39f))
+
+        btnMode = TopBarButton(this, R.drawable.ic_sky, "Sky", iconDp, textSp).apply { setOnClickListener { setMode(!spaceMode) } }
+        btnSensors = TopBarButton(this, R.drawable.ic_sensors, "Sensors", iconDp, textSp).apply { setOnClickListener { setSensors(!sky.useSensors) } }
+        btnRate = TopBarButton(this, R.drawable.ic_real_time, clock.rates[0].label, iconDp, textSp).apply {
+            setOnClickListener { changeRate(returnToNow = false) }
+            setOnLongClickListener { changeRate(returnToNow = true); true }
+        }
+        val tools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val w = if (narrow) floatArrayOf(0.8f, 1f, 1.2f) else floatArrayOf(0.87f, 1f, 1.13f)
+        tools.addView(btnMode, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[0]))
+        tools.addView(btnSensors, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[1]))
+        tools.addView(btnRate, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[2]))
+        bar.addView(tools, LinearLayout.LayoutParams(0, WRAP_CONTENT, if (narrow) 58f else 55f).apply { marginStart = gap })
+        // The levels of the Space view under the buttons, on the same dark ground; a tap flies where the old stop buttons flew.
+        zoomRow = ZoomRow(this, SpaceStops.all, intArrayOf(
+            R.drawable.ic_zoom_earth, R.drawable.ic_zoom_planets, R.drawable.ic_zoom_stars, R.drawable.ic_zoom_galaxy,
+            R.drawable.ic_zoom_group, R.drawable.ic_zoom_virgo, R.drawable.ic_zoom_cosmos,
+        )) { space.flyToStop(it) }.apply { visibility = View.GONE }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(0xB3050816.toInt())
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(zoomRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+    }
+
+    private fun changeRate(returnToNow: Boolean) {
+        val hadProbes = Probes.covers(sky.simMillis)
+        if (returnToNow) clock.backToNow() else clock.nextRate()
+        sky.simMillis = clock.millis
+        space.simMillis = clock.millis
+        if (spaceMode) space.invalidate() else sky.invalidate()
+        showRate()
+        refreshList(); refreshInfo(); refreshSubtitle()
+        toast(when {
+            clock.limited -> "Planet model limit reached. Dates are limited to 1800–2050."
+            clock.isRealTime -> "Back to real time."
+            hadProbes && !Probes.covers(clock.millis) -> "Voyager markers hidden. Positions cover ${Probes.RANGE}."
+            else -> "Time-lapse: ${clock.rate.label} (sky time per real second). Tap again to go faster, long-press to return to now."
+        })
+    }
+
+    /** Shows the time rate on its button: the rate as the label, and the button lit while time is not running in real time. */
+    private fun showRate() {
+        btnRate.label = clock.label; btnRate.highlighted = !clock.isRealTime
+        btnRate.setIconResource(if (clock.isRealTime) R.drawable.ic_real_time else R.drawable.ic_time_lapse)      // the green point is real time's; a time-lapse has none
+    }
+
+    /**
+     * The bottom sheet: the menu bar (Vectors and Settings) on top of the one panel that is open. Only one panel is open at a time, and the bar stays
+     * where it is while the panel scrolls. The design's measurements are in `assets/brand/reference/bottom-menus-layout.svg`.
+     */
+    private fun buildSheet(): View {
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = SheetBackground(dp)
+            isClickable = true                                          // a touch on the sheet is never passed on to the sky behind it
+        }
+        val cap = (resources.displayMetrics.heightPixels * 0.46).toInt()      // a panel is at most this tall, and scrolls if it needs more
+        val side = 16.dp()
+
+        // ---- Vectors: the unit stays at the top while the list scrolls
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(side, 0, side, 12.dp()) }
+        for (v in Motions.all) {
+            val row = VectorRow(
+                this, v.id, v.name, v.color, v.id in sky.enabled,
+                onChoose = { on -> if (on) sky.enabled += v.id else sky.enabled -= v.id },
+                onDetails = { select(v.id) },
+            )
+            vectorRows[v.id] = row
+            list.addView(row)
+        }
+        explain = CollapsibleRow(
+            this, R.drawable.ic_menu_info, "How these speeds add up",
+            About.FRAMES_NOTE + "\n\nTouch a row to show or hide that vector, and touch and hold it for its details. The thin coloured line under a row is its speed on a " +
+                "logarithmic scale, from 0.01 km/s (nothing) to 1,000 km/s (the whole width): every tenfold step is the same length.",
+        )
+        list.addView(explain)
+        unitControl = SegmentedControl(this, SpeedUnit.entries, { it.label }, { "Show speeds in ${it.spoken}" }) { u ->
+            unit = u; sky.speedUnit = unit; space.speedUnit = unit
+            settings.speedUnit = unit
+            refreshList(); refreshInfo(); sky.invalidate()
+        }.also { it.select(unit) }
+        val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(side, 0, side, 0) }
+        speedRow.addView(TextView(this).apply {
+            text = "Speed"; textSize = 14.5f; setTextColor(MenuStyle.INACTIVE); setTypeface(MenuStyle.medium())
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        speedRow.addView(unitControl)
+        val vectors = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        vectors.addView(speedRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        vectors.addView(CappedScrollView(this, cap).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+
+        // ---- Settings: what is shown besides the vectors, and the About page. Each choice is saved as before.
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(side, 0, side, 12.dp()) }
+        box.addView(SettingRow(this, R.drawable.ic_menu_object_info, "Object info", "Distance and mass at the crosshair", sky.showAimBox) { on ->
+            sky.showAimBox = on; settings.showAimBox = on; sky.invalidate()
+        })
+        box.addView(SettingRow(this, R.drawable.ic_menu_sun_path, "Sun\u2019s path", "Today\u2019s arc in Sky view", sky.showSunPath) { on ->
+            sky.showSunPath = on; settings.showSunPath = on; sky.invalidate()
+        })
+        box.addView(SettingRow(
+            this, R.drawable.ic_zoom_planets, "Planets\u2019 paths", "Today\u2019s arcs in Sky view and a light pulse along each orbit", sky.showPlanetPaths,
+            iconTint = 0xFFE4EDFF.toInt(),
+        ) { on -> sky.showPlanetPaths = on; settings.showPlanetPaths = on; sky.invalidate() })
+        box.addView(ChoiceRow(
+            this, R.drawable.ic_menu_cmb, "Cosmic microwave background (Planck 2018 map)", CmbChoice.entries, cmbChoice, { it.label }, { it.help },
+        ) { choice ->
+            cmbChoice = choice
+            settings.cmbChoice = choice
+            applyCmbChoice()
+            if (choice == CmbChoice.ON) toast(About.CMB_NOTE)
+        })
+        box.addView(LinkRow(this, R.drawable.ic_menu_info, "About & sources") { aboutView.show() })
+        box.addView(TextView(this).apply {
+            textSize = 12.5f; setTextColor(MenuStyle.HELP); setPadding(0, 14.dp(), 0, 4.dp())
+            text = "Cosmic Apex v${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " (debug build)" else ""
+        })
+        val settings = CappedScrollView(this, cap).apply { addView(box) }
+
+        // ---- the bar: a tap on a button opens its panel (and closes the other one), or closes it if it is the open one
+        menuBar = MenuBar(this) { p -> panels.toggle(p); applyPanels() }
+        sheet.addView(menuBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        sheet.addView(vectors, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        sheet.addView(settings, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        vectorsPanel = vectors; settingsPanel = settings
+        applyPanels()
+        return sheet
+    }
+
+    /** Gives the choice to both views and makes sure that the map is loaded when it can be seen (it is read once, on a background thread). */
+    private fun applyCmbChoice() {
+        sky.cmb = cmbLayer; space.cmb = cmbLayer
+        sky.cmbChoice = cmbChoice; space.cmbChoice = cmbChoice
+        if (cmbChoice != CmbChoice.OFF) cmbLayer.load(resources, R.raw.cmb_map) { runOnUiThread { sky.invalidate(); space.invalidate() } }
+        sky.invalidate(); space.invalidate()
+    }
+
+    private fun refreshList() {
+        val ctx = Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)
+        for (v in Motions.all) {
+            val row = vectorRows[v.id] ?: continue
+            val s = v.speedKmS(ctx)
+            // The thin line under the row: logarithmic, always computed in km/s. 0.01-1000 km/s fills 0-100 %.
+            val frac = ((log10(s) + 2) / 5).coerceIn(0.03, 1.0)
+            row.setValue(Format.speed(s, unit), unit, frac.toFloat())
+        }
+    }
+
+    private fun refreshSubtitle() {
+        val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.US)
+        // Date and time are only shown during time-lapse, when they are needed to see the simulated time.
+        val coords = "${Format.num(sky.latDeg, 2)}°, ${Format.num(sky.lonDeg, 2)}°"
+        subtitle.setIfChanged(when {
+            clock.limited -> if (clock.millis == SimClock.END) "Model limit\n1 Jan 2050 UTC" else "Model limit\n1 Jan 1800 UTC"
+            clock.isRealTime -> coords
+            else -> "${df.format(Date(sky.simMillis))}\n$coords"
+        })
+    }
+
+    private var unit = SpeedUnit.KM_S
+    private var infoSpeed: TextView? = null
+    private var infoFactsBox: LinearLayout? = null           // holds one TextView per fact; their number follows the card
+    private var infoCard: Card? = null
+    private var infoCardKey: Pair<String, SpeedUnit>? = null
+
+    /** The card for [id] in the current unit. It is made once and reused by every refresh: making it is part of what a refresh would cost again. */
+    private fun cardFor(id: String): Card? {
+        val key = id to unit
+        if (infoCardKey != key) { infoCard = Cards.forId(id, unit, Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)); infoCardKey = key }
+        return infoCard
+    }
+
+    private fun select(id: String) {
+        val card = cardFor(id) ?: return
+        sky.selected = id
+        info.visibility = View.VISIBLE
+        buildInfo(card)
+        refreshInfo()
+    }
+
+    private fun TextView.setIfChanged(t: String) { if (text.toString() != t) text = t }
+
+    /**
+     * Builds the card once per selection. It is then only updated with new text, so that the buttons are not replaced in the middle of a tap
+     * (earlier everything was rebuilt every 15th frame and taps on Close/Aim there were lost).
+     */
+    private fun buildInfo(v: Card) {
+        info.removeAllViews()
+        val pad = 14.dp()
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
+        body.addView(TextView(this).apply { text = v.title; textSize = 18f; setTextColor(PanelStyle.INK); setTypeface(typeface, Typeface.BOLD) })
+        infoSpeed = TextView(this).apply { textSize = 30f; setTextColor(v.color); setTypeface(typeface, Typeface.BOLD) }.also { body.addView(it) }
+        infoFactsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { body.addView(it) }   // filled by refreshInfo
+        body.addView(TextView(this).apply { text = v.description; textSize = 14f; setTextColor(PanelStyle.INK); setPadding(0, 8.dp(), 0, 0) })
+        // The body takes what is left after the actions, and scrolls when that is not enough.
+        info.addView(ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER; addView(body) },
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
+        val actions = ActionRow(this, lineInset = pad)
+        actions.add(if (spaceMode) "Fly there" else "Aim there", R.drawable.ic_aim_there, 28, MenuStyle.ACTIVE, MenuStyle.semiBold()) { aimCard(v) }
+        actions.add("Close", R.drawable.ic_close, 22, PanelStyle.CLOSE_INK, MenuStyle.medium()) { sky.selected = null; info.visibility = View.GONE }
+        info.addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    }
+
+    /** "Aim there" (Sky) or "Fly there" (Space) on the card of [v]. */
+    private fun aimCard(v: Card) {
+        val c = Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)
+        if (spaceMode) {
+            // the card stays open if the thing has no place in Space, and says so
+            if (space.flyToCard(v.id, c)) info.visibility = View.GONE else toast("${v.title} has no place in the Space view.")
+            return
+        }
+        // Turns the view to where the direction points. Sensor mode is controlled by the phone, so we switch to manual mode.
+        val enu = v.enu(c) ?: return toast("No position for ${v.title} at this date.")
+        val wasSensors = sky.useSensors
+        if (wasSensors) setSensors(false)
+        sky.aimAt(enu)
+        info.visibility = View.GONE  // the card otherwise covers exactly what you want to see. The selection remains.
+        val alt = Astro.toAltAz(enu).second
+        when {
+            alt < -5 -> toast("That direction is below the horizon right now: you are looking through the Earth.")
+            wasSensors -> toast("Switched to manual mode so the view can turn to ${v.title}. Tap the button at the top to go back to sensors.")
+        }
+    }
+
+    private fun refreshInfo() {
+        val id = sky.selected ?: return
+        if (info.visibility != View.VISIBLE) return
+        val v = cardFor(id) ?: return
+        val text = v.read(Ctx(sky.simMillis, sky.latDeg, sky.lonDeg))      // one snapshot: the big line and the facts come from the same moment
+        infoSpeed?.setIfChanged(text.big)
+        val box = infoFactsBox ?: return
+        // The number of facts can change while the card is open (the Sun has fewer rows on a polar day). Only the fact rows are added or removed,
+        // so the buttons, the title and the selection stay as they are.
+        while (box.childCount < text.facts.size) box.addView(TextView(this).apply { textSize = 13f; setTextColor(PanelStyle.INK) })
+        if (box.childCount > text.facts.size) box.removeViews(text.facts.size, box.childCount - text.facts.size)
+        text.facts.forEachIndexed { i, (k, value) -> (box.getChildAt(i) as TextView).setIfChanged("$k:  $value") }
+    }
+
+    // ---------------------------------------------------------------- helpers
+    private val hideMsg = Runnable { msg.visibility = View.GONE }
+    private fun toast(text: String) {
+        msg.text = text; msg.visibility = View.VISIBLE
+        msg.removeCallbacks(hideMsg); msg.postDelayed(hideMsg, 5000)
+    }
+
+}

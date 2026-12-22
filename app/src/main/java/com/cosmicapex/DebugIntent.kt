@@ -1,0 +1,68 @@
+package com.cosmicapex
+
+import android.content.Intent
+import com.cosmicapex.ui.menu.Panel
+import com.cosmicapex.ui.panels.About
+import com.cosmicapex.ui.sky.CameraLimits
+import com.cosmicapex.ui.sky.SkyView
+import com.cosmicapex.ui.space.SpaceStops
+import com.cosmicapex.ui.space.SpaceView
+import kotlin.math.log10
+
+/**
+ * Lets the start intent put the app in a chosen state, which is what makes screenshots and measurements possible without touching the phone.
+ * Only the debug build reads it ([MainActivity] checks `BuildConfig.DEBUG`), so a release build ignores every extra below.
+ *
+ * - Space view: `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3 --ef dist_ly 2e5 --ef yaw 40 --ef pitch 30`
+ *   (`stop` is the index in [SpaceStops], `dist_ly` overrides its distance, `yaw` and `pitch` are in degrees).
+ * - Sky view, aimed by hand (manual mode): `--ef az 120 --ef alt 30 --ef fov 100` (degrees; any of them may be left out).
+ * - Place: `--ef lat 69.65 --ef lon 18.96` (degrees, both together) puts the observer elsewhere, for polar days and nights. It is not saved, and
+ *   the app neither asks for the location permission nor
+ *   listens for real fixes while it is set.
+ * - Panels: `--es panel vectors|settings|none`, `--ez explain true` unfolds the note, `--ez about true` shows the About page.
+ * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
+ */
+class DebugIntent(
+    private val sky: SkyView,
+    private val space: SpaceView,
+    private val setSensors: (Boolean) -> Unit,
+    private val showAbout: () -> Unit,
+    private val openPanel: (Panel?) -> Unit,
+    private val unfoldExplain: () -> Unit,
+    private val setMode: (Boolean) -> Unit,
+    private val setPlace: (Double, Double) -> Unit,
+    private val select: (String) -> Unit,
+) {
+    fun apply(intent: Intent?) {
+        if (intent == null) return
+        if (intent.getBooleanExtra("about", false)) showAbout()
+        val az = float(intent, "az")
+        val alt = float(intent, "alt")
+        val fov = float(intent, "fov")
+        if (az != null || alt != null || fov != null) {
+            setSensors(false)                                          // aimed by hand, so the sensors must not take the view back
+            az?.let { sky.camAz = it.toDouble() }
+            alt?.let { sky.camAlt = CameraLimits.clampAlt(it.toDouble()) }
+            fov?.let { sky.fovDeg = it.toDouble().coerceIn(15.0, 140.0) }
+        }
+        val lat = float(intent, "lat")
+        val lon = float(intent, "lon")
+        if (lat != null && lon != null) setPlace(lat.toDouble().coerceIn(-90.0, 90.0), lon.toDouble().coerceIn(-180.0, 180.0))
+        intent.getStringExtra("panel")?.let { name -> openPanel(Panel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }) }
+        if (intent.getBooleanExtra("explain", false)) unfoldExplain()
+        if (intent.getStringExtra("mode") == "space") {
+            setMode(true)
+            val stop = intent.getIntExtra("stop", -1).takeIf { it in SpaceStops.all.indices }?.let { SpaceStops.all[it] }
+            val dist = float(intent, "dist_ly")?.takeIf { it > 0f }?.let { log10(it.toDouble()) } ?: stop?.logDist
+            space.setView(
+                dist ?: space.camera.logDist,
+                yawDeg = float(intent, "yaw")?.toDouble(),
+                pitchDeg = float(intent, "pitch")?.toDouble(),
+                focus = stop?.focus,
+            )
+        }
+        intent.getStringExtra("select")?.let(select)                    // last, because changing the mode closes the card
+    }
+
+    private fun float(intent: Intent, name: String): Float? = intent.getFloatExtra(name, Float.NaN).takeIf { !it.isNaN() }
+}

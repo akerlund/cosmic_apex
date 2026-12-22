@@ -1,0 +1,52 @@
+package com.cosmicapex
+
+import android.content.Context
+import com.cosmicapex.ui.cmb.CmbChoice
+import com.cosmicapex.ui.common.SpeedUnit
+
+/**
+ * What the app remembers between runs, in one place: the last known position and the choices in the settings panel. The keys are the ones
+ * the app has always used, so saved values survive an update. The position is stored as floats (about 1 m), which is far more than needed.
+ */
+class Settings(context: Context) {
+    private val prefs = context.getSharedPreferences("cosmic_apex", Context.MODE_PRIVATE)
+
+    var latitude: Double
+        get() = prefs.getFloat("lat", DEFAULT_LAT).toDouble()
+        set(v) { prefs.edit().putFloat("lat", v.toFloat()).apply() }
+
+    var longitude: Double
+        get() = prefs.getFloat("lon", DEFAULT_LON).toDouble()
+        set(v) { prefs.edit().putFloat("lon", v.toFloat()).apply() }
+
+    fun savePosition(lat: Double, lon: Double) {
+        prefs.edit().putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply()
+    }
+
+    var speedUnit: SpeedUnit
+        get() = runCatching { SpeedUnit.valueOf(prefs.getString("unit", null) ?: "KM_S") }.getOrDefault(SpeedUnit.KM_S)
+        set(v) { prefs.edit().putString("unit", v.name).apply() }
+
+    /** The info box for the object in the crosshair. */
+    var showAimBox: Boolean
+        get() = prefs.getBoolean("aim_info", true)
+        set(v) { prefs.edit().putBoolean("aim_info", v).apply() }
+
+    var showSunPath: Boolean
+        get() = prefs.getBoolean("sun_path", true)
+        set(v) { prefs.edit().putBoolean("sun_path", v).apply() }
+
+    var showPlanetPaths: Boolean
+        get() = prefs.getBoolean("planet_paths", true)
+        set(v) { prefs.edit().putBoolean("planet_paths", v).apply() }
+
+    var cmbChoice: CmbChoice
+        get() = CmbChoice.parse(runCatching { prefs.getString("cmb", null) }.getOrNull())
+        set(v) { prefs.edit().putString("cmb", v.name.lowercase()).apply() }
+
+    companion object {
+        /** Stockholm, used until the first fix. */
+        const val DEFAULT_LAT = 59.33f
+        const val DEFAULT_LON = 18.07f
+    }
+}
