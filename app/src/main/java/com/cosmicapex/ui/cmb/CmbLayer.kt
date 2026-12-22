@@ -1,0 +1,79 @@
+package com.cosmicapex.ui.cmb
+
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import com.cosmicapex.astro.CmbMap
+
+/**
+ * Draws the all-sky map of the cosmic microwave background ([CmbMap]) behind everything else, in the Sky view and in the Space view.
+ *
+ * The map is an equirectangular picture (right ascension × declination), so it is laid over the sphere as a mesh of 90 × 45 cells of 4°:
+ * every vertex is a direction in the sky, projected through the view with a plain perspective, and the picture is stretched between
+ * them by [Canvas.drawBitmapMesh] (supported by the hardware canvas, no extra library). Within a cell of 4° the error of that stretching
+ * is far below a pixel. Vertices behind the camera (or nearly so) cannot be projected; they are pushed out along their own direction
+ * in the picture plane to a far distance ([draw]'s `reach`), so the cells next to the view are stretched away from it and never across it.
+ *
+ * The mesh is cut into 18 × 9 tiles of 20° × 20°, each with a small bitmap of its own and each drawn as a mesh of its own, and a tile that
+ * is entirely behind the camera is skipped ([CmbMesh.tileVisible]). Without that, the one cell around the point straight behind the camera
+ * became a patch over the whole screen that jumped with every tremor of the phone, and the picture flickered. Adjoining tiles share their
+ * vertices, so there is no gap and no double coverage; the only seam is that the picture is sampled with its edge texel repeated at a tile's
+ * border, a difference of half a texel.
+ *
+ * The map is read and turned into bitmaps on a background thread, once.
+ */
+class CmbLayer {
+    companion object {
+        /** How opaque the map is when it is fully shown: dark enough for the stars and the labels to stay readable. */
+        const val OPACITY = 0.62f
+    }
+
+    /** One bitmap per tile, row by row from the north pole, [CmbMesh.TILES_X] to a row; null until the map is loaded. */
+    @Volatile private var tiles: Array<Bitmap>? = null
+    @Volatile private var loading = false
+    @Volatile var map: CmbMap? = null; private set
+
+    val ready: Boolean get() = tiles != null
+
+    private val dirs = CmbMesh.directions()          // equatorial unit vectors of the mesh's vertices
+    private val verts = FloatArray(CmbMesh.VERTICES * 2)
+    private val tileVerts = FloatArray(CmbMesh.TILE_VERTICES * 2)
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** Reads the raw resource and builds the tile bitmaps (once). [onReady] is called from the loading thread when the picture can be drawn. */
+    fun load(resources: Resources, resId: Int, onReady: () -> Unit) {
+        if (loading || tiles != null) return
+        loading = true
+        Thread {
+            try {
+                val parsed = CmbMap.parse(resources.openRawResource(resId).use { it.readBytes() })
+                require(parsed.width % CmbMesh.TILES_X == 0 && parsed.height % CmbMesh.TILES_Y == 0) { "the map does not divide into tiles" }
+                val argb = parsed.argb()
+                val tw = parsed.width / CmbMesh.TILES_X; val th = parsed.height / CmbMesh.TILES_Y
+                val built = Array(CmbMesh.TILES_X * CmbMesh.TILES_Y) { t ->
+                    val tx = t % CmbMesh.TILES_X; val ty = t / CmbMesh.TILES_X
+                    Bitmap.createBitmap(argb, ty * th * parsed.width + tx * tw, parsed.width, tw, th, Bitmap.Config.ARGB_8888)
+                }
+                map = parsed; tiles = built
+            } finally { loading = false }
+            onReady()
+        }.start()
+    }
+
+    /**
+     * @param rot nine numbers: the rows are the view's right, up and forward directions, each written in equatorial x, y, z
+     * @param reach distance in pixels to which directions at or behind the picture plane are pushed
+     */
+    fun draw(c: Canvas, alpha: Float, rot: DoubleArray, cx: Float, cy: Float, focal: Double, reach: Float) {
+        val bitmaps = tiles ?: return
+        if (alpha <= 0.01f) return
+        CmbMesh.project(dirs, rot, cx, cy, focal, reach, verts)
+        paint.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
+        for (ty in 0 until CmbMesh.TILES_Y) for (tx in 0 until CmbMesh.TILES_X) {
+            if (!CmbMesh.tileVisible(dirs, rot, tx, ty)) continue
+            CmbMesh.copyTile(verts, tx, ty, tileVerts)
+            c.drawBitmapMesh(bitmaps[ty * CmbMesh.TILES_X + tx], CmbMesh.TILE_CELLS, CmbMesh.TILE_CELLS, tileVerts, 0, null, 0, paint)
+        }
+    }
+}
