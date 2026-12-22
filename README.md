@@ -479,7 +479,8 @@ unknown card id leaves the card open and says so in a toast.
 
 | Layer | Visible | What it is |
 | --- | --- | --- |
-| The solar system | fades out between 300 and 3,000 AU | The Sun, the planets with their real orbits around the Sun (`Planets.orbitHeliocentricEquatorial`, following the time button), the Earth, rings of 1, 10 and 100 AU. Each planet's label shows its distance from the Sun and **how fast it goes round it** (`Planets.orbitalSpeedKmS`, checked against JPL Horizons), with a thin arrow whose length is that speed × T like the vectors' arrows (left out when it would be shorter than about 9 dp) |
+| The Sun | out to 300,000 ly, gone by 3 million ly | A disc with a wide glow among the planets, shrinking to the size of a bright star as the rest of the solar system fades, so that it is still there among the stars and where the arrows and the Sun's path start at the Galaxy stop |
+| The solar system | fades out between 300 and 3,000 AU | The planets with their real orbits around the Sun (`Planets.orbitHeliocentricEquatorial`, following the time button), the Earth, rings of 1, 10 and 100 AU. Each planet's label shows its distance from the Sun and **how fast it goes round it** (`Planets.orbitalSpeedKmS`, checked against JPL Horizons), with a thin arrow whose length is that speed × T like the vectors' arrows (left out when it would be shorter than about 9 dp) |
 | Stars | from about 3,000 AU to 300,000 ly | The 103 stars in 3D: direction times Hipparcos distance |
 | The Milky Way | about 3,000 ly to 30 million ly | A schematic disc and the galactic centre at 26,674 ly, the Sun's orbit as a dashed ring (all marked schematic), and one cycle of the Sun's up and down through the disc, drawn 20 times taller |
 | The Local Group | 30,000 to 300 million ly | The 101 galaxies of McConnachie 2012, Andromeda, dotted ring of 1.06 Mpc (the zero-velocity surface) |
@@ -752,7 +753,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 626 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 627 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

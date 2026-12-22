@@ -11,6 +11,13 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The Sun among the stars
+
+- **Fixed:** the Sun was drawn with the rest of the solar system, which fades out between 300 and 3,000 AU, so at the Stars stop and
+  the Galaxy stop it was gone, while the arrows and the Sun's path still started where it should be (seen by the owner). The Sun now
+  stays out to 300,000 light-years, shrinking from its disc to the size of a bright star as the planets fade, and is gone by 3 million
+  light-years, where the Milky Way is one galaxy among others (`SpaceLod.sun`, 1 new test).
+
 ### Labels that flickered in a fast time-lapse
 
 - **Fixed:** in the Space view's Earth stop, at a week a second, the label of Earth's rotation went round with the tip of its arrow

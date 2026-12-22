@@ -605,13 +605,8 @@ class SpaceView(context: Context) : View(context) {
 
     /** The Sun, the planets and Earth: drawn after the arrows, so that the discs are clear where the arrows begin. */
     private fun drawSolarBodies(c: Canvas, a: Float) {
+        drawSun(c, SpaceLod.sun(camera.logDist).toFloat(), a)
         if (a < 0.02f) return
-        proj(SpaceScene.ORIGIN)?.let { p ->
-            glow(c, p[0], p[1], 16 * dp, 0xFFFFD84D.toInt(), 0.9f * a)
-            dot(c, p[0], p[1], 4.2f * dp, 0xFFFFF3C0.toInt(), a)
-            if (a > 0.3f) pills.add("sun", p[0], p[1], 8 * dp, "Sun", "our star", 0xFFFFE08A.toInt(), tappable = true)
-            picks.addPoint(p[0], p[1], "sun")
-        }
         for (st in bodyStates) {
             val pl = st.planet; val world = st.world; val vel = st.vel; val isEarth = st.isEarth
             val p = proj(world) ?: continue
@@ -622,6 +617,19 @@ class SpaceView(context: Context) : View(context) {
             if (!isEarth && a > 0.3f) drawPlanetArrow(c, p[0], p[1], world, vel, pl.color, a)
             picks.addPoint(p[0], p[1], "planet:" + pl.id)
         }
+    }
+
+    /**
+     * The Sun, faded by [a] ([SpaceLod.sun]): a disc with a wide glow while the solar system is there ([solar] 1), shrinking to the size of
+     * a bright star as the solar system fades ([solar] 0), so that it is still where the stars and the arrows are seen from.
+     */
+    private fun drawSun(c: Canvas, a: Float, solar: Float) {
+        if (a < 0.02f) return
+        val p = proj(SpaceScene.ORIGIN) ?: return
+        glow(c, p[0], p[1], (8 + 8 * solar) * dp, 0xFFFFD84D.toInt(), 0.9f * a)
+        dot(c, p[0], p[1], (2.6f + 1.6f * solar) * dp, 0xFFFFF3C0.toInt(), a)
+        if (a > 0.3f) pills.add("sun", p[0], p[1], (3 + 5 * solar) * dp, "Sun", "our star", 0xFFFFE08A.toInt(), tappable = true)
+        picks.addPoint(p[0], p[1], "sun")
     }
 
     // ---------------------------------------------------------------- the arrows

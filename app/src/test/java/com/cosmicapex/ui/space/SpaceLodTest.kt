@@ -13,7 +13,7 @@ class SpaceLodTest {
     private val layers = mapOf<String, (Double) -> Double>(
         "solar" to SpaceLod::solarSystem, "stars" to SpaceLod::stars, "milkyWay" to SpaceLod::milkyWay,
         "localGroup" to SpaceLod::localGroup, "nearby" to SpaceLod::nearbyGalaxies, "field" to SpaceLod::galaxyField, "structures" to SpaceLod::structures,
-        "starNames" to SpaceLod::starNames,
+        "starNames" to SpaceLod::starNames, "sun" to SpaceLod::sun,
     )
 
     @Test fun everyLayerStaysBetweenZeroAndOne() {
@@ -46,6 +46,15 @@ class SpaceLodTest {
         for (s in listOf("Galaxy", "Group", "Virgo", "Cosmos")) assertEquals(s, 0.0, SpaceLod.starNames(stop.getValue(s)), 1e-9)
         // the stars themselves are still drawn at the Galaxy stop (faintly), only their names are gone
         assertTrue(SpaceLod.stars(stop.getValue("Galaxy")) > 0.1)
+    }
+
+    @Test fun theSunIsThereOutToTheGalaxyStopAndOutlastsTheSolarSystem() {
+        val stop = SpaceStops.all.associate { it.label to it.logDist }
+        // among the stars and at the Galaxy stop the arrows and the Sun's path start at the Sun, so it must be drawn there
+        for (s in listOf("Earth", "Planets", "Stars", "Galaxy")) assertEquals(s, 1.0, SpaceLod.sun(stop.getValue(s)), 1e-9)
+        for (s in listOf("Group", "Virgo", "Cosmos")) assertEquals(s, 0.0, SpaceLod.sun(stop.getValue(s)), 1e-9)
+        assertEquals(0.0, SpaceLod.solarSystem(stop.getValue("Stars")), 1e-9)   // the planets are gone there, the Sun is not
+        for (l in logs) assertTrue("at $l", SpaceLod.sun(l) >= SpaceLod.solarSystem(l))
     }
 
     @Test fun everyNamedStarIsCloserThanTheDistanceWhereTheNamesStartToFade() {

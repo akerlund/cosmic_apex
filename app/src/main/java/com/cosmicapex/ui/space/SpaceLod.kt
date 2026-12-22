@@ -17,6 +17,13 @@ object SpaceLod {
     }
 
     fun solarSystem(logD: Double) = 1 - ramp(logD, au(300.0), au(3000.0))
+
+    /**
+     * The Sun itself, which outlasts the rest of the solar system: a star among the stars at the Stars stop and the place where the arrows and
+     * the Sun's path start at the Galaxy stop. It goes from 300,000 to 3 million light-years, as the Milky Way becomes one galaxy among others
+     * and a dot for the Sun would only sit on the disc's own marker.
+     */
+    fun sun(logD: Double) = 1 - ramp(logD, log10(3e5), log10(3e6))
     fun stars(logD: Double) = ramp(logD, au(3000.0), au(30000.0)) * (1 - ramp(logD, log10(3e4), log10(3e5)))
 
     /**

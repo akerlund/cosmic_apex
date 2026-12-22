@@ -135,11 +135,11 @@ heliosphere nose), the galactic centre (the derived Milky Way vector), the Local
 Andromeda (its arrow points at the Sun). A test fails if a new vector has no anchor.
 
 **Layers.** Level of detail by viewing distance, with smooth ramps (`SpaceLod`), so a layer that would be a smear at the wrong scale
-is gone: the solar system and its orbits, the 103 stars in 3D, the Milky Way (schematic), the Local Group (101 galaxies), nearby
-galaxies (40), structures (Virgo, the Great Attractor, Shapley, 3C 273) and a field of 41,637 real galaxies from three catalogues. The
-Milky Way's disc and the Sun's orbit ring are drawings and say so. The Sun's up and down through the disc is a sine through measured
-values, drawn 20 times taller for one cycle, and its card says what it leaves out. Everything with a number has its source in
-[SOURCES.md](SOURCES.md), section 4.
+is gone: the solar system and its orbits (the Sun outlasts them, as a star, out to the Galaxy stop), the 103 stars in 3D, the Milky
+Way (schematic), the Local Group (101 galaxies), nearby galaxies (40), structures (Virgo, the Great Attractor, Shapley, 3C 273) and a
+field of 41,637 real galaxies from three catalogues. The Milky Way's disc and the Sun's orbit ring are drawings and say so. The Sun's
+up and down through the disc is a sine through measured values, drawn 20 times taller for one cycle, and its card says what it leaves
+out. Everything with a number has its source in [SOURCES.md](SOURCES.md), section 4.
 
 **Labels and scale.** Labels are pills in two columns along the screen edges (the same placement as in the Sky view); a full column drops
 the labels that do not fit. A logarithmic axis at the bottom shows how wide the screen is. The view is redrawn only when something changes.
