@@ -12,8 +12,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.cosmicapex.BuildConfig
 
-/** The About page: a full-screen panel with the text of [About]. Opened from the logo and from the settings panel; closed with its button. */
+/**
+ * The About page: a full-screen panel with the text of [About]. Opened from the logo and from the settings panel; closed with its button or Back.
+ * [onOpenChanged] is told each time it opens or closes, so that the work behind it can stop while it covers the screen.
+ */
 class AboutPage(context: Context) : FrameLayout(context) {
+    var onOpenChanged: (() -> Unit)? = null
     private val style = PanelStyle(context)
     private val dp = resources.displayMetrics.density
     private fun Int.dp() = (this * dp).toInt()
@@ -32,9 +36,17 @@ class AboutPage(context: Context) : FrameLayout(context) {
         }
         val scroll = ScrollView(context).apply { addView(col) }
         addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = 52.dp() })
-        addView(style.compactButton("Close") { visibility = View.GONE }, FrameLayout.LayoutParams(WRAP_CONTENT, PanelStyle.TOUCH_DP.dp(), Gravity.TOP or Gravity.END).apply { setMargins(0, 8.dp(), 14.dp(), 0) })
+        addView(style.compactButton("Close") { hide() }, FrameLayout.LayoutParams(WRAP_CONTENT, PanelStyle.TOUCH_DP.dp(), Gravity.TOP or Gravity.END).apply { setMargins(0, 8.dp(), 14.dp(), 0) })
     }
 
-    fun show() { visibility = View.VISIBLE }
-    fun hide() { visibility = View.GONE }
+    val isOpen get() = visibility == View.VISIBLE
+
+    fun show() = setOpen(true)
+    fun hide() = setOpen(false)
+
+    private fun setOpen(open: Boolean) {
+        if (open == isOpen) return
+        visibility = if (open) View.VISIBLE else View.GONE
+        onOpenChanged?.invoke()
+    }
 }

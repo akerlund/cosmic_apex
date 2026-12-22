@@ -168,7 +168,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             val margin = bottom - top + 8.dp()
             if (lp.bottomMargin != margin) info.post { lp.bottomMargin = margin; info.layoutParams = lp }
         }
-        aboutView = AboutPage(this)
+        aboutView = AboutPage(this).apply { onOpenChanged = { applyScene() } }
         root.addView(aboutView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // The sky view needs to know what the top bar and the open panel cover, so that labels end up outside them.
         val safeAreas = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSafeAreas() }
@@ -188,19 +188,42 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     override fun onResume() {
         super.onResume()
-        if (!spaceMode) setSensors(sensors.wanted)
+        resumed = true
         if (!debugPlace && location.hasPermission()) location.start()      // the updates stop in onPause
-        clock.resume()
         showRate()
-        sky.removeCallbacks(tickRunnable)
-        tick()
+        applyScene()
     }
 
     override fun onPause() {
         super.onPause()
-        sky.removeCallbacks(tickRunnable)
-        orient.stop()
+        resumed = false
+        applyScene()
         location.stop()
+    }
+
+    // ---------------------------------------------------------------- the work behind the screen
+    private val scene = SceneGate()
+    private var resumed = false
+
+    /**
+     * Starts or stops the rotation sensor, the clock and the frame loop as the activity is resumed or paused and About opens or closes: About
+     * covers the whole screen, so nothing behind it needs to be measured or drawn. The time-lapse waits meanwhile, as it does in a pause.
+     */
+    private fun applyScene() {
+        when (scene.update(resumed, aboutView.isOpen)) {
+            SceneGate.Change.START -> {
+                if (!spaceMode) setSensors(sensors.wanted)
+                clock.resume()
+                sky.removeCallbacks(tickRunnable)
+                tick()
+            }
+            SceneGate.Change.STOP -> {
+                sky.removeCallbacks(tickRunnable)
+                orient.stop()
+                syncBack()                  // the frame loop keeps Back in step; with it stopped, Back must still close About
+            }
+            SceneGate.Change.NONE -> Unit
+        }
     }
 
     private val tickRunnable = Runnable { tick() }
@@ -265,7 +288,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     // ---------------------------------------------------------------- Back
     /** What Back does now: About, then the card, then the open panel, then Space; with none of them open it leaves the app as usual. */
     private fun backStep() = BackStep.next(
-        aboutOpen = aboutView.visibility == View.VISIBLE, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null, inSpace = spaceMode,
+        aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null, inSpace = spaceMode,
     )
 
     private fun goBack(step: BackStep) {

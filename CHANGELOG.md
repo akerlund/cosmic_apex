@@ -39,6 +39,13 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   Virgo and Cosmos stops no arrow was drawn at all, because T stops at a billion years. Between 3,000 and 30,000 light-years the
   lengths go over from to scale to directions, evenly on the log scale. Which arrows are drawn is still decided to scale.
 
+### Short distances and the About page (review findings F29, F35)
+
+- **Fixed:** a distance between 0.01 and 0.05 light-years was written "0.0 light-years" (1,000 AU is 0.0158 light-years). Distances
+  stay in AU up to 0.1 light-years (6,324 AU), and light-years under 1 get two decimals.
+- **Fixed:** the About page covers the whole screen, but the rotation sensor and the drawing behind it kept running. They now stop
+  while it is open, whether it is opened from the logo or from Settings, and start once when it closes, also across a pause.
+
 ### What pulls the Local Group (owner's observation O05)
 
 - **Added:** three vectors from the Local Group, Tully et al. 2008's split (ApJ 676, 184, arXiv:0705.4139, Table 3) of the Local

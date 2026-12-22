@@ -90,6 +90,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `SimClock.kt` | Real time or the sped-up clock of the time control (one week per second at most) | no |
 | `TickScheduler.kt`, `Throttle.kt` | Whether Space is redrawn and the panels refreshed on a frame; work at most once per interval, measured on a monotonic clock | no |
 | `BackStep.kt` | What Back does: close About, the info card, the open panel or the Space view, in that order, or leave the app | no |
+| `SceneGate.kt` | Whether the sensor, the clock and the frame loop run: only while the app is in front and About is closed, started and stopped once each | no |
 | `DebugIntent.kt` | Start-intent extras for screenshots and tests (`--es mode space` and so on); only read in debug builds | yes |
 | `location/LocationTracker.kt` | Permission, a last known position and updates every 10 minutes or 5 km while the app is in front | yes |
 | `location/FixPolicy.kt` | Which fixes are believed: the newer by the time since boot, and no last known fix older than 24 hours or coarser than 10 km | no |
@@ -583,9 +584,10 @@ very slow), and the Milky Way's disc is one polygon with a radial gradient inste
 was old and it made the view jump). In the Sky view the finger that stays down carries on from where it is (`DragTracker`), whichever finger
 was lifted first. In both, a pinch is never a tap.
 
-**The About page** (tap the logo, or "About · sources · what to know" at the bottom of the list) says in the app what the numbers are, where
+**The About page** (tap the logo, or "About & sources" in the Settings panel) says in the app what the numbers are, where
 they come from and what to be careful about. Its text is `ui/About.kt`, and a test checks that every paper it names is in
-[docs/SOURCES.md](docs/SOURCES.md).
+[docs/SOURCES.md](docs/SOURCES.md). It covers the whole screen, so while it is open the rotation sensor, the clock and the drawing
+behind it stop, as they do when the app is in the background (`SceneGate`).
 
 **Back** closes what is on top, one layer at a time: the About page, then the info card, then the open panel, then the Space view.
 With nothing open it leaves the app as usual.
@@ -698,7 +700,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 555 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 563 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in
