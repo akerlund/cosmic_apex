@@ -1,0 +1,157 @@
+package com.cosmicapex.astro
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AimFactsTest {
+    private val ctx = Ctx(1_797_000_000_000L, 57.7, 11.9)   // December 2026
+    private fun star(n: String) = Stars.all.first { it.name == n }
+    private fun row(i: AimInfo, label: String) = i.rows.first { it.first == label }.second
+
+    @Test fun aStarShowsDistanceAndMass() {
+        val i = AimFacts.star(star("Arcturus"))
+        assertEquals("Arcturus", i.title)
+        assertTrue(i.subtitle, "Boötes" in i.subtitle)
+        assertEquals("36.7 ± 0.3 light-years", row(i, "Distance"))
+        assertEquals("1.08 ± 0.06 solar masses", row(i, "Mass"))
+        assertTrue(i.source, "arXiv:1109.4425" in i.source && "Hipparcos" in i.source)
+    }
+
+    @Test fun aStarWithoutAMassSaysSoInsteadOfGuessing() {
+        val i = AimFacts.star(star("Canopus"))
+        assertEquals("not sourced yet", row(i, "Mass"))
+        assertTrue("arXiv" !in i.source)
+    }
+
+    @Test fun hadarCarriesTheNoteAboutItsParallax() {
+        assertTrue(row(AimFacts.star(star("Hadar")), "Note").contains("102.3 pc"))
+    }
+
+    @Test fun theSunIsAboutOneAstronomicalUnitAwayAndOneSolarMass() {
+        val i = AimFacts.sun(ctx)
+        val au = row(i, "Distance now").substringBefore(" AU").toDouble()
+        assertEquals(1.0, au, 0.02)
+        assertTrue(row(i, "Mass").startsWith("1 solar mass"))
+        assertEquals(8.3, row(i, "Distance now").substringAfter("· ").substringBefore(" light").toDouble(), 0.3)
+    }
+
+    private fun minutes(hhmm: String) = hhmm.substringBefore(":").toInt() * 60 + hhmm.substringAfter(":").toInt()
+
+    /** USNO (aa.usno.navy.mil, rstt/oneday) for Gothenburg on 2026-12-21: rise 08:54, set 15:27, local time (UTC+1). */
+    @Test fun theSunCardSaysWhenTheSunRisesAndSets() {
+        val gothenburg = Ctx(1_797_854_400_000L, 57.68, 11.89)
+        val i = AimFacts.sun(gothenburg, java.time.ZoneId.of("Europe/Stockholm"))
+        assertEquals(minutes("08:54").toDouble(), minutes(row(i, "Rises")).toDouble(), 2.0)
+        assertEquals(minutes("15:27").toDouble(), minutes(row(i, "Sets")).toDouble(), 2.0)
+        assertTrue(row(i, "Daylight"), row(i, "Daylight").startsWith("6 h"))
+        assertTrue(i.source.contains("Naval Observatory"))
+    }
+
+    /** Tromsø in December: the Sun does not rise, and the card says so instead of showing times. */
+    @Test fun thePolarNightIsSaidInsteadOfInventingTimes() {
+        val tromso = Ctx(1_797_854_400_000L, 69.65, 18.96)
+        val i = AimFacts.sun(tromso, java.time.ZoneId.of("Europe/Oslo"))
+        assertTrue(row(i, "Today"), row(i, "Today").contains("does not rise"))
+        assertTrue(i.rows.none { it.first == "Rises" || it.first == "Sets" })
+    }
+
+    @Test fun aPlanetShowsItsDistanceNow() {
+        val mars = Planets.all.first { it.name == "Mars" }
+        val i = AimFacts.planet(mars, ctx)
+        assertEquals(Planets.distanceAu(mars, ctx.epochMillis), row(i, "Distance now").substringBefore(" AU").toDouble(), 0.01)
+    }
+
+    @Test fun theMoonShowsAPlausibleDistance() {
+        val km = row(AimFacts.moon(ctx), "Distance now").substringBefore(" km").replace(",", "").toDouble()
+        assertTrue("$km", km in 356_000.0..407_000.0)
+    }
+
+    @Test fun everyObjectKindCanBeBuilt() {
+        assertNotNull(AimFacts.build(star("Sirius"), ctx))
+        assertNotNull(AimFacts.build(Planets.all.first(), ctx))
+        assertNotNull(AimFacts.build(AimFacts.SUN, ctx))
+        assertNotNull(AimFacts.build(AimFacts.MOON, ctx))
+        for (lm in Landmarks.all) assertNotNull(lm.id, AimFacts.build(lm, ctx))
+    }
+
+    // ---- F09: the side of the horizon, and the offset of each event
+    @Test fun theHighestPointOfAPolarNightIsBelowTheHorizon() {
+        val tromso = Ctx(1_797_854_400_000L, 69.65, 18.96)               // the winter solstice: the Sun peaks about 3.1° below the horizon
+        val highest = row(AimFacts.sun(tromso, java.time.ZoneId.of("Europe/Oslo")), "Highest")
+        assertTrue(highest, highest.endsWith("3.1° below the horizon"))
+        assertTrue(highest, "above" !in highest)
+    }
+
+    @Test fun theHighestPointOfAMidnightSunIsAboveTheHorizon() {
+        val tromso = Ctx(1_814_443_200_000L, 69.65, 18.96)               // 1 July 2027
+        val i = AimFacts.sun(tromso, java.time.ZoneId.of("Europe/Oslo"))
+        assertTrue(row(i, "Today"), row(i, "Today").contains("does not set"))
+        assertTrue(row(i, "Highest"), row(i, "Highest").endsWith("° above the horizon"))
+    }
+
+    @Test fun heightIsSaidOnTheSideThatTheShownNumberHas() {
+        assertEquals("12.3° above the horizon", AimFacts.height(12.34))
+        assertEquals("12.3° below the horizon", AimFacts.height(-12.34))
+        assertEquals("3.1° below the horizon", AimFacts.height(-3.09))
+        assertEquals("at the horizon", AimFacts.height(0.04))                // 0.0° would be neither
+        assertEquals("at the horizon", AimFacts.height(-0.04))
+        assertEquals("0.1° above the horizon", AimFacts.height(0.05))
+    }
+
+    @Test fun oneOffsetIsNamedOnADayWithoutAClockChange() {
+        val stockholm = java.time.ZoneId.of("Europe/Stockholm")
+        val note = AimFacts.offsetNote(stockholm, listOf("Rises" to 1_797_854_400_000L, "Sets" to 1_797_854_400_000L + 6 * 3_600_000L))
+        assertEquals("Times are local (+01:00)", note)
+    }
+
+    /** Stockholm changes to summer time at 01:00 UTC on 28 March 2027, between a sunrise at 23:30 UTC and a sunset at 11:30 UTC. */
+    @Test fun eachEventHasTheOffsetOfItsOwnMoment() {
+        val stockholm = java.time.ZoneId.of("Europe/Stockholm")
+        val utc = java.time.ZoneOffset.UTC
+        fun ms(h: Int, d: Int) = java.time.LocalDateTime.of(2027, 3, d, h, 30).toInstant(utc).toEpochMilli()
+        val note = AimFacts.offsetNote(stockholm, listOf("Rises" to ms(23, 27), "Sets" to ms(11, 28), "Highest" to ms(5, 28)))
+        assertEquals("Times are local (Rises +01:00, Sets +02:00, Highest +02:00, as the clocks change this day)", note)
+    }
+
+    @Test fun theSunCardShowsEachTimeWithItsOwnOffsetOnTheDayTheClocksChange() {
+        // A site at 100° E but in Stockholm's zone, so that the Sun rises before the change (01:00 UTC) and sets after it.
+        val ms = java.time.LocalDateTime.of(2027, 3, 28, 0, 30).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        val stockholm = java.time.ZoneId.of("Europe/Stockholm")
+        val day = SunTimes.forDay(ms, 45.0, 100.0, stockholm)
+        val change = java.time.LocalDateTime.of(2027, 3, 28, 1, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        assertTrue(checkNotNull(day.rise) < change && checkNotNull(day.set) > change)      // the example really straddles the change
+        fun clock(t: Long, offsetHours: Int) = java.time.Instant.ofEpochMilli(t)
+            .atZone(java.time.ZoneOffset.ofHours(offsetHours)).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        val i = AimFacts.sun(Ctx(ms, 45.0, 100.0), stockholm)
+        assertEquals(clock(day.rise!!, 1), row(i, "Rises"))            // winter offset
+        assertEquals(clock(day.set!!, 2), row(i, "Sets"))              // summer offset
+        assertTrue(i.source, "Rises +01:00, Sets +02:00" in i.source)
+    }
+
+    @Test fun aZoneAtUtcIsNamedUtcAndNotZ() {
+        val note = AimFacts.offsetNote(java.time.ZoneId.of("UTC"), listOf("Rises" to 1_797_854_400_000L))
+        assertEquals("Times are local (UTC)", note)
+    }
+
+    /**
+     * Rise and set use the Sun's upper edge, with its centre 0.83° below the horizon. At the North Pole around the March equinox the Sun's height is its
+     * declination, which is between −0.83° and 0° for a few days: the edge never goes down (a midnight sun) while the centre, and so "Highest", is a little below
+     * the horizon. Both are correct and the card says why in its source line; this keeps them from drifting apart.
+     */
+    @Test fun aSunWhoseCentreIsJustBelowTheHorizonButWhoseEdgeIsNot() {
+        val utc = java.time.ZoneId.of("UTC")
+        val days = (15..21).map { java.time.LocalDate.of(2027, 3, it).atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+        val ms = days.first { val d = SunTimes.forDay(it, 90.0, 0.0, utc); d.state == SunTimes.State.ALWAYS_UP && d.noonAltDeg < 0 }
+        val day = SunTimes.forDay(ms, 90.0, 0.0, utc)
+        assertTrue("${day.noonAltDeg}", day.noonAltDeg > SunTimes.HORIZON_ALT_DEG && day.noonAltDeg < 0)
+
+        val i = AimFacts.sun(Ctx(ms, 90.0, 0.0), utc)
+        assertTrue(row(i, "Today"), row(i, "Today").contains("does not set"))
+        assertTrue(row(i, "Highest"), row(i, "Highest").endsWith("° below the horizon"))
+        assertTrue(row(i, "Now"), row(i, "Now").endsWith("° below the horizon"))
+        assertTrue(i.source, i.source.contains("upper edge") && i.source.contains("0.83° below the horizon"))
+        assertTrue(i.rows.none { it.first == "Rises" || it.first == "Sets" })
+    }
+}
