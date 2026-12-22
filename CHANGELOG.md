@@ -32,13 +32,12 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
-### The Milky Way's and the Local Group's arrows far out (owner's observation O03)
+### Arrows as directions from the Galaxy stop outwards (owner's observations O03 and O06)
 
-- **Changed:** at the Virgo and Cosmos stops no arrows were drawn. T stops at a billion years, which made the Milky Way's and the
-  Local Group's arrows about 11 px long at the Virgo stop, and stubs are left out that far from the solar system. Now the arrows from
-  the galactic centre and the Local Group are drawn at a length of their own once T is at the top of the ladder, 48 dp for 620 km/s
-  and in proportion for the others, with the break mark and the note "not to scale"; they show the directions and the speeds against
-  each other, not the distances. The legend under the scale axis no longer says the stub is 10 dp long.
+- **Changed:** from the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long, the speeds are in the labels,
+  and the readout says "Arrows show directions only" instead of T. To scale the Sun's motions were dots next to the Milky Way, and at the
+  Virgo and Cosmos stops no arrow was drawn at all, because T stops at a billion years. Between 3,000 and 30,000 light-years the
+  lengths go over from to scale to directions, evenly on the log scale. Which arrows are drawn is still decided to scale.
 
 ### What pulls the Local Group (owner's observation O05)
 

@@ -1,10 +1,9 @@
 package com.cosmicapex.ui.space
 
-import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.SpaceUnits
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.max
 
 /**
  * The time window T of the Space view's arrows: an arrow is a body's velocity times T, in the scale of the world, so all arrows share one T
@@ -61,24 +60,28 @@ object ArrowTime {
     const val STUB_DP = 10.0
 
     /**
-     * The shortest the Local Group's arrow is drawn once T is at the top of the ladder. Beyond the Local Group T cannot grow (a straight line over
-     * more than a billion years means nothing, and the scale would ask for more than the age of the universe), so the large-scale arrows would
-     * shrink to nothing as you zoom out; instead they stop at a length of their own, not to scale, and keep showing the direction. The others
-     * are shorter in proportion to their speed, so that they can still be compared with each other.
+     * From the Galaxy stop outwards an arrow only shows a direction, and this is its length. To scale the arrows there would mean nothing: the
+     * Sun's motions next to the Milky Way are dots, and beyond the Local Group T would have to be longer than the age of the universe. The
+     * speeds are in the labels.
      */
-    const val LARGE_SCALE_MIN_DP = 48.0
+    const val DIRECTION_DP = 56.0
 
     /**
-     * The shortest an arrow is drawn, in dp: for a [largeScale] motion when [years] is at the top of the ladder, [LARGE_SCALE_MIN_DP] for the
-     * Local Group's speed and in proportion for other speeds (never under [STUB_DP]); else [STUB_DP].
+     * The length of an arrow on the screen, in px, when it is [scaledPx] long to scale and [directionPx] long as a direction only, at the weight
+     * [w] of the second ([SpaceLod.directionOnly]). The blend is even on the log scale, so that an arrow grows or shrinks at a steady rate as
+     * you zoom, however far apart the two lengths are.
      */
-    fun minLengthDp(largeScale: Boolean, years: Double, speedKmS: Double): Double =
-        if (largeScale && years >= LADDER.last()) max(STUB_DP, LARGE_SCALE_MIN_DP * speedKmS / Motions.LG_SPEED) else STUB_DP
+    fun lengthPx(scaledPx: Double, directionPx: Double, w: Double): Double = when {
+        w <= 0.0 -> scaledPx
+        w >= 1.0 -> directionPx
+        else -> exp(ln(scaledPx) + (ln(directionPx) - ln(scaledPx)) * w)
+    }
 
     /**
      * Whether a stub is drawn. Far out a stub says nothing (the Earth's rotation next to the Local Group), so it is only drawn near the solar system
      * ([solarSystem], the solar system's fade-in from [SpaceLod.solarSystem], at least 0.3) or when [selected]. The Milky Way's and the Local
-     * Group's motions are the exception: far out they are what there is to see.
+     * Group's motions are the exception: far out they are what there is to see. The same test decides which arrows are drawn as directions:
+     * a motion that would be a stub to scale is too small for the scene.
      */
     fun drawsStub(largeScale: Boolean, selected: Boolean, solarSystem: Double): Boolean = largeScale || selected || solarSystem >= 0.3
 }

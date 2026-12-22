@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.log10
+import kotlin.math.sqrt
 
 class ArrowTimeTest {
     private val target = 300.0
@@ -66,26 +67,24 @@ class ArrowTimeTest {
         assertEquals(1.0, ArrowTime.LADDER[ArrowTime.YEAR_INDEX], 0.0)
     }
 
-    /** Below the top of the ladder every arrow is to scale down to the 10 dp stub; at the top the Local Group's stops at 48 dp. */
-    @Test fun onlyTheLargeScaleArrowsGetALongerMinimumAndOnlyAtTheTop() {
-        val top = ArrowTime.LADDER.last()
-        assertEquals(10.0, ArrowTime.minLengthDp(false, top, 620.0), 0.0)
-        assertEquals(10.0, ArrowTime.minLengthDp(true, ArrowTime.LADDER[ArrowTime.LADDER.size - 2], 620.0), 0.0)
-        assertEquals(48.0, ArrowTime.minLengthDp(true, top, 620.0), 0.0)
-        assertEquals(48.0, ArrowTime.minLengthDp(true, 3e10, 620.0), 0.0)           // during a flight T can pass the top
+    /** The two lengths are blended evenly on the log scale: halfway between 10 and 1,000 px is their geometric mean, 100 px. */
+    @Test fun theLengthGoesOverFromToScaleToADirectionEvenlyOnTheLogScale() {
+        assertEquals(10.0, ArrowTime.lengthPx(10.0, 1000.0, 0.0), 0.0)
+        assertEquals(10.0, ArrowTime.lengthPx(10.0, 1000.0, -0.5), 0.0)
+        assertEquals(100.0, ArrowTime.lengthPx(10.0, 1000.0, 0.5), 1e-9)
+        assertEquals(1000.0, ArrowTime.lengthPx(10.0, 1000.0, 1.0), 0.0)
+        assertEquals(1000.0, ArrowTime.lengthPx(1e6, 1000.0, 1.0), 0.0)      // a long arrow is shortened the same way
+        assertEquals(31_622.777, ArrowTime.lengthPx(1e6, 1000.0, 0.5), 0.001)
     }
 
-    /**
-     * At the top the large-scale arrows keep their speeds' proportions: 48 dp for 620 km/s is 0.07742 dp per km/s, so the Milky Way's 557 km/s
-     * is 43.1 dp and the large-scale pull's 455 km/s 35.2 dp; the fall towards Virgo, 185 km/s, would be 14.3 dp; and 100 km/s (7.7 dp) is
-     * held at the 10 dp stub.
-     */
-    @Test fun atTheTopTheLargeScaleArrowsKeepTheirSpeedsProportions() {
-        val top = ArrowTime.LADDER.last()
-        assertEquals(43.123, ArrowTime.minLengthDp(true, top, 557.0), 0.001)
-        assertEquals(35.226, ArrowTime.minLengthDp(true, top, 455.0), 0.001)
-        assertEquals(14.323, ArrowTime.minLengthDp(true, top, 185.0), 0.001)
-        assertEquals(10.0, ArrowTime.minLengthDp(true, top, 100.0), 0.0)
+    /** Lengths to scale at the Stars stop and nearer; directions only from the Galaxy stop outwards. */
+    @Test fun theArrowsShowDirectionsOnlyFromTheGalaxyStopOutwards() {
+        val stops = SpaceStops.all.associateBy { it.label }
+        for (s in listOf("Earth", "Planets", "Stars")) assertEquals(s, 0.0, SpaceLod.directionOnly(stops.getValue(s).logDist), 0.0)
+        for (s in listOf("Galaxy", "Group", "Virgo", "Cosmos")) assertEquals(s, 1.0, SpaceLod.directionOnly(stops.getValue(s).logDist), 0.0)
+        assertEquals(0.5, SpaceLod.directionOnly(log10(sqrt(3e3 * 3e4))), 1e-12)
+        var last = 0.0
+        for (i in 0..100) { val w = SpaceLod.directionOnly(3.0 + i * 0.02); assertTrue(w >= last); last = w }
     }
 
     /** Far out a stub is only drawn when it is the Milky Way's or the Local Group's, or selected; near the solar system every stub is drawn. */
@@ -102,18 +101,27 @@ class ArrowTimeTest {
 
     /**
      * At the Virgo stop (2e8 ly from the Sun, a 1,008 px wide view, 2.625 px per dp) the Local Group's 620 km/s over a billion years is 2.07 million
-     * light-years: about 11 px, too short to see. It is drawn at 48 dp = 126 px, flagged as not to scale.
+     * light-years: about 11 px, too short to see, so it would be a stub, which the Local Group's arrow is allowed to be. As a direction it is
+     * drawn 56 dp = 147 px long, in the same direction as the stub, and it is not a stub.
      */
-    @Test fun atTheVirgoStopTheLocalGroupsArrowIsDrawnAtTheMinimumLength() {
+    @Test fun atTheVirgoStopTheLocalGroupsArrowIsDrawnAsADirection() {
         val cam = SpaceCamera().also { it.focus = Vec3(0.0, 0.0, 0.0); it.logDist = log10(2e8); it.setViewport(1008, 2244) }
         val ctx = Ctx(1_797_854_400_000L, 0.0, 0.0)
         val lg = BodyVectors.all(ctx).first { it.motion.id == "lg" }
         val years = ArrowTime.LADDER.last()
         val end = lg.position + lg.velocityKmS * (SpaceUnits.travelLy(lg.velocityKmS.length, years) / lg.velocityKmS.length)
         assertEquals(2.068e6, (end - lg.position).length, 0.001e6)
-        val px = ArrowTime.minLengthDp(lg.anchor.largeScale, years, lg.velocityKmS.length) * 2.625
-        val g = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, px)!!
-        assertTrue(g.exaggerated)
-        assertEquals(126.0, g.length, 1e-6)
+        val stub = ArrowTime.STUB_DP * 2.625
+        val scaled = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, stub)!!
+        assertTrue(scaled.exaggerated)
+        assertTrue(ArrowTime.drawsStub(lg.anchor.largeScale, selected = false, solarSystem = SpaceLod.solarSystem(cam.logDist)))
+        val px = ArrowTime.lengthPx(stub, ArrowTime.DIRECTION_DP * 2.625, SpaceLod.directionOnly(cam.logDist))
+        assertEquals(147.0, px, 1e-9)
+        val g = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, stub, px)!!
+        assertFalse(g.exaggerated)
+        assertEquals(147.0, g.length, 1e-6)
+        val dirStub = Vec3(scaled.x1 - scaled.x0, scaled.y1 - scaled.y0, 0.0).normalized()
+        val dirArrow = Vec3(g.x1 - g.x0, g.y1 - g.y0, 0.0).normalized()
+        assertEquals(1.0, dirStub dot dirArrow, 1e-12)
     }
 }

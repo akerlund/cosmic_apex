@@ -29,9 +29,9 @@ object About {
                 "Only rotation + orbit + the solar system's CMB motion add up to the Total.",
         )),
         Section("Reading the Space view", listOf(
-            "An arrow is the body's speed times a time window T, which is picked from the zoom and written on the screen. It is a straight line, not an orbit: over a long T the straight arrow overstates where the body goes. " +
+            "Near the solar system and among the stars an arrow is the body's speed times a time window T, which is picked from the zoom and written on the screen. It is a straight line, not an orbit: over a long T the straight arrow overstates where the body goes. " +
                 "Arrows that would be too short to see are drawn as a short stub with a break mark across it and marked \"not to scale\". " +
-                "Beyond the Local Group T stops at a billion years, so there the arrows from the galactic centre and the Local Group are drawn at a length of their own, in proportion to their speeds, with the same mark: they show the directions, not the distances.",
+                "From the Galaxy level outwards the arrows only show directions, all of one length; the speeds are in the labels.",
             "The axis at the bottom is logarithmic: every tick is ten times the one before. The marker shows how wide the screen is now. Labels sit in two columns along the screen edges.",
         )),
         Section("Sources", listOf(

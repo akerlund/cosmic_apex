@@ -218,4 +218,48 @@ class ArrowGeometryTest {
         val h = closeStub(1e-12, 0.0)
         assertEquals(500.0, h.x1, 1e-9); assertEquals(890.0, h.y1, 1e-9)
     }
+
+    // ---- a direction only
+
+    private fun direction(a: Vec3, b: Vec3, px: Double) = ArrowGeometry.place(cam, a.x, a.y, a.z, b.x, b.y, b.z, stub, px)
+
+    /** A short arrow to the right, 1 ly long (10.7 px to scale), drawn as a 100 px direction: from A to 100 px right of it, not a stub. */
+    @Test fun aDirectionIsDrawnAtTheGivenLengthFromTheStart() {
+        val g = direction(Vec3(0.0, 0.0, 0.0), right * 1.0, 100.0)!!
+        assertEquals(500.0, g.x0, 1e-6); assertEquals(1000.0, g.y0, 1e-6)
+        assertEquals(600.0, g.x1, 1e-6); assertEquals(1000.0, g.y1, 1e-6)
+        assertFalse(g.exaggerated); assertFalse(g.startCut); assertFalse(g.endCut)
+        assertEquals(600.0, g.tipX, 1e-6); assertEquals(1000.0, g.tipY, 1e-6)
+    }
+
+    /** A long arrow upwards, 30 ly (321.7 px to scale), is shortened to the given 100 px in the same direction (up the screen). */
+    @Test fun aLongArrowIsShortenedToTheGivenLength() {
+        val g = direction(Vec3(0.0, 0.0, 0.0), up * 30.0, 100.0)!!
+        assertEquals(500.0, g.x1, 1e-6); assertEquals(900.0, g.y1, 1e-6)
+        assertEquals(100.0, g.length, 1e-6)
+    }
+
+    /** The end behind the camera does not cut a direction: it is drawn whole, towards where the arrow goes on the screen, and gets its head. */
+    @Test fun aDirectionWhoseEndIsBehindTheCameraIsDrawnWhole() {
+        val a = right * 10.0
+        val g = direction(a, a + fwd * -200.0 + right * 0.0, 80.0)!!
+        assertFalse(g.endCut)
+        assertEquals(80.0, g.length, 1e-6)
+        // the arrow comes towards the camera from a point right of the middle, so on the screen it runs away from the middle, to the right
+        assertTrue(g.x1 > g.x0)
+        assertEquals(g.y0, g.y1, 1e-6)
+    }
+
+    /** With its start behind the camera an arrow has no start on the screen to be drawn from, so there is no direction to show. */
+    @Test fun aDirectionWithItsStartBehindTheCameraIsNotDrawn() {
+        assertNull(direction(eye + fwd * -5.0, Vec3(0.0, 0.0, 0.0), 80.0))
+    }
+
+    /** A direction that runs off the screen is cut at the edge like any arrow, and its end is then a cut. A is at x = 950 px, 100 px to go. */
+    @Test fun aDirectionRunningOffTheScreenIsCutAtTheEdge() {
+        val g = direction(right * (450.0 * 100 / focal), right * (500.0 * 100 / focal), 100.0)!!
+        assertEquals(950.0, g.x0, 1e-6)
+        assertEquals(1000.0, g.x1, 1e-6)
+        assertTrue(g.endCut)
+    }
 }

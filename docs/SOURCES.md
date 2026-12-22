@@ -379,9 +379,10 @@ Spiral arms are not drawn: they were not verified against Reid et al. 2019 and a
 | Item | Rule | Status |
 | --- | --- | --- |
 | Length | speed × a time window T, in the scale of the world: 1 km/s for one year is 3.3356 × 10⁻⁶ ly (c = 299,792.458 km/s, Julian year). All arrows share T, so the lengths are proportional to the speeds | Our own convention, written in the view ("Arrows = speed × T of travel") |
+| Directions only | From the Galaxy stop outwards every arrow is 56 dp long and only shows a direction; the speeds are in the labels, and the view says so. The lengths go over between 3,000 and 30,000 light-years | Our own (the owner's choice) |
 | T | Picked from a ladder of 24 steps between 1 day and 1 billion years so that the fastest arrow in view is about a fifth of the screen's short side, with a hysteresis so that it does not flicker | Our own |
 | Straight arrows | An arrow is velocity × T, not a path. Orbits curve, so over a long T the straight arrow overstates where the body goes | Flagged in the view and in the README |
-| Short arrows | Under 10 dp: a stub of 10 dp with a break mark across it, marked "not to scale" (and a legend line under the scale axis); once T is at a billion years the arrows from the galactic centre and the Local Group are 48 dp per 620 km/s, not under 10 dp (the Earth's rotation, 0.25 km/s, never grows to a visible length) | Our own |
+| Short arrows | Under 10 dp: a stub of 10 dp with a break mark across it, marked "not to scale" (and a legend line under the scale axis) (the Earth's rotation, 0.25 km/s, never grows to a visible length) | Our own |
 | Where an arrow starts | Rotation, orbit and total: Earth. Solar apex, galactic motion, CMB and heliosphere nose: the Sun. Milky Way vs CMB: the galactic centre. Local Group vs CMB and the three parts of the Local Sheet's motion: the Local Group's barycentre (above). Andromeda: Andromeda | Our own assignment; each motion has an anchor and a test fails if a new one has none |
 | Andromeda's arrow | Points from Andromeda *to the Sun*. In the Sky view the marker is the direction to Andromeda, but the velocity (−301 km/s relative to the Sun, van der Marel et al. 2012) is the approach, so the arrow goes the other way | Verified against the sign of the radial velocity |
 

@@ -12,7 +12,7 @@ import kotlin.math.hypot
  *
  * An arrow that is less than [stubPx] long on the screen (both ends in front of the camera) is *exaggerated*: it is replaced by a stub of that
  * length in the arrow's direction and flagged, so that it can be drawn as "not to scale". Only that is a stub: an arrow that is short on the screen
- * because the camera cut it is not.
+ * because the camera cut it is not. Far out an arrow can instead be given a length on the screen outright, and then only shows a direction.
  */
 object ArrowGeometry {
     /**
@@ -36,9 +36,12 @@ object ArrowGeometry {
 
     /**
      * The arrow from A=([ax],[ay],[az]) to B=([bx],[by],[bz]) (light-years) as seen by [cam], or null if no part of it can be seen.
-     * [stubPx] is the length of a stub and the length below which an arrow becomes one.
+     * [stubPx] is the length of a stub and the length below which an arrow becomes one. A finite [lengthPx] draws the arrow that long in its
+     * direction on the screen at A, whatever its length in the world: a direction only, not a stub. A must then be in front of the camera.
      */
-    fun place(cam: SpaceCamera, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, stubPx: Double): Placed? {
+    fun place(
+        cam: SpaceCamera, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, stubPx: Double, lengthPx: Double = Double.NaN,
+    ): Placed? {
         val near = cam.distanceLy * 1e-3
         // camera-relative coordinates, depth along the view direction
         val a = doubleArrayOf(ax - cam.eyeX, ay - cam.eyeY, az - cam.eyeZ)
@@ -51,27 +54,17 @@ object ArrowGeometry {
         var exaggerated = false
         var sx0: Double; var sy0: Double; var sx1: Double; var sy1: Double
         var startCut = false; var endCut = false
-        if (aIn && bIn) {
-            val len = hypot(pb[0] - pa[0], pb[1] - pa[1])
-            if (len < stubPx) {
-                // too short to see: a stub in the screen direction of the arrow, found from a point further along it
-                val dx = b[0] - a[0]; val dy = b[1] - a[1]; val dz = b[2] - a[2]
-                val l = Math.sqrt(dx * dx + dy * dy + dz * dz)
-                if (l <= 0.0) return null
-                val k = cam.distanceLy * 0.02 / l
-                val c = doubleArrayOf(a[0] + dx * k, a[1] + dy * k, a[2] + dz * k)
-                val zc = c[0] * cam.fX + c[1] * cam.fY + c[2] * cam.fZ
-                // The direction on the screen is that of the further point; where that point is too close to A on the screen (or behind the near plane)
-                // the real projected A–B is the same line and gives the same direction. Only an arrow that points exactly along the line of sight has
-                // neither, and is drawn upwards.
-                var ux = 0.0; var uy = -1.0
-                val pc = if (zc >= near) project(cam, c, zc) else null
-                val sl = if (pc != null) hypot(pc[0] - pa[0], pc[1] - pa[1]) else 0.0
-                if (pc != null && sl >= MIN_DIRECTION_PX) { ux = (pc[0] - pa[0]) / sl; uy = (pc[1] - pa[1]) / sl }
-                else if (len >= MIN_DIRECTION_PX) { ux = (pb[0] - pa[0]) / len; uy = (pb[1] - pa[1]) / len }
-                exaggerated = true
-                sx0 = pa[0]; sy0 = pa[1]; sx1 = pa[0] + ux * stubPx; sy1 = pa[1] + uy * stubPx
-            } else { sx0 = pa[0]; sy0 = pa[1]; sx1 = pb[0]; sy1 = pb[1] }
+        val fixed = lengthPx.isFinite()
+        if (fixed && !aIn) return null
+        val len = if (aIn && bIn) hypot(pb[0] - pa[0], pb[1] - pa[1]) else Double.NaN
+        if (fixed || (aIn && bIn && len < stubPx)) {
+            // a direction only, or too short to see (a stub): a segment of the given length in the screen direction of the arrow at A
+            val u = screenDirection(cam, a, b, near, pa, if (bIn) pb else null) ?: return null
+            val l = if (fixed) lengthPx else stubPx
+            exaggerated = !fixed
+            sx0 = pa[0]; sy0 = pa[1]; sx1 = pa[0] + u[0] * l; sy1 = pa[1] + u[1] * l
+        } else if (aIn && bIn) {
+            sx0 = pa[0]; sy0 = pa[1]; sx1 = pb[0]; sy1 = pb[1]
         } else {
             // one end behind the near plane: cut the 3D segment where it crosses the plane, then project the cut
             val k = (near - za) / (zb - za)
@@ -84,11 +77,32 @@ object ArrowGeometry {
         if (!LightTrail.clip(sx0, sy0, sx1, sy1, 0.0, 0.0, cam.width.toDouble(), cam.height.toDouble(), out)) return null
         if (out[0] != sx0 || out[1] != sy0) startCut = true
         if (out[4] > 0.5) endCut = true
-        val tip = if (exaggerated) doubleArrayOf(sx1, sy1) else if (bIn) pb else doubleArrayOf(Double.NaN, Double.NaN)
+        val tip = if (exaggerated || fixed) doubleArrayOf(sx1, sy1) else if (bIn) pb else doubleArrayOf(Double.NaN, Double.NaN)
         return Placed(
             out[0], out[1], out[2], out[3], startCut, endCut,
             if (aIn) pa[0] else Double.NaN, if (aIn) pa[1] else Double.NaN, tip[0], tip[1], exaggerated,
         )
+    }
+
+    /**
+     * The unit direction on the screen of the arrow from A ([a], camera-relative, on the screen at [pa]) towards B ([b]; on the screen at [pb] if
+     * it is in front of the camera), or null for an arrow of no length. It is found from a point further along the arrow, at 2 % of the camera's
+     * distance; where that point is too close to A on the screen (or behind the near plane) the projected A–B is the same line and gives the same
+     * direction. Only an arrow that points exactly along the line of sight has neither, and is drawn upwards.
+     */
+    private fun screenDirection(cam: SpaceCamera, a: DoubleArray, b: DoubleArray, near: Double, pa: DoubleArray, pb: DoubleArray?): DoubleArray? {
+        val dx = b[0] - a[0]; val dy = b[1] - a[1]; val dz = b[2] - a[2]
+        val l = Math.sqrt(dx * dx + dy * dy + dz * dz)
+        if (l <= 0.0) return null
+        val k = cam.distanceLy * 0.02 / l
+        val c = doubleArrayOf(a[0] + dx * k, a[1] + dy * k, a[2] + dz * k)
+        val zc = c[0] * cam.fX + c[1] * cam.fY + c[2] * cam.fZ
+        val pc = if (zc >= near) project(cam, c, zc) else null
+        val sl = if (pc != null) hypot(pc[0] - pa[0], pc[1] - pa[1]) else 0.0
+        if (pc != null && sl >= MIN_DIRECTION_PX) return doubleArrayOf((pc[0] - pa[0]) / sl, (pc[1] - pa[1]) / sl)
+        val len = if (pb != null) hypot(pb[0] - pa[0], pb[1] - pa[1]) else 0.0
+        if (pb != null && len >= MIN_DIRECTION_PX) return doubleArrayOf((pb[0] - pa[0]) / len, (pb[1] - pa[1]) / len)
+        return doubleArrayOf(0.0, -1.0)
     }
 
     private fun project(cam: SpaceCamera, r: DoubleArray, z: Double): DoubleArray = doubleArrayOf(

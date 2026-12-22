@@ -99,9 +99,12 @@ considered were a fixed screen length (readable but says nothing about scale) an
 it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
 curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,
 marked "not to scale" in its label and crossed by a short break mark that stays when the label is dropped; a legend line under the scale axis explains it.
-Beyond the Local Group T stays at the top of the ladder (a billion years; the scale would ask for more than the age of the universe), and the
-arrows from the galactic centre and the Local Group, which are what those views are about, are drawn at a length of their own there, 48 dp
-for 620 km/s and in proportion to the speed (`ArrowTime.minLengthDp`), with the same mark and note. Other stubs are left out that far out unless they are selected.
+From the Galaxy stop outwards the arrows only show directions (the owner's choice): every arrow is 56 dp (`ArrowTime.DIRECTION_DP`), the
+speeds are in the labels, and the readout says "Arrows show directions only" instead of T. To scale, the Sun's motions are dots next to the
+Milky Way, and beyond the Local Group T would have to be longer than the age of the universe. The lengths go over between 3,000 and 30,000
+light-years, evenly on the log scale (`SpaceLod.directionOnly`, `ArrowTime.lengthPx`). Which arrows are drawn is still decided to scale:
+a motion that would be a stub is left out that far out unless it is selected, or is the Milky Way's, the Local Group's or a part of the
+Local Sheet's.
 
 **Light trails.** The arrows are drawn in style 02 (`ui/space/LightTrail.kt` for the geometry and the timing, pure Kotlin and unit tested;
 `ui/space/LightTrailPainter.kt` for the drawing): a thin glowing line, small points of light that run from the origin to a double open arrowhead
@@ -109,8 +112,8 @@ whose tip is exactly at the vector's real end B. The numbers of the style sheet 
 core, a pass of 2 s) are constants of `LightTrail` and a test pins them. The points of light are denser than on the sheet, one per 16 dp up to ten instead of one per 29 dp up to five. The look depends on the projected
 length alone: under 3 dp a short line, 3–26 one small open head, 26–32 the same with a point of light, 32–48 the double head scaled by
 L / 48, from 48 the full one. The points show direction, not speed (every pass takes the same time); the speed is the number at the tip.
-A short vector is never lengthened to fit the graphics (the app's own stubs, 10 dp, and beyond the Local Group 48 dp per 620 km/s for the arrows from the galactic centre and the Local Group, marked "not to scale" and crossed by a
-break mark, are the only exception, and they are older than this style), and an arrow whose end is off the screen is cut at the edge and gets no head there.
+A short vector is never lengthened to fit the graphics (the app's own stub of 10 dp, marked "not to scale" and crossed by a break mark, is the only exception near the solar system, and it is
+older than this style; from the Galaxy stop outwards all arrows show directions only), and an arrow whose end is off the screen is cut at the edge and gets no head there.
 Choices made on the way: (1) the glow is a stack of 14 (line) and 18 (head) strokes of falling strength, as in the reference, with the
 widths and strengths worked out once, the gradients built once per colour (the two along the line again only when its length changes; a shader that has been used is never
 modified, because on Android 8 and 9 that would change the arrows drawn earlier in the same frame), and the heads as paths that never

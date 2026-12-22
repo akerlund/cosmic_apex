@@ -2,7 +2,8 @@ package com.cosmicapex.astro
 
 /**
  * The body that a motion vector belongs to: where its arrow starts in the Space view. [largeScale] marks the motions of the Milky Way and the
- * Local Group as a whole, the ones the views beyond the Local Group are about (see [com.cosmicapex.ui.space.ArrowTime.minLengthDp]).
+ * Local Group as a whole, the ones the views beyond the Local Group are about: they are drawn there even when they would be stubs to scale
+ * (see [com.cosmicapex.ui.space.ArrowTime.drawsStub]).
  */
 enum class Anchor(val label: String, val largeScale: Boolean = false) {
     EARTH("Earth"), SUN("the Sun"), GALAXY("the Milky Way's centre", largeScale = true), LOCAL_GROUP("the Local Group's barycentre", largeScale = true),

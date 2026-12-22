@@ -23,4 +23,10 @@ object SpaceLod {
     fun nearbyGalaxies(logD: Double) = ramp(logD, log10(3e5), log10(3e6))
     fun galaxyField(logD: Double) = ramp(logD, log10(3e6), log10(3e7))
     fun structures(logD: Double) = ramp(logD, log10(3e6), log10(3e7))
+
+    /**
+     * How far the arrows have gone over from lengths to scale (0) to lengths that only show the direction (1): from 3,000 to 30,000 light-years,
+     * as the Milky Way comes in, so that it is complete at the Galaxy stop and nothing at the Stars stop.
+     */
+    fun directionOnly(logD: Double) = ramp(logD, log10(3e3), log10(3e4))
 }

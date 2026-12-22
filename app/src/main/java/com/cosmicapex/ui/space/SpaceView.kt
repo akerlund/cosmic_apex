@@ -587,12 +587,15 @@ class SpaceView(context: Context) : View(context) {
     private class ArrowRec(
         val id: String, val name: String, val line2: String, val color: Int, val selected: Boolean, val phase: Double,
         val placed: ArrowGeometry.Placed, val pill: Boolean,
+        /** Drawn as a stub that is not to scale, with a break mark (never when the arrows only show directions). */
+        val stub: Boolean,
     )
     private data class ArrowKey(val pose: Pose, val world: Int, val on: Set<String>, val sel: String?, val unit: SpeedUnit)
     private var arrowKey: ArrowKey? = null
     private var arrowRecs: List<ArrowRec> = emptyList()
     private val arrowYears get() = arrowWindow.years
     private var anyStub = false                     // a stub that is not to scale is on the screen: the readout explains the break mark
+    private var directionsOnly = false              // the arrows show directions, not lengths to scale: the readout says so instead of T
 
     /**
      * Works out where the arrows are on the screen, and how long a time they stand for, when the pose, the world data, the choice of arrows or the
@@ -625,8 +628,10 @@ class SpaceView(context: Context) : View(context) {
         val years = arrowWindow.update(camera.isFlying, camera.pxPerLy, System.nanoTime() / 1_000_000L, reducedMotion) { current ->
             ArrowTime.forScene(vectorSpeed, planetSpeed, camera.pxPerLy, 0.22 * min(width, height), current)
         }
-        arrowRecs = if (years == null) emptyList() else all.mapNotNull { buildArrow(it, years, it.motion.id == sel) }
-        anyStub = arrowRecs.any { it.placed.exaggerated }
+        val w = SpaceLod.directionOnly(camera.logDist)
+        arrowRecs = if (years == null) emptyList() else all.mapNotNull { buildArrow(it, years, it.motion.id == sel, w) }
+        anyStub = arrowRecs.any { it.stub }
+        directionsOnly = w >= 0.5
     }
 
     private fun drawVectors(c: Canvas) {
@@ -641,7 +646,7 @@ class SpaceView(context: Context) : View(context) {
                 opacity = LightTrail.opacity(r.selected, r.id in Motions.LOCAL_SHEET_PARTS),
             )
             if (moving) pulsing = true
-            if (g.exaggerated) drawBreakMark(c, g, col)
+            if (r.stub) drawBreakMark(c, g, col)
             if (r.selected && !g.startCut && g.startX.isFinite()) {
                 // the one that is selected keeps a thin ring at the body it starts from
                 pLine.pathEffect = null; pLine.strokeWidth = 1.2f * dp; pLine.color = withAlpha(col, 0.9f)
@@ -674,19 +679,29 @@ class SpaceView(context: Context) : View(context) {
         pLine.strokeCap = Paint.Cap.BUTT
     }
 
-    /** The arrow of one vector on the screen, or null if there is nothing to draw for it. */
-    private fun buildArrow(b: BodyVector, years: Double, selected: Boolean): ArrowRec? {
+    /**
+     * The arrow of one vector on the screen, or null if there is nothing to draw for it. [w] is how far the arrows have gone over to showing
+     * directions only ([SpaceLod.directionOnly]): the length to scale and [ArrowTime.DIRECTION_DP] are blended by it.
+     */
+    private fun buildArrow(b: BodyVector, years: Double, selected: Boolean, w: Double): ArrowRec? {
         val v = b.velocityKmS
         val speed = v.length
         if (speed <= 0.0) return null
         val end = b.position + v * (SpaceUnits.travelLy(speed, years) / speed)
-        val largeScale = b.anchor.largeScale
-        val g = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, ArrowTime.minLengthDp(largeScale, years, speed) * dp) ?: return null
-        if (g.exaggerated && !ArrowTime.drawsStub(largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
+        val stubPx = ArrowTime.STUB_DP * dp
+        val scaled = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx) ?: return null
+        // which arrows are drawn is decided to scale, also when they only show directions: a motion too small for the scene stays out
+        if (scaled.exaggerated && !ArrowTime.drawsStub(b.anchor.largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
+        val g = if (w <= 0.0) scaled else {
+            val toScale = if (scaled.exaggerated) stubPx else hypot(scaled.tipX - scaled.startX, scaled.tipY - scaled.startY)
+            val px = ArrowTime.lengthPx(if (toScale.isFinite()) toScale else ArrowTime.DIRECTION_DP * dp, ArrowTime.DIRECTION_DP * dp, w)
+            ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx, px) ?: return null
+        }
+        val stub = scaled.exaggerated && w < 0.5
         val tipVisible = g.tipX > 0.0 && g.tipX < width && g.tipY > 0.0 && g.tipY < height
-        val note = if (g.exaggerated) " · not to scale" else ""
+        val note = if (stub) " · not to scale" else ""
         val id = b.motion.id
-        return ArrowRec(id, b.motion.name, Format.speed(speed, speedUnit) + " " + speedUnit.label + note, b.motion.color, selected, LightTrail.phaseOf(id), g, tipVisible)
+        return ArrowRec(id, b.motion.name, Format.speed(speed, speedUnit) + " " + speedUnit.label + note, b.motion.color, selected, LightTrail.phaseOf(id), g, tipVisible, stub)
     }
 
     /** Places and draws all pills of the frame between the top bar (with the zoom row) and the readout at the bottom. */
@@ -700,7 +715,7 @@ class SpaceView(context: Context) : View(context) {
     /** What the readout at the bottom shows: when none of it has changed, the last picture of it is replayed. */
     private data class HudKey(
         val w: Int, val h: Int, val safeTop: Float, val safeBottom: Float, val years: String?, val cmb: Boolean, val fieldNote: Boolean,
-        val hint: Boolean, val span: Double, val stubs: Boolean,
+        val hint: Boolean, val span: Double, val stubs: Boolean, val directions: Boolean,
     )
     private var hudKey: HudKey? = null
     private val hudPic = Picture()
@@ -709,8 +724,9 @@ class SpaceView(context: Context) : View(context) {
         val key = HudKey(
             width, height, safeTop, safeBottom,
             // the readout of the arrows' scale only when an arrow that uses it is on the screen, and T is on a step (not in a flight or its ease)
-            arrowWindow.step?.takeIf { arrowRecs.isNotEmpty() || planetArrowDrawn }?.let { ArrowTime.label(it) },
+            arrowWindow.step?.takeIf { (arrowRecs.isNotEmpty() && !directionsOnly) || planetArrowDrawn }?.let { ArrowTime.label(it) },
             cmbAlpha > 0.3f, galaxy != null && SpaceLod.galaxyField(camera.logDist) > 0.3, hint.visible(now), camera.spanLy, anyStub,
+            directionsOnly && arrowRecs.isNotEmpty(),
         )
         if (key != hudKey) {
             val rc = hudPic.beginRecording(width, height)
@@ -736,7 +752,10 @@ class SpaceView(context: Context) : View(context) {
         if (k.years != null) {
             text(c, "Arrows = speed × ${k.years} of travel", 12 * dp, y - 18 * dp, 11f, 0xFFFFE08A.toInt(), 0.95f, bold = true)
             text(c, "Straight arrows, not orbits. Disc, orbit ring and barycentre are schematic.", 12 * dp, y - 3 * dp, 9f, 0xFF8D97C2.toInt(), 0.9f)
-        } else text(c, "Disc, orbit ring and barycentre are schematic.", 12 * dp, y - 3 * dp, 9f, 0xFF8D97C2.toInt(), 0.9f)
+        } else {
+            if (k.directions) text(c, "Arrows show directions only · the speeds are in the labels", 12 * dp, y - 18 * dp, 11f, 0xFFFFE08A.toInt(), 0.95f, bold = true)
+            text(c, "Disc, orbit ring and barycentre are schematic.", 12 * dp, y - 3 * dp, 9f, 0xFF8D97C2.toInt(), 0.9f)
+        }
         if (k.hint) text(c, "Drag to rotate · pinch to zoom · tap a level above to fly", width / 2f, safeTop + 20 * dp, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1)
     }
 

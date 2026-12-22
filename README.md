@@ -451,20 +451,22 @@ unknown card id leaves the card open and says so in a toast.
 | Structures | from 3 million ly | The Virgo Cluster, the Great Attractor, the Shapley Supercluster, 3C 273 |
 | The galaxy field | from 3 million ly | 41,637 real galaxies as faint dots, coloured by distance |
 
-**Arrows.** Each vector is drawn from the body it belongs to, with the length *speed × T*, where T is picked so that the fastest
-arrow in view is about a fifth of the screen's short side (the ladder `ArrowTime` runs from 1 day to 1 billion years). T is written in
-the view ("Arrows = speed × 10 years of travel"). During a camera flight T follows the zoom instead, so every arrow keeps its length on
-the screen and the figure is not shown; after the flight T eases in 300 ms to the step for the new view (`ArrowWindow`). That has three
-consequences you should know:
+**Arrows.** Each vector is drawn from the body it belongs to. From the Earth stop to the Stars stop its length is *speed × T*, where T
+is picked so that the fastest arrow in view is about a fifth of the screen's short side (the ladder `ArrowTime` runs from 1 day to 1
+billion years). T is written in the view ("Arrows = speed × 10 years of travel"). During a camera flight T follows the zoom instead, so
+every arrow keeps its length on the screen and the figure is not shown; after the flight T eases in 300 ms to the step for the new view
+(`ArrowWindow`). From the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long, the speeds are in the labels,
+and the view says so ("Arrows show directions only"). To scale the Sun's motions would be dots next to the Milky Way, and beyond the
+Local Group T would have to be longer than the age of the universe. Between 3,000 and 30,000 light-years the lengths go over from the
+one to the other, evenly on the log scale (`SpaceLod.directionOnly`). Which arrows are drawn is still decided to scale: a motion that
+would be a stub there (the Earth's rotation next to the Milky Way) stays out unless it is selected, except the Milky Way's and the
+Local Group's motions and the parts of the Local Sheet's. Near the solar system that has three consequences you should know:
 
 - The lengths are proportional to the speeds and in the world's scale, so the Earth's orbital velocity is a long arrow next to the
   Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp is replaced by a
   stub of 10 dp in the same direction, marked "not to scale" in its label and crossed by a short break mark, so that it is recognisable even when its label
   is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). A long arrow that is only cut by
-  the screen edge or the camera is not a stub: it gets no head where it is cut, and no break mark. Beyond the Local Group (the Virgo
-  and Cosmos stops) T stays at a billion years, so the arrows from the galactic centre and the Local Group are drawn at a length of
-  their own there, 48 dp for the Local Group's 620 km/s and in proportion for the others (the Milky Way's 557 km/s is 43 dp), with the same
-  mark and note: they show the directions and the speeds against each other, not how far the motions go.
+  the screen edge or the camera is not a stub: it gets no head where it is cut, and no break mark.
 - An arrow is velocity × T, **not a path**. Orbits curve, so over a long T the straight arrow overstates where a body goes.
 - Andromeda's arrow points from Andromeda to the Sun, because the velocity (−301 km/s) is the approach. In the Sky view the marker is
   the direction *to* Andromeda.
@@ -696,7 +698,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 550 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 555 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in
