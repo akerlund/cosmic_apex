@@ -1,0 +1,40 @@
+package com.cosmicapex
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** N02: Back used to leave the app whatever was open. It now closes the topmost layer: About, then the card, then the panel, then Space. */
+class BackStepTest {
+    @Test fun withNothingOpenInSkyBackLeavesTheApp() {
+        assertEquals(BackStep.EXIT, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false))
+    }
+
+    @Test fun eachLayerIsClosedInTurnFromTheTop() {
+        // Everything open, in Space: each Back closes one layer, in this order, and the last one leaves the app.
+        var about = true; var card = true; var panel = true; var space = true
+        val seen = mutableListOf<BackStep>()
+        while (true) {
+            val step = BackStep.next(about, card, panel, space)
+            seen += step
+            when (step) {
+                BackStep.CLOSE_ABOUT -> about = false
+                BackStep.CLOSE_CARD -> card = false
+                BackStep.CLOSE_PANEL -> panel = false
+                BackStep.LEAVE_SPACE -> space = false
+                BackStep.EXIT -> break
+            }
+        }
+        assertEquals(listOf(BackStep.CLOSE_ABOUT, BackStep.CLOSE_CARD, BackStep.CLOSE_PANEL, BackStep.LEAVE_SPACE, BackStep.EXIT), seen)
+    }
+
+    @Test fun theTopmostOpenLayerIsClosedFirst() {
+        // About opened from the menu while a card is open in Space: About goes first, and Space stays.
+        assertEquals(BackStep.CLOSE_ABOUT, BackStep.next(aboutOpen = true, cardOpen = true, panelOpen = false, inSpace = true))
+        // A card over an open panel in Sky: the card goes, the panel stays.
+        assertEquals(BackStep.CLOSE_CARD, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = false))
+        // A panel open in Space: Back closes the panel and does not leave Space yet.
+        assertEquals(BackStep.CLOSE_PANEL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = true, inSpace = true))
+        // Only Space: back to the Sky view, not out of the app.
+        assertEquals(BackStep.LEAVE_SPACE, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = true))
+    }
+}

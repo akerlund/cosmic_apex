@@ -16,6 +16,13 @@ import android.graphics.Typeface
  */
 class SkyPaints(private val dp: Float) {
     val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /**
+     * For radial gradients only: the soft glows of the pulses' heads, the regions, the black hole and the Moon. A paint's alpha multiplies
+     * its shader's, so this paint's alpha is never set and stays 255: each gradient is drawn with exactly the alpha written in its colours.
+     * With [fill] the glows took on whatever alpha the layer before had left, such as the ground's 140.
+     */
+    val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
     val path = Path()

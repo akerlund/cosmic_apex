@@ -1,5 +1,6 @@
 package com.cosmicapex
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
@@ -15,6 +16,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -238,6 +241,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     private fun tick() {
+        syncBack()
         val wasLimited = clock.limited
         val hadProbes = Probes.covers(sky.simMillis)
         sky.simMillis = clock.tick()
@@ -256,6 +260,53 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         else if (due.drawSpace) space.invalidate()
         if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle() }
         if (!isFinishing) sky.postOnAnimation(tickRunnable)
+    }
+
+    // ---------------------------------------------------------------- Back
+    /** What Back does now: About, then the card, then the open panel, then Space; with none of them open it leaves the app as usual. */
+    private fun backStep() = BackStep.next(
+        aboutOpen = aboutView.visibility == View.VISIBLE, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null, inSpace = spaceMode,
+    )
+
+    private fun goBack(step: BackStep) {
+        when (step) {
+            BackStep.CLOSE_ABOUT -> aboutView.hide()
+            BackStep.CLOSE_CARD -> closeCard()
+            BackStep.CLOSE_PANEL -> { panels.open?.let { panels.toggle(it) }; applyPanels() }
+            BackStep.LEAVE_SPACE -> setMode(false)
+            BackStep.EXIT -> Unit
+        }
+    }
+
+    /**
+     * Android 13 and newer: the app opts in to the back callback (`enableOnBackInvokedCallback` in the manifest), and the callback is registered
+     * only while there is something to close. With nothing open the system's own Back runs, with its animation back to the home screen. [tick]
+     * keeps the registration in step every frame. That catches every way a layer opens or closes, About's own Close button among them, without
+     * a hook in each.
+     */
+    private var backCallback: OnBackInvokedCallback? = null
+
+    private fun syncBack() { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) syncBackCallback() }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private fun syncBackCallback() {
+        val wanted = backStep() != BackStep.EXIT
+        val registered = backCallback
+        if (wanted && registered == null) {
+            backCallback = OnBackInvokedCallback { goBack(backStep()) }
+                .also { onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) }
+        } else if (!wanted && registered != null) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(registered)
+            backCallback = null
+        }
+    }
+
+    /** Android 12 and older: Back arrives here. From Android 13 the callback above takes it, and the system no longer calls this. */
+    @Deprecated("Back on Android 12 and older; Android 13 and newer use syncBack")
+    override fun onBackPressed() {
+        val step = backStep()
+        @Suppress("DEPRECATION")
+        if (step == BackStep.EXIT) super.onBackPressed() else goBack(step)
     }
 
     // ---------------------------------------------------------------- sensors
@@ -476,7 +527,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private fun applyCmbChoice() {
         sky.cmb = cmbLayer; space.cmb = cmbLayer
         sky.cmbChoice = cmbChoice; space.cmbChoice = cmbChoice
-        if (cmbChoice != CmbChoice.OFF) cmbLayer.load(resources, R.raw.cmb_map) { runOnUiThread { sky.invalidate(); space.invalidate() } }
+        if (cmbChoice != CmbChoice.OFF) cmbLayer.load(
+            { resources.openRawResource(R.raw.cmb_map) },
+            onReady = { runOnUiThread { sky.invalidate(); space.invalidate() } },
+            onFailed = { runOnUiThread { toast("The map of the cosmic microwave background could not be read, so it is not shown.") } },
+        )
         sky.invalidate(); space.invalidate()
     }
 
@@ -542,9 +597,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
         val actions = ActionRow(this, lineInset = pad)
         actions.add(if (spaceMode) "Fly there" else "Aim there", R.drawable.ic_aim_there, 28, MenuStyle.ACTIVE, MenuStyle.semiBold()) { aimCard(v) }
-        actions.add("Close", R.drawable.ic_close, 22, PanelStyle.CLOSE_INK, MenuStyle.medium()) { sky.selected = null; info.visibility = View.GONE }
+        actions.add("Close", R.drawable.ic_close, 22, PanelStyle.CLOSE_INK, MenuStyle.medium()) { closeCard() }
         info.addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
+
+    private fun closeCard() { sky.selected = null; info.visibility = View.GONE }
 
     /** "Aim there" (Sky) or "Fly there" (Space) on the card of [v]. */
     private fun aimCard(v: Card) {

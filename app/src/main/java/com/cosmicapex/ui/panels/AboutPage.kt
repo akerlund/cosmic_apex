@@ -36,4 +36,5 @@ class AboutPage(context: Context) : FrameLayout(context) {
     }
 
     fun show() { visibility = View.VISIBLE }
+    fun hide() { visibility = View.GONE }
 }

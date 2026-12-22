@@ -55,11 +55,11 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
         val tip = proj.project(frame.toEnu(Astro.fromEcliptic(sunLon + head)))
         if (tip != null && proj.onScreen(tip)) {
             val a = env.toFloat().coerceIn(0f, 1f)
-            paints.fill.shader = RadialGradient(
+            paints.glow.shader = RadialGradient(
                 tip[0], tip[1], 15 * dp, ((220 * a).toInt() shl 24) or 0x00FFCC4D, 0x00FFCC4D, Shader.TileMode.CLAMP,
             )
-            c.drawCircle(tip[0], tip[1], 15 * dp, paints.fill)
-            paints.fill.shader = null
+            c.drawCircle(tip[0], tip[1], 15 * dp, paints.glow)
+            paints.glow.shader = null
             paints.fill.color = ((255 * a).toInt() shl 24) or 0x00FFF3C4
             c.drawCircle(tip[0], tip[1], 4.5f * dp, paints.fill)
         }
@@ -99,9 +99,9 @@ class SkyPulses(private val proj: SkyProjection, private val paints: SkyPaints, 
             val tip = proj.project(OrbitPulse.pointAt(orbit, head))
             if (tip != null && proj.onScreen(tip)) {
                 val a = env.toFloat().coerceIn(0f, 1f)
-                paints.fill.shader = RadialGradient(tip[0], tip[1], 11 * dp, ((210 * a).toInt() shl 24) or rgb, rgb, Shader.TileMode.CLAMP)
-                c.drawCircle(tip[0], tip[1], 11 * dp, paints.fill)
-                paints.fill.shader = null
+                paints.glow.shader = RadialGradient(tip[0], tip[1], 11 * dp, ((210 * a).toInt() shl 24) or rgb, rgb, Shader.TileMode.CLAMP)
+                c.drawCircle(tip[0], tip[1], 11 * dp, paints.glow)
+                paints.glow.shader = null
                 paints.fill.color = ((255 * a).toInt() shl 24) or Colors.lighten(rgb)
                 c.drawCircle(tip[0], tip[1], 3.2f * dp, paints.fill)
             }

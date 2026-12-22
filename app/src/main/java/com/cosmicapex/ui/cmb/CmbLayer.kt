@@ -1,10 +1,11 @@
 package com.cosmicapex.ui.cmb
 
-import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import com.cosmicapex.astro.CmbMap
+import com.cosmicapex.ui.common.OneShotLoad
+import java.io.InputStream
 
 /**
  * Draws the all-sky map of the cosmic microwave background ([CmbMap]) behind everything else, in the Sky view and in the Space view.
@@ -21,7 +22,7 @@ import com.cosmicapex.astro.CmbMap
  * vertices, so there is no gap and no double coverage; the only seam is that the picture is sampled with its edge texel repeated at a tile's
  * border, a difference of half a texel.
  *
- * The map is read and turned into bitmaps on a background thread, once.
+ * The map is read and turned into bitmaps on a background thread, once. If that fails the layer stays empty and is not read again.
  */
 class CmbLayer {
     companion object {
@@ -29,36 +30,36 @@ class CmbLayer {
         const val OPACITY = 0.62f
     }
 
-    /** One bitmap per tile, row by row from the north pole, [CmbMesh.TILES_X] to a row; null until the map is loaded. */
-    @Volatile private var tiles: Array<Bitmap>? = null
-    @Volatile private var loading = false
-    @Volatile var map: CmbMap? = null; private set
+    /** The map and one bitmap per tile, row by row from the north pole, [CmbMesh.TILES_X] to a row. */
+    private class Loaded(val map: CmbMap, val tiles: Array<Bitmap>)
 
-    val ready: Boolean get() = tiles != null
+    private val loader = OneShotLoad<Loaded> { Thread(it, "cmb-map").apply { isDaemon = true }.start() }
+
+    val map: CmbMap? get() = loader.result?.map
+    val ready: Boolean get() = loader.result != null
 
     private val dirs = CmbMesh.directions()          // equatorial unit vectors of the mesh's vertices
     private val verts = FloatArray(CmbMesh.VERTICES * 2)
     private val tileVerts = FloatArray(CmbMesh.TILE_VERTICES * 2)
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    /** Reads the raw resource and builds the tile bitmaps (once). [onReady] is called from the loading thread when the picture can be drawn. */
-    fun load(resources: Resources, resId: Int, onReady: () -> Unit) {
-        if (loading || tiles != null) return
-        loading = true
-        Thread {
-            try {
-                val parsed = CmbMap.parse(resources.openRawResource(resId).use { it.readBytes() })
-                require(parsed.width % CmbMesh.TILES_X == 0 && parsed.height % CmbMesh.TILES_Y == 0) { "the map does not divide into tiles" }
-                val argb = parsed.argb()
-                val tw = parsed.width / CmbMesh.TILES_X; val th = parsed.height / CmbMesh.TILES_Y
-                val built = Array(CmbMesh.TILES_X * CmbMesh.TILES_Y) { t ->
-                    val tx = t % CmbMesh.TILES_X; val ty = t / CmbMesh.TILES_X
-                    Bitmap.createBitmap(argb, ty * th * parsed.width + tx * tw, parsed.width, tw, th, Bitmap.Config.ARGB_8888)
-                }
-                map = parsed; tiles = built
-            } finally { loading = false }
-            onReady()
-        }.start()
+    /**
+     * Reads the map from the stream that [open] gives and builds the tile bitmaps, once, on a background thread. [onReady] is called from that
+     * thread when the picture can be drawn. If the resource cannot be read or the bitmaps cannot be made, [onFailed] is called instead, once,
+     * and the map stays unavailable: a failure no longer ends the app, and a later call does not read the resource again.
+     */
+    fun load(open: () -> InputStream, onReady: () -> Unit, onFailed: () -> Unit) = loader.start({ build(open) }, onReady, onFailed)
+
+    private fun build(open: () -> InputStream): Loaded {
+        val parsed = CmbMap.parse(open().use { it.readBytes() })
+        require(parsed.width % CmbMesh.TILES_X == 0 && parsed.height % CmbMesh.TILES_Y == 0) { "the map does not divide into tiles" }
+        val argb = parsed.argb()
+        val tw = parsed.width / CmbMesh.TILES_X; val th = parsed.height / CmbMesh.TILES_Y
+        val tiles = Array(CmbMesh.TILES_X * CmbMesh.TILES_Y) { t ->
+            val tx = t % CmbMesh.TILES_X; val ty = t / CmbMesh.TILES_X
+            Bitmap.createBitmap(argb, ty * th * parsed.width + tx * tw, parsed.width, tw, th, Bitmap.Config.ARGB_8888)
+        }
+        return Loaded(parsed, tiles)
     }
 
     /**
@@ -66,7 +67,7 @@ class CmbLayer {
      * @param reach distance in pixels to which directions at or behind the picture plane are pushed
      */
     fun draw(c: Canvas, alpha: Float, rot: DoubleArray, cx: Float, cy: Float, focal: Double, reach: Float) {
-        val bitmaps = tiles ?: return
+        val bitmaps = loader.result?.tiles ?: return
         if (alpha <= 0.01f) return
         CmbMesh.project(dirs, rot, cx, cy, focal, reach, verts)
         paint.alpha = (alpha * 255f).toInt().coerceIn(0, 255)

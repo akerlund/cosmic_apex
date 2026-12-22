@@ -32,6 +32,17 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Back, the CMB map and the glows (review findings N02, N08, F33)
+
+- **Fixed:** Back closes the topmost layer first: the About page, then the info card, then the open panel, then the Space view. Only with
+  nothing open does it leave the app. On Android 13 and higher this goes through an `OnBackInvokedCallback` that is registered only while
+  something is open, so the system's own Back and its animation are kept otherwise.
+- **Fixed:** a failure while the CMB map is read no longer ends the app. The map stays off, a message says so once, and it is not read again
+  until the app is restarted.
+- **Fixed:** the glows of the light pulses, the landmark regions, the black hole and the Moon's halo were drawn with the shared fill paint
+  and took over its last alpha (the ground's 140), so a Sun pulse could show at about 55 % of its strength. They have their own paint now,
+  whose alpha is never changed.
+
 ### Top bar
 
 - **Changed:** the wordmark is design 2B: bolder letters with a white guide star in the A, its rays reaching through the legs and below the
@@ -62,7 +73,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Privacy:** cloud backup is off (`allowBackup="false"`), so the saved position stays on the phone. `res/xml/data_extraction_rules.xml` (Android 12 and higher) and
   `backup_rules.xml` (older) say the same for the transfer to a new phone; Lint asks for both files, on a clean build.
 - **Build:** the CI token is read-only, the actions are pinned to commits, the Gradle distribution has a checksum, CI refuses debugging leftovers, and it runs the catalogue tools' offline tests.
-- 511 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
+- 523 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
 
 ### Added
 

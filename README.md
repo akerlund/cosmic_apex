@@ -89,6 +89,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `Settings.kt` | The saved choices (position, unit, the switches) in `SharedPreferences`, one typed property each | yes |
 | `SimClock.kt` | Real time or the sped-up clock of the time control (one week per second at most) | no |
 | `TickScheduler.kt`, `Throttle.kt` | Whether Space is redrawn and the panels refreshed on a frame; work at most once per interval, measured on a monotonic clock | no |
+| `BackStep.kt` | What Back does: close About, the info card, the open panel or the Space view, in that order, or leave the app | no |
 | `DebugIntent.kt` | Start-intent extras for screenshots and tests (`--es mode space` and so on); only read in debug builds | yes |
 | `location/LocationTracker.kt` | Permission, a last known position and updates every 10 minutes or 5 km while the app is in front | yes |
 | `location/FixPolicy.kt` | Which fixes are believed: the newer by the time since boot, and no last known fix older than 24 hours or coarser than 10 km | no |
@@ -119,7 +120,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
 | `ui/panels/` | The About page and its text, the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
-| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane | no |
+| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`) | no |
 
 ### Resources and tools
 
@@ -569,6 +570,9 @@ was lifted first. In both, a pinch is never a tap.
 they come from and what to be careful about. Its text is `ui/About.kt`, and a test checks that every paper it names is in
 [docs/SOURCES.md](docs/SOURCES.md).
 
+**Back** closes what is on top, one layer at a time: the About page, then the info card, then the open panel, then the Space view.
+With nothing open it leaves the app as usual.
+
 **Opening it from the command line** (used for screenshots without touching the screen; the extras are read in debug builds only, see `DebugIntent.kt`):
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. The Sky view can be aimed in the same way, in manual mode:
@@ -676,7 +680,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 511 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 523 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in

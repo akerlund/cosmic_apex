@@ -71,8 +71,8 @@ class SkyLandmarks(
                     markerR = 4 * dp
                 }
                 Kind.REGION -> {
-                    paints.fill.shader = RadialGradient(p[0], p[1], 26 * dp, ink(0.45f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
-                    c.drawCircle(p[0], p[1], 26 * dp, paints.fill); paints.fill.shader = null
+                    paints.glow.shader = RadialGradient(p[0], p[1], 26 * dp, ink(0.45f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
+                    c.drawCircle(p[0], p[1], 26 * dp, paints.glow); paints.glow.shader = null
                     if (rPx > 14 * dp) {
                         paints.line.color = ink(0.6f); paints.line.strokeWidth = 1.5f * dp; paints.line.pathEffect = paints.dash
                         c.drawCircle(p[0], p[1], rPx, paints.line); paints.line.pathEffect = null
@@ -101,8 +101,8 @@ class SkyLandmarks(
                 Kind.MOON -> markerR = drawMoon(c, ctx, p, e, dim)
                 Kind.BLACK_HOLE -> {
                     // a glowing ring round a dark centre: the look of the Event Horizon Telescope's pictures
-                    paints.fill.shader = RadialGradient(p[0], p[1], 16 * dp, ink(0.5f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
-                    c.drawCircle(p[0], p[1], 16 * dp, paints.fill); paints.fill.shader = null
+                    paints.glow.shader = RadialGradient(p[0], p[1], 16 * dp, ink(0.5f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
+                    c.drawCircle(p[0], p[1], 16 * dp, paints.glow); paints.glow.shader = null
                     paints.fill.color = 0xFF050816.toInt(); c.drawCircle(p[0], p[1], 3.4f * dp, paints.fill)
                     paints.line.color = ink(1f); paints.line.strokeWidth = 2.2f * dp; paints.line.pathEffect = null
                     c.drawCircle(p[0], p[1], 5 * dp, paints.line)
@@ -166,8 +166,8 @@ class SkyLandmarks(
         val cosE = cos(Moon.elongationDeg(ctx.epochMillis) * DEG).toFloat()
         val a255 = (255 * dim).toInt().coerceIn(0, 255) shl 24
 
-        paints.fill.shader = RadialGradient(p[0], p[1], r * 2.6f, (((90 * dim).toInt().coerceIn(0, 255)) shl 24) or 0xE8ECFF, 0x00E8ECFF, Shader.TileMode.CLAMP)
-        c.drawCircle(p[0], p[1], r * 2.6f, paints.fill); paints.fill.shader = null
+        paints.glow.shader = RadialGradient(p[0], p[1], r * 2.6f, (((90 * dim).toInt().coerceIn(0, 255)) shl 24) or 0xE8ECFF, 0x00E8ECFF, Shader.TileMode.CLAMP)
+        c.drawCircle(p[0], p[1], r * 2.6f, paints.glow); paints.glow.shader = null
         paints.fill.color = a255 or 0x262C48; c.drawCircle(p[0], p[1], r, paints.fill)   // dark side
 
         c.save(); c.translate(p[0], p[1]); c.rotate(Math.toDegrees(ang.toDouble()).toFloat())
