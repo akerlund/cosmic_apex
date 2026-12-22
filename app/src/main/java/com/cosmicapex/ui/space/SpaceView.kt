@@ -100,7 +100,7 @@ class SpaceView(context: Context) : View(context) {
 
     // ---------------------------------------------------------------- state
     private var lastNanos = 0L
-    private var tIdx: Int? = null
+    private val arrowWindow = ArrowWindow()           // the arrows' time window T: a ladder step at rest, following the zoom in a flight
     private val hint = HintTimer(7_000_000_000L)      // starts when the view is first drawn, not when it is made
     private val picks = HitTargets()
     private val pills = EdgePills(dp)
@@ -339,7 +339,7 @@ class SpaceView(context: Context) : View(context) {
         drawHud(c, now)
         val heavy = SpaceLod.galaxyField(logD) > 0.02 || cmbAlpha > 0f
         frameIntervalMs = if (pulsing) (if (heavy) 33L else MOVING_FRAME_MS) else 250L
-        if (camera.isFlying || pills.animating) frameIntervalMs = min(frameIntervalMs, MOVING_FRAME_MS)
+        if (camera.isFlying || pills.animating || arrowWindow.moving) frameIntervalMs = min(frameIntervalMs, MOVING_FRAME_MS)
         // a hidden label that has found room comes back when its delay has run out: draw once then, even if everything else is still
         val deadline = pills.nextDeadlineMs
         if (deadline != Long.MAX_VALUE) frameIntervalMs = min(frameIntervalMs, max(MOVING_FRAME_MS, deadline - System.nanoTime() / 1_000_000L))   // the frame loop draws it, at most sixty a second
@@ -593,7 +593,7 @@ class SpaceView(context: Context) : View(context) {
     private data class ArrowKey(val pose: Pose, val world: Int, val on: Set<String>, val sel: String?, val unit: SpeedUnit)
     private var arrowKey: ArrowKey? = null
     private var arrowRecs: List<ArrowRec> = emptyList()
-    private var arrowYears = ArrowTime.LADDER[ArrowTime.YEAR_INDEX]
+    private val arrowYears get() = arrowWindow.years
     private var anyStub = false                     // a stub that is not to scale is on the screen: the readout explains the break mark
 
     /**
@@ -605,7 +605,7 @@ class SpaceView(context: Context) : View(context) {
         val on = HashSet(enabledIds())
         val sel = selectedId()
         val key = ArrowKey(pose(), worldVersion, on, sel, speedUnit)
-        if (key == arrowKey) return
+        if (key == arrowKey && !arrowWindow.moving) return              // while T eases after a flight, the camera is still but the arrows are not
         arrowKey = key
         val all = vectorList.filter { it.motion.id in on }
         // the time window: so that the fastest arrow that starts on the screen is about a fifth of it
@@ -621,12 +621,13 @@ class SpaceView(context: Context) : View(context) {
         }
         // vectors that are on but none of which starts on the screen give the scale of the fastest of them, unless planets' arrows are there to be scaled
         if (!vectorOnScreen && all.isNotEmpty() && planetMax <= 0.0) vmax = all.maxOf { it.velocityKmS.length }
-        val idx = ArrowTime.forScene(
-            if (all.isNotEmpty() && (vectorOnScreen || planetMax <= 0.0)) vmax else null, if (planetMax > 0.0) planetMax else null, camera.pxPerLy, 0.22 * min(width, height), tIdx,
-        )
-        tIdx = idx                                  // null when there is nothing to scale, so that the next scene starts fresh
-        if (idx != null) arrowYears = ArrowTime.LADDER[idx]
-        arrowRecs = if (idx == null) emptyList() else all.mapNotNull { buildArrow(it, arrowYears, it.motion.id == sel) }
+        val vectorSpeed = if (all.isNotEmpty() && (vectorOnScreen || planetMax <= 0.0)) vmax else null
+        val planetSpeed = if (planetMax > 0.0) planetMax else null
+        // null when there is nothing to scale, so that the next scene starts fresh; during a flight T follows the zoom (see ArrowWindow)
+        val years = arrowWindow.update(camera.isFlying, camera.pxPerLy, System.nanoTime() / 1_000_000L, reducedMotion) { current ->
+            ArrowTime.forScene(vectorSpeed, planetSpeed, camera.pxPerLy, 0.22 * min(width, height), current)
+        }
+        arrowRecs = if (years == null) emptyList() else all.mapNotNull { buildArrow(it, years, it.motion.id == sel) }
         anyStub = arrowRecs.any { it.placed.exaggerated }
     }
 
@@ -709,8 +710,8 @@ class SpaceView(context: Context) : View(context) {
     private fun drawHud(c: Canvas, now: Long) {
         val key = HudKey(
             width, height, safeTop, safeBottom,
-            // the readout of the arrows' scale only when an arrow that uses it is on the screen
-            if (arrowRecs.isNotEmpty() || planetArrowDrawn) ArrowTime.label(tIdx ?: ArrowTime.YEAR_INDEX) else null,
+            // the readout of the arrows' scale only when an arrow that uses it is on the screen, and T is on a step (not in a flight or its ease)
+            arrowWindow.step?.takeIf { arrowRecs.isNotEmpty() || planetArrowDrawn }?.let { ArrowTime.label(it) },
             cmbAlpha > 0.3f, galaxy != null && SpaceLod.galaxyField(camera.logDist) > 0.3, hint.visible(now), camera.spanLy, anyStub,
         )
         if (key != hudKey) {

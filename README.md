@@ -115,6 +115,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/space/SpaceView.kt`, `SpaceCamera.kt`, `SpaceLod.kt`, `SpaceFormat.kt`, `ArrowTime.kt`, `ScreenPolyline.kt` | The Space view, its orbit camera (0.3 AU to 6 billion ly), which layer shows at which distance, length texts, the arrows' time window, lines cut to the screen without allocating | yes (the last five: no) |
 | `ui/space/ZoomRow.kt`, `ZoomScale.kt` | The zoom row (seven columns and the star marker) and its position maths | yes / no |
 | `ui/space/LightTrail.kt`, `LightTrailPainter.kt` | The arrows' light trails: geometry and timing; drawing | no / yes |
+| `ui/space/ArrowWindow.kt` | The arrows' time window T from frame to frame: a ladder step at rest, following the zoom during a flight, easing to the new step after it | no |
 | `ui/space/CameraFlight.kt`, `ArrowGeometry.kt`, `GalaxyLayer.kt` | The path of a camera flight (focus and distance driven by one progress value); where an arrow is on the screen, cut at the camera's near plane and then at the screen; the galaxy field published together with its drawing buffers | no |
 | `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills in two columns along the screen edges with leader lines; side with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
@@ -444,7 +445,9 @@ unknown card id leaves the card open and says so in a toast.
 
 **Arrows.** Each vector is drawn from the body it belongs to, with the length *speed × T*, where T is picked so that the fastest
 arrow in view is about a fifth of the screen's short side (the ladder `ArrowTime` runs from 1 day to 1 billion years). T is written in
-the view ("Arrows = speed × 10 years of travel"). That has three consequences you should know:
+the view ("Arrows = speed × 10 years of travel"). During a camera flight T follows the zoom instead, so every arrow keeps its length on
+the screen and the figure is not shown; after the flight T eases in 300 ms to the step for the new view (`ArrowWindow`). That has three
+consequences you should know:
 
 - The lengths are proportional to the speeds and in the world's scale, so the Earth's orbital velocity is a long arrow next to the
   Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp is replaced by a
@@ -682,7 +685,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 532 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 539 tests, including astronomy, sensor math, clock and UI helpers.
 - The app builds against Android SDK 35 without warnings (`assembleDebug`), and Android Lint reports no issues (`lintDebug`).
 - The app has been installed and run on a Pixel 8 Pro: it starts without crashing, the sensors register, the location is
   fetched and the drawing works. The pointing accuracy itself has not been measured. The field test in

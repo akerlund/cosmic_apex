@@ -92,7 +92,9 @@ bar (Sky | Space) and does not use the sensors.
 Positions are `Double` relative to the camera; only pixel coordinates are `Float`.
 
 **Arrows.** Length = speed × a time window T, in the world's scale. T is chosen automatically from a ladder (1 day … 1 billion
-years) so that the fastest visible arrow is about a fifth of the screen's short side, and is written on the screen. The alternatives
+years) so that the fastest visible arrow is about a fifth of the screen's short side, and is written on the screen. A flight between zoom
+stops passes many steps, so during one T follows the zoom and the arrows keep their length on the screen; it eases to the new step
+afterwards. The alternatives
 considered were a fixed screen length (readable but says nothing about scale) and a logarithmic length (every arrow visible, but
 it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
 curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,

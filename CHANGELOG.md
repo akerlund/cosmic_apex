@@ -32,6 +32,12 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 - **Fixed:** the rise and set and orbit-direction tests now catch the errors they are meant to catch; Polaris is checked against the U.S. Naval Observatory; the obliquity, the planets' marker magnitudes and the Moon's size are sourced or named as drawing choices.
 
+### Arrows during camera flights (owner's observation O02)
+
+- **Changed:** a flight between zoom stops passes many steps of the arrows' time window T, and the arrows changed length at each. Now T
+  follows the zoom during the flight, so every arrow keeps its length on the screen, and the readout of T is hidden. After the flight T
+  eases in 300 ms to the step for the new view, or at once with the system's animations off.
+
 ### Sgr A*, the lap round the galaxy and About (review findings F26–F28)
 
 - **Fixed:** the galactic centre's marker stood at l = 0°, b = 0°, the origin of the galactic coordinates, while Sgr A*'s card and Aim there
@@ -84,7 +90,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Privacy:** cloud backup is off (`allowBackup="false"`), so the saved position stays on the phone. `res/xml/data_extraction_rules.xml` (Android 12 and higher) and
   `backup_rules.xml` (older) say the same for the transfer to a new phone; Lint asks for both files, on a clean build.
 - **Build:** the CI token is read-only, the actions are pinned to commits, the Gradle distribution has a checksum, CI refuses debugging leftovers, and it runs the catalogue tools' offline tests.
-- 532 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
+- 539 JVM tests at release (255 before the review), and 67 offline tests of the catalogue tools in `tools/tests`.
 
 ### Added
 
