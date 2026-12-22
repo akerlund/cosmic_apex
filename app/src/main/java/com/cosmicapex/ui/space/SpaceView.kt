@@ -69,6 +69,8 @@ import kotlin.math.sqrt
 class SpaceView(context: Context) : View(context) {
     val camera = SpaceCamera()
     var simMillis = System.currentTimeMillis()
+    /** Seconds of sky time a second (1 in real time): an arrow that turns fast at this rate has its label at its start ([ArrowLabelAnchor]). */
+    var skySecondsPerSecond = 1.0
     var latDeg = 59.33
     var lonDeg = 18.07
     var speedUnit: SpeedUnit = SpeedUnit.KM_S
@@ -207,6 +209,7 @@ class SpaceView(context: Context) : View(context) {
     private var worldLon = Double.NaN
     private var bodyStates: List<BodyState> = emptyList()
     private var vectorList: List<BodyVector> = emptyList()
+    private var vectorsLater: Map<String, Vec3> = emptyMap()      // each vector's velocity ArrowLabelAnchor.PROBE_MS of sky time on
 
     /** Recomputes the planets and the arrows' vectors if [WORLD_REFRESH_MS] of simulated time has passed, or the unit or the place has changed. */
     private fun refreshWorld(ctx: Ctx) {
@@ -218,6 +221,7 @@ class SpaceView(context: Context) : View(context) {
             BodyState(pl, world, vel, pl.id == "earth", "${Format.num(world.length / SpaceUnits.LY_PER_AU, 1)} AU · ${Format.speed(vel.length, speedUnit)} ${speedUnit.label}")
         }
         vectorList = BodyVectors.all(ctx)
+        vectorsLater = BodyVectors.all(Ctx(simMillis + ArrowLabelAnchor.PROBE_MS, latDeg, lonDeg)).associate { it.motion.id to it.velocityKmS }
     }
     private val starPos = Stars.all.mapNotNull { s -> SpaceScene.star(s)?.let { s to it } }
 
@@ -627,8 +631,10 @@ class SpaceView(context: Context) : View(context) {
         val placed: ArrowGeometry.Placed, val pill: Boolean,
         /** Drawn as a stub that is not to scale, with a break mark (never when the arrows only show directions). */
         val stub: Boolean,
+        /** The label is at the arrow's start, as the arrow turns too fast for one at its tip ([ArrowLabelAnchor]). */
+        val labelAtStart: Boolean,
     )
-    private data class ArrowKey(val pose: Pose, val world: Int, val on: Set<String>, val sel: String?, val unit: SpeedUnit)
+    private data class ArrowKey(val pose: Pose, val world: Int, val on: Set<String>, val sel: String?, val unit: SpeedUnit, val rate: Double)
     private var arrowKey: ArrowKey? = null
     private var arrowRecs: List<ArrowRec> = emptyList()
     private val arrowYears get() = arrowWindow.years
@@ -643,7 +649,7 @@ class SpaceView(context: Context) : View(context) {
     private fun refreshArrows() {
         val on = HashSet(enabledIds())
         val sel = selectedId()
-        val key = ArrowKey(pose(), worldVersion, on, sel, speedUnit)
+        val key = ArrowKey(pose(), worldVersion, on, sel, speedUnit, skySecondsPerSecond)
         if (key == arrowKey && !arrowWindow.moving) return              // while T eases after a flight, the camera is still but the arrows are not
         arrowKey = key
         val all = vectorList.filter { it.motion.id in on }
@@ -694,7 +700,12 @@ class SpaceView(context: Context) : View(context) {
             picks.addSegment(g.x0.toFloat(), g.y0.toFloat(), g.x1.toFloat(), g.y1.toFloat(), r.id)
         }
         // the labels are pills in the edge columns (see flushPills)
-        for (r in arrowRecs) if (r.pill) pills.add(r.id, r.placed.tipX.toFloat(), r.placed.tipY.toFloat(), 6 * dp, r.name, r.line2, r.color, selected = r.selected, optional = true, tappable = true)
+        for (r in arrowRecs) if (r.pill) {
+            val g = r.placed
+            val x = if (r.labelAtStart) g.startX else g.tipX
+            val y = if (r.labelAtStart) g.startY else g.tipY
+            pills.add(r.id, x.toFloat(), y.toFloat(), 6 * dp, r.name, r.line2, r.color, selected = r.selected, optional = true, tappable = true)
+        }
     }
 
     /**
@@ -736,11 +747,16 @@ class SpaceView(context: Context) : View(context) {
             ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx, px) ?: return null
         }
         val stub = scaled.exaggerated && w < 0.5
-        val tipVisible = g.tipX > 0.0 && g.tipX < width && g.tipY > 0.0 && g.tipY < height
-        val note = if (stub) " · not to scale" else ""
         val id = b.motion.id
-        return ArrowRec(id, b.motion.name, Format.speed(speed, speedUnit) + " " + speedUnit.label + note, b.motion.color, selected, LightTrail.phaseOf(id), g, tipVisible, stub)
+        // an arrow that turns fast has its label at its start, if the start is on the screen
+        val turns = vectorsLater[id]?.let { ArrowLabelAnchor.turnsPerSecond(v, it, skySecondsPerSecond) } ?: 0.0
+        val atStart = ArrowLabelAnchor.atStart(turns) && onScreen(g.startX, g.startY)
+        val labelShown = atStart || onScreen(g.tipX, g.tipY)
+        val note = if (stub) " · not to scale" else ""
+        return ArrowRec(id, b.motion.name, Format.speed(speed, speedUnit) + " " + speedUnit.label + note, b.motion.color, selected, LightTrail.phaseOf(id), g, labelShown, stub, atStart)
     }
+
+    private fun onScreen(x: Double, y: Double) = x > 0.0 && x < width && y > 0.0 && y < height
 
     /** Places and draws all pills of the frame between the top bar (with the zoom row) and the readout at the bottom. */
     private fun flushPills(c: Canvas) {

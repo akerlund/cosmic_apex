@@ -11,6 +11,14 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Labels that flickered in a fast time-lapse
+
+- **Fixed:** in the Space view's Earth stop, at a week a second, the label of Earth's rotation went round with the tip of its arrow
+  seven times a second, changed places with Earth's label 14 times a second, and the two glided over each other: a flicker (seen by the
+  owner on the Pixel). An arrow whose direction in space turns more than half a turn a second at the clock's rate now has its label at
+  its start, by the body; only Earth's rotation does, at a day a second and faster. Turning the camera does not count
+  (`ArrowLabelAnchor`, 2 new tests).
+
 ### The Moon's path at clock changes and after a short move (review findings R14-A to R14-E)
 
 - **Fixed:** where the clocks jumped by more than an hour or by a day (Casey's three hours forward in 2021, Alaska's day back in

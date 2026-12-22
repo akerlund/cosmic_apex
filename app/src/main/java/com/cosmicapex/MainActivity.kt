@@ -332,6 +332,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         val hadProbes = Probes.covers(sky.simMillis)
         sky.simMillis = clock.tick()
         space.simMillis = sky.simMillis
+        space.skySecondsPerSecond = if (clock.advancingFast) clock.rate.factor.toDouble() else 1.0
         val probesChanged = hadProbes != Probes.covers(sky.simMillis)
         if (wasLimited != clock.limited) {
             showRate()

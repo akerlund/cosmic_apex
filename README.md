@@ -138,7 +138,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/space/ZoomRow.kt`, `ZoomScale.kt` | The zoom row (seven columns and the star marker) and its position maths | yes / no |
 | `ui/space/LightTrail.kt`, `LightTrailPainter.kt` | The arrows' light trails: geometry and timing; drawing | no / yes |
 | `ui/space/ArrowWindow.kt` | The arrows' time window T from frame to frame: a ladder step at rest, following the zoom during a flight, easing to the new step after it | no |
-| `ui/space/CameraFlight.kt`, `ArrowGeometry.kt`, `GalaxyLayer.kt` | The path of a camera flight (focus and distance driven by one progress value); where an arrow is on the screen, cut at the camera's near plane and then at the screen; the galaxy field published together with its drawing buffers | no |
+| `ui/space/CameraFlight.kt`, `ArrowGeometry.kt`, `ArrowLabelAnchor.kt`, `GalaxyLayer.kt` | The path of a camera flight (focus and distance driven by one progress value); where an arrow is on the screen, cut at the camera's near plane and then at the screen; whether an arrow turns too fast for a label at its tip; the galaxy field published together with its drawing buffers | no |
 | `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills in two columns along the screen edges with leader lines; side with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
@@ -569,7 +569,9 @@ and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOU
 
 **Tapping.** A tap on a body, galaxy, star, planet or arrow opens the same card as in the Sky view (the Earth too: its distance from the Sun and its speed round it, from the same orbital elements as the other planets; a pill is tapped anywhere inside its frame, and a marker wins over an arrow that starts at it); "Aim there" becomes "Fly there".
 **Labels** are pills in two columns along the screen edges, as in the Sky view, with a thin leader line to each marker (`EdgePills`, which uses
-the same `GutterLayout`): the vectors' pills have the name and the speed with its unit. When a column is full, the labels that do not fit are
+the same `GutterLayout`): the vectors' pills have the name and the speed with its unit, and point at the arrow's tip. An arrow that turns more
+than half a turn a second in a time-lapse (Earth's rotation, at a day a second and faster) has its pill at its start instead, where the body
+is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). When a column is full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
 labels of planets, stars and galaxies are pills too. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
@@ -750,7 +752,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 624 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 626 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
