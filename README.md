@@ -145,6 +145,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills along the screen edges with leader lines: two columns and, as the setting allows, a row along the top and the bottom; side, row and nearest edge with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
+| `ui/intro/IntroView.kt`, `IntroTimeline.kt` | The intro after a start: the splash screen's icon turns and rises above the wordmark and the question, and fades into the sky; its timing | yes / no |
 | `ui/panels/` | The About page and its text, the debug build's terminal (`TerminalPage`), the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
 | `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`), line breaking for the Space view's notes (`TextWrap`), the screen reader's text for the two drawn views (`ViewDescription`) | no |
 
@@ -154,6 +155,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | --- | --- |
 | `app/src/main/res/raw/cmb_map.bin` | The CMB map: 1440 × 720 cells of 0.25° in J2000 equatorial coordinates, one byte each (about 1 MB) |
 | `app/src/main/res/raw/galaxy_field.bin` | The galaxy field: 41,637 galaxies, positions in million light-years |
+| `app/src/main/res/values-v31/themes.xml`, `res/drawable/starting_window.xml` | What Android shows while the app starts: the icon on the night sky, by the splash screen from Android 12 and by the starting window before |
 | `app/src/main/res/drawable/` | The icons as vector drawables, converted from the masters in `assets/brand/icons/` (checked against them, see `assets/brand/README.md`) |
 | `assets/brand/` | The icon layers, the wordmark and all other icons as SVG masters, and the design's reference files. The app reads none of them: the drawables in `res/drawable` are converted from the SVGs |
 | `tools/make_cmb_map.py`, `make_galaxy_field.py`, `make_space_catalog.py` | Rebuild the data files from the published sources, with the checks printed each time (the CMB map needs a 2 GB download that is not in the repository) |
@@ -710,7 +712,8 @@ view's arrow to a target, then the Space view. With nothing open it leaves the a
 **Opening it from the command line** (used for screenshots without touching the screen; the extras are read in debug builds only, see `DebugIntent.kt`):
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
-`--ef az 137 --ef alt 26 --ef fov 70`. `--ez terminal true` opens the terminal.
+`--ef az 137 --ef alt 26 --ef fov 70`. `--ez terminal true` opens the terminal. A start with any of these extras is for a screenshot, so the
+intro is left out; `--ez intro true` shows it all the same.
 
 ### 13. The cosmic microwave background layer
 
@@ -740,6 +743,23 @@ motion (the dipole) is not in it: the app draws that as the vectors, so the map 
   [docs/SOURCES.md](docs/SOURCES.md), "The CMB map": the orientation was checked with the Cold Spot (−109 µK where it should be, the mirror
   images not cold), the dipole is absent (the script fits 0.00 µK), and the HEALPix routines were checked by a round trip over all pixels.
 - **What I have not seen.** The layer itself on the phone (it was locked when I installed it, both times), that the flicker is gone, and the frame times.
+
+### 14. The start screen
+
+While the app starts, Android shows its icon on the night sky: from Android 12 the system's splash screen (`res/values-v31/themes.xml`: the
+launcher icon's foreground without a background of its own, so there is no circle behind it), and before that the starting window's
+background (`res/drawable/starting_window.xml`), both at the same size (`@dimen/splash_icon`). The activity then changes to the app's own
+theme, and the intro (`ui/intro/IntroView.kt`) takes up the icon in the same place and at the same size, so the hand-over does not show. On
+an emulator the frames on either side of it differ by at most 3 of 255 grey levels. From Android 12 the system's own fade-out of the splash
+screen is left out, because the intro begins with the same picture.
+
+The intro (`IntroTimeline`, unit tested): the icon makes a quarter turn while it shrinks and rises (its four arms are at right angles, so it
+ends as it began), the wordmark comes up under it and then the question "Where are we heading now?". After 1.8 s the dark backdrop fades in
+half a second, and the sky, which has been running underneath all along, shows through while the icon grows a little and fades. A tap skips
+it: what is shown fades out in a quarter of a second. It follows the system's animation speed, and with the animations off the finished
+picture stands still for 1.8 s and goes. It is shown only on a start of the app: not when turning the phone makes the activity anew, not
+with a screen reader on (for which it is only a picture in the way), and not for a start of the debug build with the extras for
+screenshots.
 
 ## Sources and uncertainty
 
@@ -828,7 +848,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 716 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 724 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

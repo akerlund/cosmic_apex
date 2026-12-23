@@ -11,14 +11,21 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
-### A terminal for the debug build, and the data files kept when the phone is turned
+### A start screen, a terminal for the debug build, and the data files kept when the phone is turned
 
+- **Added:** a start screen. While the app starts, Android shows its icon on the night sky (the splash screen from Android 12, the
+  starting window before); the intro then takes it up in the same place: the icon makes a quarter turn and rises above the wordmark and
+  "Where are we heading now?", and after 1.8 s it all fades into the sky, which has been running underneath. A tap skips it, the system's
+  animation speed is followed, and with the animations off the picture stands still and goes. It is left out when turning the phone makes
+  the activity anew, with a screen reader on, and for the debug build's screenshot starts (`IntroView`; `IntroTimeline`, 7 new tests;
+  `DebugIntent`, 1 new test).
 - **Added:** in debug builds, a terminal (Settings → Terminal): the process's CPU and memory, read once a second while it is open, and the
   lines the app writes as things happen, kept in memory only. `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal` prints
   the same (`TerminalPage`; `DebugLog`, 5 new tests; `BackStep`, 1 new test).
 - **Fixed:** turning the phone read the CMB map (1 MB) and the galaxy field (0.5 MB) again and rebuilt the map's bitmaps. Both are now
   kept for the whole process, and a view made while one is still being read is told when it is there (`OneShotLoad`, 3 new tests).
-- Checked on an emulator (Android 15): the terminal from Settings and through `dumpsys`, and two turns that left the files unread.
+- Checked on an emulator (Android 15): the hand-over from the splash screen, a tap, the animations off, a phone on its side, the terminal
+  from Settings and through `dumpsys`, and two turns that left the files unread.
 
 ### Object info for the vectors and Andromeda
 

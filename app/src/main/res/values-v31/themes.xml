@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Android 12 the system draws the splash screen itself: the icon without a background of its own (so no circle behind it) on the
+         colour of the night sky. The icon is the launcher icon's foreground, which keeps within the circle that the splash screen leaves for it
+         (the arms reach 300 of the drawing's 512 units from its centre). -->
+    <style name="Theme.CosmicApex.Starting">
+        <item name="android:windowBackground">@drawable/starting_window</item>
+        <item name="android:windowSplashScreenBackground">@color/sky</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

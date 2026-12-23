@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
@@ -37,6 +38,7 @@ import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.intro.IntroView
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.menu.CappedScrollView
 import com.cosmicapex.ui.menu.ChoiceRow
@@ -153,6 +155,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     // ---------------------------------------------------------------- lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The manifest gives the starting theme, which is what Android shows while the app starts (the icon on the night sky); the window itself
+        // has the plain sky behind it.
+        setTheme(R.style.Theme_CosmicApex)
         super.onCreate(savedInstanceState)
         // The screen stays on, and is not dimmed, for as long as the app is in front: it is for looking at and is often held still for minutes.
         // The flag belongs to the window, so it ends by itself when you leave the app or turn the screen off by hand. It needs no permission.
@@ -249,6 +254,14 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
 
+        // The intro, on a start of the app: not when the activity is made anew (the phone was turned), not for a start of the debug build that
+        // sets up a screenshot, and not with a screen reader, for which it is only a picture in the way.
+        val setUp = BuildConfig.DEBUG && DebugIntent.leavesOutIntro(intent?.extras?.keySet().orEmpty(), intent?.getBooleanExtra("intro", false) == true)
+        if (savedInstanceState == null && !setUp && !accessibility.isTouchExplorationEnabled) {
+            IntroView.showOver(window.decorView as ViewGroup)
+            // From Android 12 the system's splash screen would fade out over the intro, which begins with the same picture: it goes at once instead.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         val size = "${resources.displayMetrics.widthPixels} × ${resources.displayMetrics.heightPixels} px"
         DebugLog.write(
             (if (savedInstanceState == null) "Started" else "Made anew from the saved session") +

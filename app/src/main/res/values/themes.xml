@@ -6,4 +6,10 @@
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColor">@color/ink</item>
     </style>
+
+    <!-- The theme that Android starts the app with (the manifest gives it to the activity): the icon on the night sky. MainActivity changes to
+         Theme.CosmicApex before anything of its own is drawn. -->
+    <style name="Theme.CosmicApex.Starting">
+        <item name="android:windowBackground">@drawable/starting_window</item>
+    </style>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 8 to 11 show while the app starts: the night sky with the icon in the middle, as the splash screen of Android 12 and later
+     does (values-v31/themes.xml). The intro then takes up the icon in the same place. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/sky" />
+    <item
+        android:width="@dimen/splash_icon"
+        android:height="@dimen/splash_icon"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center" />
+</layer-list>

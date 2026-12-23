@@ -25,6 +25,18 @@ vectors. The foreground shares the [orbit](../../app/src/main/res/color/launcher
 and [trail](../../app/src/main/res/color/launcher_trail.xml) gradients across the
 four arms. Android applies the launcher mask.
 
+## Start screen
+
+While the app starts, Android shows the transparent foreground ([ic_launcher_foreground.xml](../../app/src/main/res/drawable/ic_launcher_foreground.xml))
+on the night sky #050816, without an icon background, so there is no circle behind it: from Android 12 as the system's splash screen
+([values-v31/themes.xml](../../app/src/main/res/values-v31/themes.xml)), and before that as the starting window
+([starting_window.xml](../../app/src/main/res/drawable/starting_window.xml)). Android's guide for splash screens gives a 288 × 288 dp
+canvas whose artwork keeps within a circle 192 dp across for an icon without a background
+(<https://developer.android.com/develop/ui/views/launch/splash-screen>); the foreground's arms reach 300 of its 512 units from the centre,
+which is 59 % of the canvas across, within that circle's 67 %. The app's intro then takes up the icon at the same place and size: it
+turns a quarter (the four arms are at right angles, so it ends as it began), rises above the wordmark and the line "Where are we heading
+now?" in the label colour #C3D2F7, and fades into the sky. Nothing new is drawn for it; it reuses the foreground and the wordmark.
+
 ## Top-bar icons and layout
 
 | Icon | SVG | Android |

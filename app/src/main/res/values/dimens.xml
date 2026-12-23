@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The square that the icon (ic_launcher_foreground) is drawn in while the app starts: by Android's splash screen from Android 12, by the
+         starting window before that (drawable/starting_window.xml), and at the start of the intro (ui/intro/IntroView.kt), so that the three
+         show it at the same size. -->
+    <dimen name="splash_icon">288dp</dimen>
+</resources>

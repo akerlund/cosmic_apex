@@ -24,6 +24,8 @@ import kotlin.math.log10
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
  * - Labels: `--es labels off|sides|sides_first|nearest_edge` hides them or chooses where they go, in both views (not saved).
  * - Terminal: `--ez terminal true` opens the debug build's terminal.
+ * - Intro: a start with any of the extras above is for a screenshot or a measurement, so the intro is left out; `--ez intro true` shows it
+ *   all the same ([leavesOutIntro]).
  *
  * To check a re-creation (the saved session), start with `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER` as well: a
  * start with `-n` alone makes a task of its own, and the launcher icon then opens a new, empty one instead of bringing it back.
@@ -81,4 +83,13 @@ class DebugIntent(
 
     private fun float(intent: Intent, name: String): Float? = intent.getFloatExtra(name, Float.NaN).takeIf { !it.isNaN() }
 
+    companion object {
+        /** Every extra that [apply] reads. */
+        val EXTRAS = setOf(
+            "about", "terminal", "az", "alt", "fov", "lat", "lon", "panel", "explain", "labels", "mode", "stop", "dist_ly", "yaw", "pitch", "select",
+        )
+
+        /** Whether a start with these extras leaves out the intro: it does when it gives any of [EXTRAS], unless it asks for the intro. */
+        fun leavesOutIntro(extras: Set<String>, introAsked: Boolean) = !introAsked && extras.any { it in EXTRAS }
+    }
 }

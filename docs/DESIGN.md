@@ -74,6 +74,8 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
   sensor mode an arrow shows the way to turn the phone
 - [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a setting, off at first)
+- [x] A start screen: the icon from Android's splash screen turns and rises above the wordmark and "Where are we heading now?", and then
+  fades into the sky that is already running under it; a tap skips it, and it is left out when the phone is turned
 - [x] In debug builds, a terminal (Settings → Terminal) with the process's CPU and memory and the lines the app writes, also readable with
   `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal`
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
