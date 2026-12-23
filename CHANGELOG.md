@@ -11,10 +11,14 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
-### The data files kept when the phone is turned
+### A terminal for the debug build, and the data files kept when the phone is turned
 
+- **Added:** in debug builds, a terminal (Settings → Terminal): the process's CPU and memory, read once a second while it is open, and the
+  lines the app writes as things happen, kept in memory only. `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal` prints
+  the same (`TerminalPage`; `DebugLog`, 5 new tests; `BackStep`, 1 new test).
 - **Fixed:** turning the phone read the CMB map (1 MB) and the galaxy field (0.5 MB) again and rebuilt the map's bitmaps. Both are now
   kept for the whole process, and a view made while one is still being read is told when it is there (`OneShotLoad`, 3 new tests).
+- Checked on an emulator (Android 15): the terminal from Settings and through `dumpsys`, and two turns that left the files unread.
 
 ### Object info for the vectors and Andromeda
 

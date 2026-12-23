@@ -110,9 +110,10 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `Settings.kt` | The saved choices (position, unit, the switches) in `SharedPreferences`, one typed property each | yes |
 | `SimClock.kt` | Real time or the sped-up clock of the time control (one week per second at most) | no |
 | `TickScheduler.kt`, `Throttle.kt` | Whether Space is redrawn and the panels refreshed on a frame; work at most once per interval, measured on a monotonic clock | no |
-| `BackStep.kt` | What Back does: close About, the info card, the open panel or the Space view, in that order, or leave the app | no |
+| `BackStep.kt` | What Back does: close About or the terminal, the info card, the open panel, the Sky view's arrow to a target or the Space view, in that order, or leave the app | no |
 | `SceneGate.kt` | Whether the sensor, the clock and the frame loop run: only while the app is in front and About is closed, started and stopped once each | no |
 | `DebugIntent.kt` | Start-intent extras for screenshots and tests (`--es mode space` and so on); only read in debug builds | yes |
+| `DebugLog.kt` | The debug build's terminal: its lines, kept in memory (`TerminalLog`), and the CPU and memory figures at its top (`TerminalFigures`) | no |
 | `location/LocationTracker.kt` | Permission, a last known position and updates every 10 minutes or 5 km while the app is in front | yes |
 | `location/FixPolicy.kt` | Which fixes are believed: the newer by the time since boot, and no last known fix older than 24 hours or coarser than 10 km, also when Android replays one to a new subscription | no |
 | `sensors/PoseMath.kt` | Declination rotation and extraction of up/forward from the rotation matrix | no |
@@ -144,7 +145,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills along the screen edges with leader lines: two columns and, as the setting allows, a row along the top and the bottom; side, row and nearest edge with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
-| `ui/panels/` | The About page and its text, the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
+| `ui/panels/` | The About page and its text, the debug build's terminal (`TerminalPage`), the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
 | `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`), line breaking for the Space view's notes (`TextWrap`), the screen reader's text for the two drawn views (`ViewDescription`) | no |
 
 ### Resources and tools
@@ -669,7 +670,7 @@ the angle and the way on the screen, `GuideArrow.kt`, unit tested).
 mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Stars
 by distance* (light blue near, dark blue far, in the Sky view), *Cosmic
 microwave background* (on in every view; off means only far out in Space).
-Then the link "About & sources" and the version ("Cosmic Apex v1.0.0 (debug build)"). Every choice is saved under the same key as before.
+Then the link "About & sources", in a debug build the link "Terminal", and the version ("Cosmic Apex v1.0.0 (debug build)"). Every choice is saved under the same key as before.
 (The list used to be called "list", and it held both the values and the settings.)
 
 **The scale axis** at the bottom is logarithmic from 0.3 AU to 6 billion light-years, with a tick for every tenfold step and labelled
@@ -694,13 +695,22 @@ welcome as issues (only that address is a link). It covers the whole screen, so 
 behind it stop, as they do when the app is in the background (`SceneGate`). It closes with Back or with *Close* at the bottom right,
 the same kind of action as the info card's, under a thin line where the text ends (`ActionRow` with `endAligned`).
 
-**Back** closes what is on top, one layer at a time: the About page, then the info card, then the open panel, then the Space view.
-With nothing open it leaves the app as usual.
+**The terminal** (debug builds only: "Terminal" in the Settings panel) is a page like About with the app's own figures and lines. At the
+top, the CPU that the process has used since the previous reading, in per cent of one core as `top` gives it (two cores in full use make
+200 %), the memory it takes in all (PSS), and its Java and native heaps, read once a second while the page is open. Under them are the lines
+that the app writes as things happen (a start, a turn of the phone, a change of view, a data file read), the newest last. They are kept in
+memory only, the newest 500, and nothing goes to a file or to the system log. Unlike About it does not stop the drawing behind it, so the
+CPU figure is what the view under it costs (and a little for the page itself). Back or *Close* closes it; turning the phone keeps it open.
+From a computer, `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal` prints the same figures (the CPU since the previous such
+dump) and all the lines (`DebugLog.kt`, `ui/panels/TerminalPage.kt`).
+
+**Back** closes what is on top, one layer at a time: the About page or the terminal, then the info card, then the open panel, then the Sky
+view's arrow to a target, then the Space view. With nothing open it leaves the app as usual.
 
 **Opening it from the command line** (used for screenshots without touching the screen; the extras are read in debug builds only, see `DebugIntent.kt`):
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
-`--ef az 137 --ef alt 26 --ef fov 70`.
+`--ef az 137 --ef alt 26 --ef fov 70`. `--ez terminal true` opens the terminal.
 
 ### 13. The cosmic microwave background layer
 
@@ -818,7 +828,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 710 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 716 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

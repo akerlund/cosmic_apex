@@ -23,6 +23,7 @@ import kotlin.math.log10
  * - Panels: `--es panel vectors|settings|none`, `--ez explain true` unfolds the note, `--ez about true` shows the About page.
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
  * - Labels: `--es labels off|sides|sides_first|nearest_edge` hides them or chooses where they go, in both views (not saved).
+ * - Terminal: `--ez terminal true` opens the debug build's terminal.
  *
  * To check a re-creation (the saved session), start with `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER` as well: a
  * start with `-n` alone makes a task of its own, and the launcher icon then opens a new, empty one instead of bringing it back.
@@ -37,10 +38,12 @@ class DebugIntent(
     private val setMode: (Boolean) -> Unit,
     private val setPlace: (Double, Double) -> Unit,
     private val select: (String) -> Unit,
+    private val showTerminal: () -> Unit,
 ) {
     fun apply(intent: Intent?) {
         if (intent == null) return
         if (intent.getBooleanExtra("about", false)) showAbout()
+        if (intent.getBooleanExtra("terminal", false)) showTerminal()
         val az = float(intent, "az")
         val alt = float(intent, "alt")
         val fov = float(intent, "fov")
@@ -77,4 +80,5 @@ class DebugIntent(
     }
 
     private fun float(intent: Intent, name: String): Float? = intent.getFloatExtra(name, Float.NaN).takeIf { !it.isNaN() }
+
 }

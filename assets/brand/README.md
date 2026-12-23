@@ -77,9 +77,12 @@ in code, so the drawables carry the artwork's own colours.
 | Object info | [object-info.svg](icons/menu/object-info.svg) | [ic_menu_object_info.xml](../../app/src/main/res/drawable/ic_menu_object_info.xml) |
 | Sun's path | [sun-path.svg](icons/menu/sun-path.svg) | [ic_menu_sun_path.xml](../../app/src/main/res/drawable/ic_menu_sun_path.xml) |
 | Cosmic microwave background | [cmb.svg](icons/menu/cmb.svg) | [ic_menu_cmb.xml](../../app/src/main/res/drawable/ic_menu_cmb.xml) |
+| Labels | [labels.svg](icons/menu/labels.svg) | [ic_menu_labels.xml](../../app/src/main/res/drawable/ic_menu_labels.xml) |
+| Search | [search.svg](icons/menu/search.svg) | [ic_menu_search.xml](../../app/src/main/res/drawable/ic_menu_search.xml) |
+| Terminal (debug build) | [terminal.svg](icons/menu/terminal.svg) | [ic_menu_terminal.xml](../../app/src/main/res/drawable/ic_menu_terminal.xml) |
 
 [reference/bottom-menus-layout.svg](reference/bottom-menus-layout.svg) holds the measurements of the two menus (a 393-wide screen);
-like the other reference files it is for looking at and is not part of the app. All ten drawables were checked with
+like the other reference files it is for looking at and is not part of the app. All twelve drawables were checked with
 `python3 tools/svg_to_vector.py --verify` (0 differing pixels each). The star on the marker line is drawn at 14 dp, the icons of the bar at
 23 dp, the arrow at 15 dp; the colours are in `ui/menu/MenuStyle.kt`.
 

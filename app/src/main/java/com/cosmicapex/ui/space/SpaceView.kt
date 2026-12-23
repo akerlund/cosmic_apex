@@ -12,10 +12,12 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import com.cosmicapex.DebugLog
 import com.cosmicapex.R
 import com.cosmicapex.astro.Anchor
 import com.cosmicapex.astro.Astro
@@ -262,9 +264,14 @@ class SpaceView(context: Context) : View(context) {
         readReducedMotion()
         val res = resources
         GalaxyLayer.shared.start(
-            { requireNotNull(GalaxyLayer.read { res.openRawResource(R.raw.galaxy_field) }) { "not a galaxy field" } },
+            {
+                val t0 = SystemClock.elapsedRealtime()
+                val layer = requireNotNull(GalaxyLayer.read { res.openRawResource(R.raw.galaxy_field) }) { "not a galaxy field" }
+                DebugLog.write("Galaxy field read: ${layer.field.size} galaxies in ${SystemClock.elapsedRealtime() - t0} ms")
+                layer
+            },
             onReady = { postInvalidate() },
-            onFailed = {},
+            onFailed = { DebugLog.write("The galaxy field could not be read, so it is not shown") },
         )
     }
 

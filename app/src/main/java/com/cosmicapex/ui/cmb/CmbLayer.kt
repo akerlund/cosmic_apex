@@ -3,6 +3,8 @@ package com.cosmicapex.ui.cmb
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.SystemClock
+import com.cosmicapex.DebugLog
 import com.cosmicapex.astro.CmbMap
 import com.cosmicapex.ui.common.OneShotLoad
 import java.io.InputStream
@@ -53,6 +55,7 @@ class CmbLayer {
     fun load(open: () -> InputStream, onReady: () -> Unit, onFailed: () -> Unit) = loader.start({ build(open) }, onReady, onFailed)
 
     private fun build(open: () -> InputStream): Loaded {
+        val t0 = SystemClock.elapsedRealtime()
         val parsed = CmbMap.parse(open().use { it.readBytes() })
         require(parsed.width % CmbMesh.TILES_X == 0 && parsed.height % CmbMesh.TILES_Y == 0) { "the map does not divide into tiles" }
         val argb = parsed.argb()
@@ -61,6 +64,7 @@ class CmbLayer {
             val tx = t % CmbMesh.TILES_X; val ty = t / CmbMesh.TILES_X
             Bitmap.createBitmap(argb, ty * th * parsed.width + tx * tw, parsed.width, tw, th, Bitmap.Config.ARGB_8888)
         }
+        DebugLog.write("CMB map read: ${parsed.width} × ${parsed.height}, ${tiles.size} tiles, in ${SystemClock.elapsedRealtime() - t0} ms")
         return Loaded(parsed, tiles)
     }
 

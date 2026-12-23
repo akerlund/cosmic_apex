@@ -3,7 +3,10 @@ package com.cosmicapex
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** N02: Back used to leave the app whatever was open. It now closes the topmost layer: About, then the card, then the panel, then Space. */
+/**
+ * N02: Back used to leave the app whatever was open. It now closes the topmost layer: About (or the debug build's terminal), then the card, then
+ * the panel, then Space.
+ */
 class BackStepTest {
     @Test fun withNothingOpenInSkyBackLeavesTheApp() {
         assertEquals(BackStep.EXIT, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false))
@@ -18,6 +21,7 @@ class BackStepTest {
             seen += step
             when (step) {
                 BackStep.CLOSE_ABOUT -> about = false
+                BackStep.CLOSE_TERMINAL -> error("no terminal in this test")
                 BackStep.CLOSE_CARD -> card = false
                 BackStep.CLOSE_PANEL -> panel = false
                 BackStep.STOP_GUIDE -> error("no guide in this test")
@@ -37,6 +41,16 @@ class BackStepTest {
         assertEquals(BackStep.CLOSE_PANEL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = true, inSpace = true))
         // Only Space: back to the Sky view, not out of the app.
         assertEquals(BackStep.LEAVE_SPACE, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = true))
+    }
+
+    @Test fun theTerminalCoversEverythingButAboutAndGoesFirst() {
+        // The debug build's terminal, open over a card and a panel in Space: Back closes the terminal first, and then the rest as before.
+        assertEquals(
+            BackStep.CLOSE_TERMINAL, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = true, terminalOpen = true),
+        )
+        assertEquals(BackStep.CLOSE_TERMINAL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true))
+        assertEquals(BackStep.CLOSE_ABOUT, BackStep.next(aboutOpen = true, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true))
+        assertEquals(BackStep.CLOSE_CARD, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = true, terminalOpen = false))
     }
 
     @Test fun theGuideArrowGoesAfterThePanelsAndBeforeTheAppIsLeft() {

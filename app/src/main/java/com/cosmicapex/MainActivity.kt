@@ -58,6 +58,8 @@ import com.cosmicapex.ui.panels.ActionRow
 import com.cosmicapex.ui.panels.Card
 import com.cosmicapex.ui.panels.Cards
 import com.cosmicapex.ui.panels.PanelStyle
+import com.cosmicapex.ui.panels.ProcessFigures
+import com.cosmicapex.ui.panels.TerminalPage
 import com.cosmicapex.ui.search.SearchEntry
 import com.cosmicapex.ui.search.SearchPanel
 import com.cosmicapex.ui.sky.CameraLimits
@@ -65,6 +67,8 @@ import com.cosmicapex.ui.sky.SkyView
 import com.cosmicapex.ui.space.SpaceStops
 import com.cosmicapex.ui.space.SpaceView
 import com.cosmicapex.ui.space.ZoomRow
+import java.io.FileDescriptor
+import java.io.PrintWriter
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,6 +100,7 @@ private const val STATE_SPACE = "space"
 private const val STATE_SPACE_CAMERA = "spaceCamera"
 private const val STATE_PANEL = "panel"
 private const val STATE_ABOUT = "about"
+private const val STATE_TERMINAL = "terminal"
 private const val STATE_SELECTED = "selected"
 private const val STATE_CARD_OPEN = "cardOpen"
 private const val STATE_ENABLED = "enabled"
@@ -109,6 +114,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private lateinit var topBar: View
     private lateinit var sheet: View
     private lateinit var aboutView: AboutPage
+    private var terminalView: TerminalPage? = null          // the debug build's terminal; none in a release build
     private val panels = PanelState()       // which panel of the bottom sheet is open: the vectors, the settings or none (never both)
     private lateinit var vectorsPanel: View
     private lateinit var settingsPanel: View
@@ -223,6 +229,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         }
         aboutView = AboutPage(this).apply { onOpenChanged = { applyScene() } }
         root.addView(aboutView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        if (BuildConfig.DEBUG) terminalView = TerminalPage(this).also { root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         // The sky view needs to know what the top bar and the open panel cover, so that labels end up outside them.
         val safeAreas = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSafeAreas(); capPanels() }
         topBar.addOnLayoutChangeListener(safeAreas); sheet.addOnLayoutChangeListener(safeAreas)
@@ -234,13 +241,19 @@ class MainActivity : Activity(), OrientationProvider.Listener {
                 sky, space,
                 setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
                 openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
-                select = ::select,
+                select = ::select, showTerminal = { terminalView?.show() },
             ).apply(intent)
             labelsRow.setChecked(sky.showLabels); placementRow.select(sky.labelPlacement)   // shown as chosen, but not saved
         }
 
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
+
+        val size = "${resources.displayMetrics.widthPixels} × ${resources.displayMetrics.heightPixels} px"
+        DebugLog.write(
+            (if (savedInstanceState == null) "Started" else "Made anew from the saved session") +
+                ": " + (if (onItsSide()) "on its side" else "upright") + ", " + size,
+        )
     }
 
     // ---------------------------------------------------------------- saved state
@@ -261,6 +274,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         out.putString(STATE_QUERY, searchPanel.query)
         if (sky.guiding) out.putString(STATE_GUIDE, guideId)
         out.putBoolean(STATE_ABOUT, aboutView.isOpen)
+        out.putBoolean(STATE_TERMINAL, terminalView?.isOpen == true)
         // the selection and its card apart: Aim there and Fly there hide the card and keep the selection
         out.putString(STATE_SELECTED, sky.selected)
         out.putBoolean(STATE_CARD_OPEN, info.visibility == View.VISIBLE)
@@ -282,9 +296,22 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         b.getString(STATE_GUIDE)?.let { id -> if (sky.useSensors) cardFor(id)?.let(::guideSky) }    // turning the phone does not lose the way
         b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
         if (b.getBoolean(STATE_ABOUT)) aboutView.show()
+        if (b.getBoolean(STATE_TERMINAL)) terminalView?.show()
         // last, because changing the mode closes the card
         b.getString(STATE_SELECTED)?.let { id -> if (b.getBoolean(STATE_CARD_OPEN)) select(id) else if (cardFor(id) != null) sky.selected = id }
     }
+
+    /**
+     * The debug build's terminal as text, for a computer: `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal` gives its figures
+     * (the CPU since the previous reading of this kind) and all its lines. Any other dump is Android's own.
+     */
+    override fun dump(prefix: String, fd: FileDescriptor?, writer: PrintWriter, args: Array<out String>?) {
+        if (!BuildConfig.DEBUG || args?.firstOrNull() != "terminal") return super.dump(prefix, fd, writer, args)
+        writer.write(dumpFigures.read() + "\n\n" + DebugLog.lines().joinToString("\n") + "\n")
+        writer.flush()
+    }
+
+    private val dumpFigures by lazy { ProcessFigures() }
 
     override fun onResume() {
         super.onResume()
@@ -381,6 +408,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     /** Switches between the sky seen from Earth and the view from outside (planets, galaxies, vectors as arrows). */
     private fun setMode(toSpace: Boolean) {
         spaceMode = toSpace
+        DebugLog.write(if (toSpace) "Space view" else "Sky view")
         if (toSpace) sky.stopGuide()                // the way to a target in the sky is for the Sky view; Space flies there instead
         // The sky is for looking at: the open panel goes away when you switch to it, and comes back with Space if it was the switch that hid it.
         if (toSpace) panels.enterSpace() else panels.enterSky()
@@ -432,15 +460,19 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     // ---------------------------------------------------------------- Back
-    /** What Back does now: About, then the card, then the open panel, then Space; with none of them open it leaves the app as usual. */
+    /**
+     * What Back does now: About or the terminal, then the card, then the open panel, then Space; with none of them open it leaves the app as
+     * usual.
+     */
     private fun backStep() = BackStep.next(
         aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null && sheet.visibility == View.VISIBLE, inSpace = spaceMode,
-        guiding = !spaceMode && sky.guiding,
+        guiding = !spaceMode && sky.guiding, terminalOpen = terminalView?.isOpen == true,
     )
 
     private fun goBack(step: BackStep) {
         when (step) {
             BackStep.CLOSE_ABOUT -> aboutView.hide()
+            BackStep.CLOSE_TERMINAL -> terminalView?.hide()
             BackStep.CLOSE_CARD -> closeCard()
             BackStep.CLOSE_PANEL -> { panels.open?.let { panels.toggle(it) }; applyPanels() }
             BackStep.STOP_GUIDE -> sky.stopGuide()
@@ -708,6 +740,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             if (choice == CmbChoice.ON) toast(About.CMB_NOTE)
         })
         box.addView(LinkRow(this, R.drawable.ic_menu_info, "About & sources") { aboutView.show() })
+        if (BuildConfig.DEBUG) box.addView(LinkRow(this, R.drawable.ic_menu_terminal, "Terminal") { terminalView?.show() })
         box.addView(TextView(this).apply {
             textSize = 12.5f; setTextColor(MenuStyle.HELP); setPadding(0, 14.dp(), 0, 4.dp())
             text = "Cosmic Apex v${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " (debug build)" else ""
@@ -751,7 +784,10 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (cmbChoice != CmbChoice.OFF) cmbLayer.load(
             { resources.openRawResource(R.raw.cmb_map) },
             onReady = { runOnUiThread { sky.invalidate(); space.invalidate() } },
-            onFailed = { runOnUiThread { toast("The map of the cosmic microwave background could not be read, so it is not shown.") } },
+            onFailed = {
+                DebugLog.write("The CMB map could not be read, so it is not shown")
+                runOnUiThread { toast("The map of the cosmic microwave background could not be read, so it is not shown.") }
+            },
         )
         sky.invalidate(); space.invalidate()
     }
