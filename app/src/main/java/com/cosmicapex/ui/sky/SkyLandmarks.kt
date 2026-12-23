@@ -13,6 +13,7 @@ import com.cosmicapex.astro.Kind
 import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.Moon
 import com.cosmicapex.astro.Vec3
+import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.labels.HitTargets
 import kotlin.math.abs
@@ -115,8 +116,8 @@ class SkyLandmarks(
             }
             if (proj.onScreen(p)) {
                 aim.considerAim(if (lm.kind == Kind.MOON) AimFacts.MOON else lm, p, proj.cx, proj.cy)
-                val big = labelTexts.get(lm.id, frameMs) { lm.big(ctx) }
-                labels.queue(p, markerR, lm.id, lm.name, if (e.z < 0) "$big · below horizon" else big, col, sel, true, optional = true)
+                val big = labelTexts.get(lm.id, frameMs) { Format.shortUnits(lm.big(ctx)) }
+                labels.queue(p, markerR, lm.id, lm.name, big, col, sel, true, optional = true)
                 hits.addPoint(p[0], p[1], lm.id)
             }
         }

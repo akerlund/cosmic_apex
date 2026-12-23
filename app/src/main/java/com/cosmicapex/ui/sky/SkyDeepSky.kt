@@ -46,7 +46,7 @@ class SkyDeepSky(
     // Andromeda is tinted cool (disc) or warm (core)
     private val galCool = paints.tint(0xFFBFD2FF.toInt())
     private val galWarm = paints.tint(0xFFFFE2B0.toInt())
-    private var m31Label: FloatArray? = null  // (x, y, radius, z) of the label, set when the galaxy is drawn
+    private var m31Label: FloatArray? = null  // (x, y, radius) of the label, set when the galaxy is drawn
 
     private val gcFilter = PorterDuffColorFilter(0xFFFFD27A.toInt(), PorterDuff.Mode.SRC_IN)
 
@@ -142,7 +142,7 @@ class SkyDeepSky(
                 }
             }
         }
-        m31Label = floatArrayOf(pc[0], pc[1], max(6 * dp, lb * 1.1f), centre.z.toFloat())
+        m31Label = floatArrayOf(pc[0], pc[1], max(6 * dp, lb * 1.1f))
     }
 
     /** The galactic centre (Sgr A*): warm glow, four rays and a label with the distance. */
@@ -165,7 +165,7 @@ class SkyDeepSky(
         val ly = (Galaxy.centreDistanceLy / 100).roundToInt() * 100.0
         labels.queue(
             p, 5 * dp, "sgra", "Galactic centre · Sgr A*",
-            "black hole · ≈ ${Format.num(ly, 0)} light-years" + if (e.z < 0) " · below horizon" else "",
+            "black hole · ≈ ${Format.num(ly, 0)} ly",
             0xFFFFD27A.toInt(), selected == "sgra", true,
         )
     }
@@ -182,7 +182,7 @@ class SkyDeepSky(
         val p = floatArrayOf(m[0], m[1])
         if (proj.onScreen(p)) labels.queue(
             p, m[2], "m31", "Andromeda Galaxy · M31",
-            "${Format.num(Andromeda.DISTANCE_MLY, 1)} million light-years · ≈ 6 Moons wide" + if (m[3] < 0) " · below horizon" else "",
+            "${Format.num(Andromeda.DISTANCE_MLY, 1)} million ly · ≈ 6 Moons wide",
             0xFFBFD2FF.toInt(), false, false,
         )
     }

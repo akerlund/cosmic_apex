@@ -120,7 +120,7 @@ class SkyVectors(
                 }
 
                 val speedText = labelTexts.get(v.id, frameMs) { Format.speed(speed, speedUnit) + " " + speedUnit.label }
-                labels.queue(p, core + 5 * dp, v.id, v.name, if (e.z < 0) "$speedText · below horizon" else speedText, v.color, sel, true)
+                labels.queue(p, core + 5 * dp, v.id, v.name, speedText, v.color, sel, true)
                 hits.addPoint(p[0], p[1], v.id)
             } else offscreen += OffscreenVector(v.id, v.color, e)
         }

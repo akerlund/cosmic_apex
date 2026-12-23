@@ -15,16 +15,17 @@ object SpaceFormat {
     /**
      * A length in light-years as "2.5 AU", "3,162 AU", "0.25 light-years", "26,700 light-years", "2.5 million light-years" or "2.2 billion
      * light-years". AU are kept up to 0.1 light-years (6,324 AU) and light-years under 1 get two decimals, so that no short distance is written
-     * as 0.0 light-years.
+     * as 0.0 light-years. [short] writes "ly" for the unit, as a label does.
      */
-    fun length(ly: Double): String {
+    fun length(ly: Double, short: Boolean = false): String {
         val au = ly / SpaceUnits.LY_PER_AU
+        val unit = if (short) "ly" else "light-years"
         return when {
             ly < 0.1 -> "${Format.num(au, if (au < 10) 1 else 0)} AU"
-            ly < 1000 -> "${Format.num(ly, if (ly < 1) 2 else if (ly < 10) 1 else 0)} light-years"
-            ly < 1e6 -> "${Format.num(Math.round(ly / 100.0) * 100.0, 0)} light-years"
-            ly < 1e9 -> "${Format.num(ly / 1e6, if (ly < 1e7) 1 else 0)} million light-years"
-            else -> "${Format.num(ly / 1e9, 1)} billion light-years"
+            ly < 1000 -> "${Format.num(ly, if (ly < 1) 2 else if (ly < 10) 1 else 0)} $unit"
+            ly < 1e6 -> "${Format.num(Math.round(ly / 100.0) * 100.0, 0)} $unit"
+            ly < 1e9 -> "${Format.num(ly / 1e6, if (ly < 1e7) 1 else 0)} million $unit"
+            else -> "${Format.num(ly / 1e9, 1)} billion $unit"
         }
     }
 }

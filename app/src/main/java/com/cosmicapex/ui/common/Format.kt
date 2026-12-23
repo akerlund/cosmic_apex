@@ -22,6 +22,9 @@ object Format {
     fun speed(kmS: Double, unit: SpeedUnit): String =
         if (unit == SpeedUnit.KM_S) speed(kmS) else num(kmS * unit.perKmS, 0)
 
+    /** A card's line as a label has it: "light-years" written "ly", so that the pill stays small. */
+    fun shortUnits(text: String): String = text.replace(" light-years", " ly").replace(" light-year", " ly")
+
     private val compass = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
     fun compass(azDeg: Double): String = compass[(Math.round(azDeg / 22.5).toInt() % 16 + 16) % 16]
 }

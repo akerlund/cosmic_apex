@@ -1,5 +1,6 @@
 package com.cosmicapex.ui.space
 
+import com.cosmicapex.ui.common.Format
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -41,5 +42,20 @@ class SpaceFormatTest {
         assertEquals("2.5 million light-years", SpaceFormat.length(2.5e6))
         assertEquals("54 million light-years", SpaceFormat.length(5.4e7))
         assertEquals("2.2 billion light-years", SpaceFormat.length(2.2e9))
+    }
+
+    /** A label writes the unit "ly", so that its pill is smaller; AU stay AU, and the numbers are those of the long form. */
+    @Test fun aLabelWritesLy() {
+        assertEquals("632 AU", SpaceFormat.length(0.01, short = true))
+        assertEquals("0.25 ly", SpaceFormat.length(0.25, short = true))
+        assertEquals("26,700 ly", SpaceFormat.length(26_673.0, short = true))
+        assertEquals("2.5 million ly", SpaceFormat.length(2.5e6, short = true))
+        assertEquals("2.2 billion ly", SpaceFormat.length(2.2e9, short = true))
+    }
+
+    @Test fun aCardsLineIsShortenedForItsLabel() {
+        assertEquals("≈ 53.8 million ly", Format.shortUnits("≈ 53.8 million light-years"))
+        assertEquals("±1 ly · 442 ly", Format.shortUnits("±1 light-year · 442 light-years"))
+        assertEquals("384,400 km", Format.shortUnits("384,400 km"))
     }
 }

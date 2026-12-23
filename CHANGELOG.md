@@ -11,6 +11,12 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Smaller labels
+
+- **Changed:** a label in the Sky and Space views writes light-years "ly", so its pill is smaller; the cards still spell them out
+  (`SpaceFormat.length(short = true)`, `Format.shortUnits`, 2 new tests).
+- **Removed:** a label no longer adds "below horizon" for a vector or landmark under the horizon; the ground already shows it.
+
 ### Landscape
 
 - **Added:** the app turns with the phone. The portrait lock is gone, and so is the request to stay in portrait on screens 600 dp and

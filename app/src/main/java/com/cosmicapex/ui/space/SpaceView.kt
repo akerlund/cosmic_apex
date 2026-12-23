@@ -476,7 +476,7 @@ class SpaceView(context: Context) : View(context) {
             dot(c, pc[0], pc[1], 2.4f * dp, 0xFFFFFFFF.toInt(), a)
             // only where the galaxy is the subject: from a million light-years out, the centre is just a point
             if (a > 0.3f && visible(pc, 0f) && camera.distanceLy < 1.5e6) {
-                pills.add("sgra", pc[0], pc[1], 5 * dp, "Sgr A*", "black hole · ${SpaceFormat.length(Galaxy.centreDistanceLy)}", 0xFFFFD27A.toInt(), tappable = true)
+                pills.add("sgra", pc[0], pc[1], 5 * dp, "Sgr A*", "black hole · ${SpaceFormat.length(Galaxy.centreDistanceLy, short = true)}", 0xFFFFD27A.toInt(), tappable = true)
                 picks.addPoint(pc[0], pc[1], "sgra")
             }
         }
@@ -509,7 +509,7 @@ class SpaceView(context: Context) : View(context) {
             val big = g.id in special
             glow(c, p[0], p[1], (if (big) 11f else 5f) * dp, g.color, (if (big) 0.7f else 0.4f) * a)
             dot(c, p[0], p[1], (if (big) 2.6f else 1.5f) * dp, 0xFFFFFFFF.toInt(), a)
-            if (big && a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 6 * dp, g.name, SpaceFormat.length(g.distanceLy), g.color, tappable = true)
+            if (big && a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 6 * dp, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = true)
             picks.addPoint(p[0], p[1], g.landmarkId ?: g.id)
         }
         proj(centre)?.let { p ->
@@ -534,7 +534,7 @@ class SpaceView(context: Context) : View(context) {
                 SpaceKind.BLACK_HOLE -> { c.drawCircle(p[0], p[1], 5 * dp, pLine); dot(c, p[0], p[1], 2.8f * dp, bg, 1f) }
                 else -> c.drawCircle(p[0], p[1], 8 * dp, pLine)
             }
-            if (a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 9 * dp, g.name, SpaceFormat.length(g.distanceLy), g.color, tappable = g.landmarkId != null)
+            if (a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 9 * dp, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = g.landmarkId != null)
             g.landmarkId?.let { picks.addPoint(p[0], p[1], it) }
         }
     }
@@ -547,7 +547,7 @@ class SpaceView(context: Context) : View(context) {
             val r = (1.1f + (2.2f - s.mag.toFloat()).coerceIn(0f, 3f) * 0.55f) * dp
             glow(c, p[0], p[1], r * 3.5f, 0xFFCFE0FF.toInt(), 0.45f * a)
             dot(c, p[0], p[1], r, 0xFFFFFFFF.toInt(), a)
-            if (named && s.mag < 1.0 && a > 0.3f) pills.add("star:" + s.name, p[0], p[1], r + 2 * dp, s.name, SpaceFormat.length(pos.length), 0xFFB5C6F5.toInt(), tappable = true)
+            if (named && s.mag < 1.0 && a > 0.3f) pills.add("star:" + s.name, p[0], p[1], r + 2 * dp, s.name, SpaceFormat.length(pos.length, short = true), 0xFFB5C6F5.toInt(), tappable = true)
             picks.addPoint(p[0], p[1], "star:" + s.name)
         }
     }

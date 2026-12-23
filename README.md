@@ -271,7 +271,7 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   The band's *position* is exact (the same galactic matrix as the vectors). Its *brightness* is constructed:
   0.3 + 0.7·exp(−(l/45°)²), that is strongest towards the centre, and is not a photometric model. It is dimmed below the
   horizon. It is always on and is not in the list. The band replaces the dashed purple plane line.
-- **The galactic centre**, Sgr A* (RA 266.4168°, Dec −29.0078°, NED), is marked with a warm glow and the label "≈ 26,700 light-years". It is
+- **The galactic centre**, Sgr A* (RA 266.4168°, Dec −29.0078°, NED), is marked with a warm glow and the label "black hole · ≈ 26,700 ly". It is
   0.072° from l = 0°, b = 0°, the origin of the galactic coordinates; the marker, the card, Aim there and the Space view all use the black hole's own position.
 - **Markers.** A vector is a small glowing orb, not a crosshair, so that it cannot be confused with the ring in the middle of the
   screen and so that several vectors in the same direction (Total, CMB, Local Group, Andromeda) do not pile up. The orb is a soft glow
@@ -387,7 +387,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   are hidden, not piled up, when there is no room (they return after 0.4 s of free room). The label area ends above the info box at the
   crosshair, from the frame the box appears in, so no pill slides under it. The switch "Labels" above that choice hides all labels in both views (saved); the markers and
   arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place along its edge, fades out
-  and in when it goes to another edge, and fades in when it appears; what is drawn is what can be tapped. Stars, planets and the Sun keep their plain text next to the dot.
+  and in when it goes to another edge, and fades in when it appears; what is drawn is what can be tapped. A label writes light-years "ly" to stay small (the card spells them out), and says nothing of
+  the horizon: the ground already shows what is below it. Stars, planets and the Sun keep their plain text next to the dot.
 
 ### 10. The object in the crosshair (the info box)
 
@@ -780,7 +781,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 679 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 681 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
