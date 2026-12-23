@@ -29,6 +29,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   smallest segment (a background with insets takes them over as padding); only the new choice's labels were that wide.
 - **Added:** the planets' labels in the Space view and their cards, the Earth's too, say how fast the equator turns, from the radius
   and sidereal rotation period in NASA's planetary fact sheets (`PlanetSpin`, 4 new tests).
+- **Added:** About ends with Contact, a link to the repository on GitHub, where questions, mistakes and ideas are welcome as issues.
 
 ### The Sun among the stars
 

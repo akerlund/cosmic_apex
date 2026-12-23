@@ -20,6 +20,9 @@ object About {
 
     class Section(val title: String, val paragraphs: List<String>)
 
+    /** The project on GitHub: its source code and its issues. The About page makes it a link. */
+    const val REPO_URL = "https://github.com/akerlund/cosmic_apex"
+
     fun sections(version: String): List<Section> = listOf(
         Section("What this shows", listOf(
             "Cosmic Apex shows in which direction you are moving through space, and how fast, as markers on the night sky (Sky) and as arrows from the bodies that move (Space).",
@@ -66,6 +69,9 @@ object About {
                 "that is made-up detail, kept for presentation, and the pipeline's authors say not to analyse it. The colour palette is our own.",
             "The Great Attractor and the Shapley Supercluster have no single centre: their markers are approximations. " +
                 "In Sky, the sizes of Andromeda, the Magellanic Clouds and M33 are the RC3 catalogue's D25 diameters, read at NASA HEASARC. Only Andromeda is drawn with its tilt; the others are circles of their mean diameter.",
+        )),
+        Section("Contact", listOf(
+            "Questions, mistakes and ideas are welcome as issues on GitHub, where the source code is too: $REPO_URL",
         )),
         Section("Version", listOf("Cosmic Apex v$version")),
     )

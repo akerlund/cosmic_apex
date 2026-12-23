@@ -2,6 +2,7 @@ package com.cosmicapex.ui.panels
 
 import android.content.Context
 import android.graphics.Typeface
+import android.text.util.Linkify
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -12,6 +13,7 @@ import android.widget.TextView
 import com.cosmicapex.BuildConfig
 import com.cosmicapex.R
 import com.cosmicapex.ui.menu.MenuStyle
+import java.util.regex.Pattern
 
 /**
  * The About page: a full-screen panel with the text of [About]. Opened from the logo and from the settings panel; closed with Back or with its
@@ -34,6 +36,8 @@ class AboutPage(context: Context) : FrameLayout(context) {
             })
             for (para in sec.paragraphs) col.addView(TextView(context).apply {
                 text = para; textSize = 13f; setTextColor(0xFFDDE3FA.toInt()); setLineSpacing(0f, 1.15f); setPadding(0, 4.dp(), 0, 4.dp())
+                // only the project's own address is a link: Linkify's web pattern would also take names such as SOURCES.md for addresses
+                if (About.REPO_URL in para) { Linkify.addLinks(this, Pattern.compile(Pattern.quote(About.REPO_URL)), null); setLinkTextColor(0xFF7EE0FF.toInt()) }
             })
         }
         val page = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
