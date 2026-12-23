@@ -72,6 +72,15 @@ import kotlin.math.min
 /** How often the lists and the cards are updated with new numbers. */
 private const val PANEL_REFRESH_MS = 250L
 
+/** The narrowest the zoom row may be beside the top bar: about what it has under the bar of an upright phone 411 dp wide. */
+private const val ZOOM_ROW_MIN_DP = 390f
+
+/** The lowest a panel is made when the window is very short, so that a row of it still shows. */
+private const val PANEL_MIN_DP = 72
+
+/** What an open panel leaves of the view under the top bar, at least: room for a row of labels. */
+private const val VIEW_STRIP_DP = 56
+
 // keys of the state saved with the activity (see MainActivity.onSaveInstanceState)
 private const val STATE_RATE = "rate"
 private const val STATE_MILLIS = "millis"
@@ -97,6 +106,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private val panels = PanelState()       // which panel of the bottom sheet is open: the vectors, the settings or none (never both)
     private lateinit var vectorsPanel: View
     private lateinit var settingsPanel: View
+    private lateinit var vectorsScroll: CappedScrollView    // the parts of the two panels that scroll (see capPanels)
+    private lateinit var settingsScroll: CappedScrollView
+    private lateinit var speedRow: View                     // the unit, above the vectors' list
     private lateinit var menuBar: MenuBar                // the two buttons at the top of the sheet, Vectors and Settings
     private lateinit var explain: CollapsibleRow
     private val vectorRows = mutableMapOf<String, VectorRow>()
@@ -195,7 +207,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         aboutView = AboutPage(this).apply { onOpenChanged = { applyScene() } }
         root.addView(aboutView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // The sky view needs to know what the top bar and the open panel cover, so that labels end up outside them.
-        val safeAreas = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSafeAreas() }
+        val safeAreas = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSafeAreas(); capPanels() }
         topBar.addOnLayoutChangeListener(safeAreas); sheet.addOnLayoutChangeListener(safeAreas)
         sky.addOnLayoutChangeListener(safeAreas); space.addOnLayoutChangeListener(safeAreas)
         setContentView(root)
@@ -301,9 +313,28 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.safeTop = max(0, topBar.bottom - shown.top).toFloat()
         sky.safeBottom = max(0, shown.bottom - sheet.top).toFloat()
         space.safeTop = sky.safeTop; space.safeBottom = sky.safeBottom
-        // The cards sit just under the top bar, whatever its height (in the Space view it holds the zoom row too).
+        // The cards sit just under the top bar, whatever its height (in the Space view it holds the zoom row too). They are as wide as the
+        // screen less their margins, but in a landscape window they keep to the left of the middle, so that the crosshair (Sky) or the
+        // focus (Space) stays in view, and they are never wider than reads well.
         val below = topBar.bottom - (topBar.parent as View).paddingTop + 2.dp()
-        for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let { if (it.topMargin != below) { it.topMargin = below; v.layoutParams = it } }
+        val wide = if (shown.width > shown.height) min(shown.width / 2 - 36.dp(), 560.dp()) else MATCH_PARENT
+        for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let {
+            if (it.topMargin != below || it.width != wide) { it.topMargin = below; it.width = wide; v.layoutParams = it }
+        }
+    }
+
+    /**
+     * A panel is at most 46 % of the screen's height, and scrolls if it needs more. In a short window (a phone on its side) it also leaves a strip
+     * of the view under the top bar, for a row of labels: what scrolls gets the room the window has under the top bar, less that strip, the menu
+     * bar and what is above the list.
+     */
+    private fun capPanels() {
+        val root = sheet.parent as View
+        val room = root.height - root.paddingTop - root.paddingBottom - topBar.height - menuBar.height - VIEW_STRIP_DP.dp()
+        if (room <= 0) return                                                   // not laid out yet
+        val screen = (resources.displayMetrics.heightPixels * 0.46).toInt()
+        vectorsScroll.maxPx = min(screen, room - max(speedRow.height, 48.dp())).coerceAtLeast(PANEL_MIN_DP.dp())
+        settingsScroll.maxPx = min(screen, room).coerceAtLeast(PANEL_MIN_DP.dp())
     }
 
     /** Shows the open panel of the bottom sheet (at most one) and moves the marker under the open button. Closed, only the bar is left. */
@@ -471,8 +502,12 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     // ---------------------------------------------------------------- UI
     private fun buildTopBar(): View {
         // The layout of assets/brand/header.html: on the left the wordmark with the coordinates under it, on the right three buttons, each an
-        // icon with its label under it. Sizes follow the width of the screen, as the mock-up's container units do.
-        val widthDp = resources.configuration.screenWidthDp.toFloat()
+        // icon with its label under it. Sizes follow the width of the screen, as the mock-up's container units do; in a landscape window they
+        // follow its height, the shorter side, so that the bar is as large as with the phone upright and does not fill a short screen.
+        val widthDp = min(resources.configuration.screenWidthDp, resources.configuration.screenHeightDp).toFloat()
+        // A window wide enough for the bar and the zoom row side by side has them in one row (a phone or tablet on its side); otherwise the
+        // zoom row is under the bar. The zoom row is given at least the width it has under the bar of an upright phone.
+        val oneRow = resources.configuration.screenWidthDp >= widthDp + ZOOM_ROW_MIN_DP
         val narrow = widthDp < 355f
         val iconDp = TopBarButton.iconSizeDp(widthDp); val textSp = TopBarButton.textSizeSp(widthDp)
         val gap = (widthDp * 0.02f * dp).toInt()
@@ -497,7 +532,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             textSize = textSp.coerceAtLeast(10f) - 0.8f; setTextColor(0xFFA0B6F1.toInt()); letterSpacing = 0.025f; maxLines = 2; includeFontPadding = false
         }
         brand.addView(subtitle, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = min(1.05f * widthDp / 100f, 9f).dp() })
-        bar.addView(brand, LinearLayout.LayoutParams(0, WRAP_CONTENT, if (narrow) 36f else 39f))
+        val brandShare = if (narrow) 36f else 39f; val toolsShare = if (narrow) 58f else 55f
 
         btnMode = TopBarButton(this, R.drawable.ic_sky, "Sky", iconDp, textSp).apply { setOnClickListener { setMode(!spaceMode) } }
         btnSensors = TopBarButton(this, R.drawable.ic_sensors, "Sensors", iconDp, textSp).apply { setOnClickListener { setSensors(!sky.useSensors) } }
@@ -510,12 +545,23 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         tools.addView(btnMode, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[0]))
         tools.addView(btnSensors, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[1]))
         tools.addView(btnRate, LinearLayout.LayoutParams(0, WRAP_CONTENT, w[2]))
-        bar.addView(tools, LinearLayout.LayoutParams(0, WRAP_CONTENT, if (narrow) 58f else 55f).apply { marginStart = gap })
         // The levels of the Space view under the buttons, on the same dark ground; a tap flies where the old stop buttons flew.
         zoomRow = ZoomRow(this, SpaceStops.all, intArrayOf(
             R.drawable.ic_zoom_earth, R.drawable.ic_zoom_planets, R.drawable.ic_zoom_stars, R.drawable.ic_zoom_galaxy,
             R.drawable.ic_zoom_group, R.drawable.ic_zoom_virgo, R.drawable.ic_zoom_cosmos,
         )) { space.flyToStop(it) }.apply { visibility = View.GONE }
+        if (oneRow) {
+            // the wordmark and the buttons as wide as on an upright screen of this height, and the zoom row between them (empty in Sky)
+            val inner = widthDp * dp - 2 * sidePad - gap
+            bar.setBackgroundColor(0xB3050816.toInt())
+            bar.addView(brand, LinearLayout.LayoutParams((inner * brandShare / 94f).toInt(), WRAP_CONTENT))
+            bar.addView(FrameLayout(this).apply { addView(zoomRow, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL)) },
+                LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = gap })
+            bar.addView(tools, LinearLayout.LayoutParams((inner * toolsShare / 94f).toInt(), WRAP_CONTENT).apply { marginStart = gap })
+            return bar
+        }
+        bar.addView(brand, LinearLayout.LayoutParams(0, WRAP_CONTENT, brandShare))
+        bar.addView(tools, LinearLayout.LayoutParams(0, WRAP_CONTENT, toolsShare).apply { marginStart = gap })
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(0xB3050816.toInt())
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -555,7 +601,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             background = SheetBackground(dp)
             isClickable = true                                          // a touch on the sheet is never passed on to the sky behind it
         }
-        val cap = (resources.displayMetrics.heightPixels * 0.46).toInt()      // a panel is at most this tall, and scrolls if it needs more
+        val cap = (resources.displayMetrics.heightPixels * 0.46).toInt()      // until the first layout: then see capPanels
         val side = 16.dp()
 
         // ---- Vectors: the unit stays at the top while the list scrolls
@@ -581,13 +627,15 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             refreshList(); refreshInfo(); sky.invalidate()
         }.also { it.select(unit) }
         val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(side, 0, side, 0) }
+        this.speedRow = speedRow
         speedRow.addView(TextView(this).apply {
             text = "Speed"; textSize = 14.5f; setTextColor(MenuStyle.INACTIVE); setTypeface(MenuStyle.medium())
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         speedRow.addView(unitControl)
         val vectors = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         vectors.addView(speedRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        vectors.addView(CappedScrollView(this, cap).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        vectorsScroll = CappedScrollView(this, cap).apply { addView(list) }
+        vectors.addView(vectorsScroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         // ---- Settings: what is shown besides the vectors, and the About page. Each choice is saved as before.
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(side, 0, side, 12.dp()) }
@@ -623,6 +671,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             text = "Cosmic Apex v${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " (debug build)" else ""
         })
         val settings = CappedScrollView(this, cap).apply { addView(box) }
+        settingsScroll = settings
 
         // ---- the bar: a tap on a button opens its panel (and closes the other one), or closes it if it is the open one
         menuBar = MenuBar(this) { p -> panels.toggle(p); applyPanels() }

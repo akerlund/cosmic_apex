@@ -125,8 +125,12 @@ class RuleView(context: Context, private val colour: Int?) : View(context) {
 
 /** A scroll view that is at most [maxPx] tall: short content keeps its own height, long content scrolls. */
 @SuppressLint("ViewConstructor")   // built in code only, never from XML
-class CappedScrollView(context: Context, private val maxPx: Int) : ScrollView(context) {
+class CappedScrollView(context: Context, maxPx: Int) : ScrollView(context) {
     init { isVerticalScrollBarEnabled = false; overScrollMode = OVER_SCROLL_NEVER }
+
+    /** The most it is measured to. A change lays it out again, after the layout pass it may be set in. */
+    var maxPx = maxPx
+        set(v) { if (field != v) { field = v; post { requestLayout() } } }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val size = MeasureSpec.getSize(heightSpec)

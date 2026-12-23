@@ -338,4 +338,21 @@ class GutterLayoutEdgesTest {
         // on a phone nothing changes: a third of 412 dp is well under half of what is left after the margins
         assertEquals(412 * dp * 0.33f, l.maxLabelWidth(412 * dp, 412 * dp * 0.33f), 1e-3f)
     }
+
+    /**
+     * In a short area (a phone on its side, with a panel open) a label against the top and one against the bottom share part of their height:
+     * the bottom row keeps clear of the top row's labels, as both rows keep clear of the columns'.
+     */
+    @Test fun theTwoRowsOfAShortAreaDoNotOverlap() {
+        val shortTop = 100f; val shortBottom = 250f          // 150 px for labels 100 px tall: the two rows share 50 px
+        val nearest = listOf(item("a", 500f, 120f, w = 200f), item("b", 520f, 230f, w = 200f))
+        // with sides first, the left column has room for one label, so the next two go to the rows
+        val sidesFirst = listOf(item("m", 200f, 175f), item("a", 300f, 120f, w = 200f), item("b", 320f, 230f, w = 200f))
+        for ((p, items) in listOf(Placement.NEAREST_EDGE to nearest, Placement.SIDES_FIRST to sidesFirst)) {
+            val r = layout().layout(items, W, shortTop, shortBottom, emptyList(), 1000, p)
+            assertEquals("$p", Edge.TOP, r.getValue("a").edge)
+            assertEquals("$p", Edge.BOTTOM, r.getValue("b").edge)
+            r.noneOverlap()
+        }
+    }
 }

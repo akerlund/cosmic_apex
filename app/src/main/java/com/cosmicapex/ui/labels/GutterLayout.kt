@@ -7,8 +7,9 @@ package com.cosmicapex.ui.labels
  * In a column the labels are ordered by the marker's height and each sits level with its marker; labels that would overlap are spread apart as a
  * group, centred on where they want to be (the classic cluster merge), so a bunch of markers in the same direction becomes a tidy stack. A row is
  * the same along the other axis: ordered by the markers' x, each label over (or under) its marker. The columns keep the whole height; a row
- * label is pushed past the column labels in its way, so in a corner the column's label stays and the row's moves along. A label never covers a
- * marker or another forbidden rectangle (an edge arrow): it is pushed past it.
+ * label is pushed past the column labels in its way, so in a corner the column's label stays and the row's moves along, and a label of the
+ * bottom row past those of the top row where the area is too short for both. A label never covers a marker or another forbidden rectangle (an
+ * edge arrow): it is pushed past it.
  *
  * Which edge a label goes to is the [Placement]: the column on its marker's side ([Placement.SIDES]); that column first and the row nearer the
  * marker when the column is full ([Placement.SIDES_FIRST]); or the edge nearest the marker first and the next nearest when that one is full
@@ -144,8 +145,9 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
 
     /**
      * The labels placed so far on each edge, and their arrangement. A row is solved as a column with x and y swapped, so the same cluster merge,
-     * obstacle sweeps and fallbacks serve both. The columns depend only on the markers and the obstacles; the rows also steer clear of the
-     * columns' labels, so nothing on one edge can be pushed into another.
+     * obstacle sweeps and fallbacks serve both. The edges are laid out in the order of [Edge]: the columns depend only on the markers and the
+     * obstacles; the top row also steers clear of the columns' labels, and the bottom row of those and the top row's, so nothing on one edge can
+     * be pushed into another, also where the area is too short for a label against its top and one against its bottom (a phone on its side).
      */
     private inner class Lines(private val screenW: Float, private val top: Float, private val bottom: Float, private val forbidden: List<Box>) {
         private val members = HashMap<Edge, ArrayList<Item>>()
@@ -155,58 +157,64 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
 
         /**
          * Whether [it] can go on [e] with the labels already there. [strict] (an optional label): only where they all want to be, as a column
-         * has always asked; otherwise (a mandatory one) wherever they can be without overlapping, also if that is away from their markers. A
-         * column must also leave the rows as they were: one that fitted must still fit, one that could be arranged must still be, and the new
-         * label must not land on the labels of a row that could not (a mandatory label forced there).
+         * has always asked; otherwise (a mandatory one) wherever they can be without overlapping, also if that is away from their markers. It
+         * must also leave the edges laid out after [e] as they were: one that fitted must still fit, one that could be arranged must still be,
+         * and the new label must not land on the labels of one that could not (a mandatory label forced there).
          */
         fun fits(it: Item, e: Edge, strict: Boolean): Boolean {
-            if (e.isRow) {
-                val cols = columnBoxes()
-                add(it, e)
-                val c = solve(e, cols).second
-                removeLast(e)
-                return if (strict) c.fits else c.valid
-            }
-            val rows = listOf(Edge.TOP, Edge.BOTTOM).filter { r -> members[r]?.isNotEmpty() == true }
-            val before = if (rows.isEmpty()) emptyList() else columnBoxes().let { cols -> rows.map { r -> solve(r, cols).second } }
+            val last = Edge.entries.lastOrNull { l -> l.ordinal > e.ordinal && l.isRow && members[l]?.isNotEmpty() == true }
+            val before = last?.let { l -> arrange(l) }
             add(it, e)
-            val (sorted, col) = solve(e, emptyList())
+            val now = arrange(last ?: e)
+            val (sorted, col) = now[e.ordinal]!!
             var ok = if (strict) col.fits else col.valid
-            if (ok && rows.isNotEmpty()) {
-                val i = sorted.indexOf(it)
-                val mine = boxOf(it, e == Edge.LEFT, edgeAt(e), col.tops[i])
-                val cols = columnBoxes()
-                rows.forEachIndexed { k, r ->
-                    val (rowSorted, now) = solve(r, cols)
-                    if (before[k].fits && !now.fits || before[k].valid && !now.valid) ok = false
-                    else if (!before[k].valid) rowSorted.forEachIndexed { j, s -> if (boxOf(s, r == Edge.TOP, edgeAt(r), now.tops[j]).swapped().intersects(mine)) ok = false }
+            if (ok && last != null) {
+                val i = sorted.indexOfFirst { s -> s.id == it.id }
+                val mine = screenBox(sorted[i], e, col.tops[i])
+                for (l in Edge.entries) {
+                    if (l.ordinal <= e.ordinal || l.ordinal > last.ordinal || !l.isRow) continue
+                    val was = before!![l.ordinal]!!.second
+                    val (lSorted, after) = now[l.ordinal]!!
+                    if (lSorted.isEmpty()) continue
+                    if (was.fits && !after.fits || was.valid && !after.valid) ok = false
+                    else if (!was.valid) lSorted.forEachIndexed { j, s -> if (screenBox(s, l, after.tops[j]).intersects(mine)) ok = false }
                 }
             }
             removeLast(e)
             return ok
         }
 
-        /** Where the labels of both columns go now. */
-        private fun columnBoxes(): List<Box> {
-            val out = ArrayList<Box>()
-            for (e in listOf(Edge.LEFT, Edge.RIGHT)) {
-                val (sorted, col) = solve(e, emptyList())
-                sorted.forEachIndexed { i, it -> out += boxOf(it, e == Edge.LEFT, edgeAt(e), col.tops[i]) }
+        /**
+         * The labels of each edge up to [last], in the order of [Edge], and where they go: each row clears the labels of the edges before it.
+         * The columns are solved only if a row needs them or [last] is one.
+         */
+        private fun arrange(last: Edge): Array<Pair<List<Item>, Column>?> {
+            val out = arrayOfNulls<Pair<List<Item>, Column>>(Edge.entries.size)
+            val earlier = ArrayList<Box>()
+            for (e in Edge.entries) {
+                if (e.ordinal > last.ordinal) break
+                if (!last.isRow && e != last) continue                    // a column depends on nothing else
+                val r = solve(e, earlier)
+                out[e.ordinal] = r
+                if (e != last) r.first.forEachIndexed { i, s -> earlier += screenBox(s, e, r.second.tops[i]) }
             }
             return out
         }
 
+        /** A label of [e] ([s] as [solve] sorts it, with x and y swapped on a row) at [t] along the edge, on the screen. */
+        private fun screenBox(s: Item, e: Edge, t: Float): Box = boxOf(s, e == Edge.LEFT || e == Edge.TOP, edgeAt(e), t).let { if (e.isRow) it.swapped() else it }
+
         private fun edgeAt(e: Edge) = when (e) { Edge.LEFT -> margin; Edge.RIGHT -> screenW - margin; Edge.TOP -> top; Edge.BOTTOM -> bottom }
 
-        /** The labels of [e] in the order along it (a row's with x and y swapped), and where they go; a row also clears [columns]. */
-        private fun solve(e: Edge, columns: List<Box>): Pair<List<Item>, Column> {
+        /** The labels of [e] in the order along it (a row's with x and y swapped), and where they go; a row also clears [earlier], on the screen. */
+        private fun solve(e: Edge, earlier: List<Box>): Pair<List<Item>, Column> {
             val list = members[e]
             if (list.isNullOrEmpty()) return emptyList<Item>() to Column(FloatArray(0), true)
             return if (e.isRow) {
                 val sorted = list.map { Item(it.id, it.y, it.x, it.r, it.h, it.w, it.priority) }.sortedBy { it.y }
-                val obstacles = ArrayList<Box>(forbidden.size + columns.size)
+                val obstacles = ArrayList<Box>(forbidden.size + earlier.size)
                 for (f in forbidden) obstacles += f.swapped()
-                for (c in columns) obstacles += c.swapped()
+                for (b in earlier) obstacles += b.swapped()
                 sorted to column(sorted, e == Edge.TOP, edgeAt(e), margin, screenW - margin, obstacles)
             } else {
                 val sorted = list.sortedBy { it.y }
@@ -216,13 +224,10 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
 
         fun results(): Map<String, Result> {
             val out = HashMap<String, Result>()
-            val cols = columnBoxes()
+            val all = arrange(Edge.BOTTOM)
             for (e in Edge.entries) {
-                val (sorted, col) = solve(e, cols)
-                sorted.forEachIndexed { i, it ->
-                    val b = boxOf(it, e == Edge.LEFT || e == Edge.TOP, edgeAt(e), col.tops[i])
-                    out[it.id] = Result(if (e.isRow) b.swapped() else b, e)
-                }
+                val (sorted, col) = all[e.ordinal]!!
+                sorted.forEachIndexed { i, it -> out[it.id] = Result(screenBox(it, e, col.tops[i]), e) }
             }
             return out
         }

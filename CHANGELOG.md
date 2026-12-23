@@ -11,6 +11,22 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Landscape
+
+- **Added:** the app turns with the phone. The portrait lock is gone, and so is the request to stay in portrait on screens 600 dp and
+  wider; the pose already followed the display's rotation (F12). In a landscape window the top bar keeps the size it has with the phone
+  upright (its sizes follow the shorter side), and in the Space view the zoom row sits in the bar's row, between the wordmark and the
+  buttons. A card keeps to the left of the middle, at most 560 dp wide, so that the crosshair stays in view.
+- **Added:** an open panel never reaches over the top bar and leaves a strip of the view for a row of labels; in the Space view the
+  readout at the bottom steps aside when it would leave less than a row of labels above it.
+- **Fixed:** where the label area is too short for a label against its top and one against its bottom (a phone on its side with a panel
+  open), labels of the two rows were drawn over each other; the bottom row now keeps clear of the top row's labels, as both rows keep
+  clear of the columns'. In 2,000 random short areas, the scenes with labels over each other went from 775 to 95 with Sides first and
+  from 1,362 to 106 with Nearest edge; most of those left have more mandatory labels than room (1 new test).
+- **Fixed:** in the Space view a label could cover the gesture hint at the top, upright too; while the hint shows, the labels start under it.
+- **Known:** turning the phone re-creates the activity. The session is kept, but the galaxy field and the CMB map are loaded again, and
+  the gesture hint shows again. A phone on its side has room for fewer labels, and the rows sit closer to the middle of the screen.
+
 ### Labels along every edge, and a switch for them
 
 - **Added:** where the labels go is a choice in the settings panel, saved and the same in both views (asked for by the owner: along the
@@ -144,8 +160,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 ### Android 16 and the saved session (review findings N03, N10)
 
 - **Changed:** the app targets Android 16 (API 36) and is built against it, as Google Play has required for new apps and updates since
-  31 August 2026. On screens at least 600 dp wide it asks to stay in portrait (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), which
-  Android honours until the app targets API 37. A switch's and a check box's state reach screen readers through Android 16's new call.
+  31 August 2026. On screens at least 600 dp wide it asked to stay in portrait (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`) until
+  the app was made for landscape (see Landscape above). A switch's and a check box's state reach screen readers through Android 16's new call.
 - **Fixed:** a change of dark mode, font size, display size or language, or the system ending the app in the background, lost the
   time-lapse, the Space view and its camera, the manual camera and the open card, panel or About page. They are saved with the activity
   and taken up again. The activity no longer keeps size changes to itself, so a split-screen or resized window lays the top bar out again

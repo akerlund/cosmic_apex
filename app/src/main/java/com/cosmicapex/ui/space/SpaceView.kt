@@ -140,6 +140,7 @@ class SpaceView(context: Context) : View(context) {
     /** Asks for the next picture soon, from a touch: the activity's frame loop draws it, at most [MOVING_FRAME_MS] after the last one. */
     private fun requestFrame() { frameIntervalMs = min(frameIntervalMs, MOVING_FRAME_MS) }
     private val AXIS_CLEARANCE_DP = 20f            // the labels end this far above the scale axis, clear of the screen's width written above it
+    private val HUD_MIN_LABEL_ROOM_DP = 48f        // the readout at the bottom is drawn only if it leaves at least this for a row of labels
     private var animK = 1f
 
     // rings that never change: computed once (they were rebuilt every frame)
@@ -779,9 +780,8 @@ class SpaceView(context: Context) : View(context) {
 
     /** Places and draws all pills of the frame between the top bar (with the zoom row) and the readout at the bottom. */
     private fun flushPills(c: Canvas) {
-        val top = safeTop + 6 * dp
         val bottom = hudAxisY - AXIS_CLEARANCE_DP * dp
-        pills.flush(c, width, height, top, bottom, animK, picks)
+        pills.flush(c, width, height, hudLabelsTop, bottom, animK, picks)
     }
 
     // ---------------------------------------------------------------- the readout and the stops
@@ -793,8 +793,12 @@ class SpaceView(context: Context) : View(context) {
     private var hudKey: HudKey? = null
     private val hudPic = Picture()
     private var hudAxisY = 0f                       // where the scale axis is, as the readout was last laid out: the labels end above it
+    private var hudLabelsTop = 0f                   // where the labels start: under the gesture hint while it shows
 
-    /** Records the readout into [hudPic] when what it shows has changed, and with it where the scale axis ends up. */
+    /**
+     * Records the readout into [hudPic] when what it shows has changed, and with it where the scale axis ends up. The readout steps aside when it
+     * would leave less than a row of labels above it, as in a short window with a panel open (a phone on its side).
+     */
     private fun layoutHud(now: Long) {
         val key = HudKey(
             width, height, safeTop, safeBottom,
@@ -804,15 +808,22 @@ class SpaceView(context: Context) : View(context) {
             if (!ArrowTime.toScale(directionWeight) && arrowRecs.isNotEmpty()) ArrowTime.notToScaleNote(directionWeight) else null,
         )
         if (key != hudKey) {
+            val axis = drawHudNow(null, key)
+            val labelsTop = if (key.hint) safeTop + 20 * dp + (hintLines().size - 1) * 15 * dp + 9 * dp else safeTop + 6 * dp
+            val shown = axis - AXIS_CLEARANCE_DP * dp - labelsTop >= HUD_MIN_LABEL_ROOM_DP * dp
             val rc = hudPic.beginRecording(width, height)
-            hudAxisY = drawHudNow(rc, key)
+            if (shown) drawHudNow(rc, key)
             hudPic.endRecording()
+            hudAxisY = if (shown) axis else height - safeBottom + (AXIS_CLEARANCE_DP - 6) * dp
+            hudLabelsTop = if (shown) labelsTop else safeTop + 6 * dp
             hudKey = key
         }
     }
 
-    /** Draws the readout and returns the scale axis's y. */
-    private fun drawHudNow(c: Canvas, k: HudKey): Float {
+    private fun hintLines() = TextWrap.lines("Drag to rotate · pinch to zoom · tap a level above to fly", width - 24 * dp) { halfWidth(it, 11f, false) * 2 }
+
+    /** Draws the readout and returns the scale axis's y. With no canvas it only lays the readout out, to see how much room it takes. */
+    private fun drawHudNow(c: Canvas?, k: HudKey): Float {
         // (the stops along the top are the zoom row, a view of its own above this one: see ZoomRow)
         // The readout at the bottom, from the bottom up: what is schematic, what the arrows mean, a note on the galaxy field, the break marks and
         // the backdrop, then the scale axis above them. The arrows' and the field's places are kept while they are empty, so that the axis does
@@ -826,7 +837,7 @@ class SpaceView(context: Context) : View(context) {
             val lineH = (size + 4) * dp
             var b = top - gap - (lines.size - 1) * lineH
             top = b
-            for (l in lines) { text(c, l, x, b, size, color, a, bold); b += lineH }
+            if (c != null) for (l in lines) { text(c, l, x, b, size, color, a, bold); b += lineH }
         }
         val schematic = if (k.years != null) "Straight arrows, not orbits. Disc, orbit ring and barycentre are schematic." else "Disc, orbit ring and barycentre are schematic."
         slot(schematic, 9f, 0xFF8D97C2.toInt(), 0.9f, 15 * dp, keep = true)
@@ -840,12 +851,11 @@ class SpaceView(context: Context) : View(context) {
         slot(if (k.stubs) "A break mark across an arrow: too short to draw to scale, so it is drawn longer." else null, 9f, 0xFFFFE08A.toInt(), 0.95f, 14 * dp, keep = false)
         slot(if (k.cmb) "Backdrop: the cosmic microwave background, Planck 2018 (±300 µK). Really ≈ 45 billion ly away" else null, 9f, 0xFFFFB07A.toInt(), 0.95f, 14 * dp, keep = false)
         val axisY = top - 29 * dp
+        if (c == null) return axisY
         drawScaleAxis(c, axisY)
         if (k.hint) {
             var b = safeTop + 20 * dp
-            for (l in TextWrap.lines("Drag to rotate · pinch to zoom · tap a level above to fly", maxW) { halfWidth(it, 11f, false) * 2 }) {
-                text(c, l, width / 2f, b, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1); b += 15 * dp
-            }
+            for (l in hintLines()) { text(c, l, width / 2f, b, 11f, 0xFFE8ECFF.toInt(), 0.9f, align = 1); b += 15 * dp }
         }
         return axisY
     }

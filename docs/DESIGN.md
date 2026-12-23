@@ -70,10 +70,10 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
+- [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
 **Later versions**
 
-- [ ] Landscape mode (the MVP is locked to portrait; on screens 600 dp and wider it asks Android to keep that, which Android honours until the app targets API 37)
 - [ ] Camera mode with the sky over the camera image
 - [x] A 3D view that shows how the vectors fit together, with the Earth, the Sun and the Milky Way to scale (the Space view, built; not yet looked at on a phone)
 - [ ] More stars and full constellation boundaries
@@ -216,11 +216,14 @@ This is how sensor data becomes a camera:
 The magnetometer's accuracy is monitored. If it drops to LOW or UNRELIABLE, a prompt to calibrate by drawing a figure eight
 in the air is shown.
 
-The MVP is locked to portrait mode. The sky is still drawn correctly when the phone is held in landscape, because the
-projection follows the device's own axes, but the text then ends up sideways. From targetSdk 36 Android ignores the lock on screens at least
-600 dp wide; the activity opts out of that for now (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), which keeps it in portrait there in
-compatibility mode. The opt-out ends when the app targets API 37, so landscape has to be done before then. A change of window size re-creates
-the activity, which saves and takes up the session's state, so a split-screen or resized window is laid out for its own width.
+The app turns with the phone. The pose follows the display's rotation (`PoseMath.upAndForward`), so the sky is right in every
+orientation and on a tablet whose natural orientation is landscape. In a landscape window the top bar's sizes follow the shorter side, so
+it is as large as with the phone upright, and in the Space view the zoom row sits in the bar's row when the window is wide enough for it
+(at least 390 dp beside the bar). A card keeps to the left of the middle, at most 560 dp wide, so that the crosshair stays in view. An
+open panel is at most 46 % of the screen's height and leaves at least 56 dp of the view under the top bar, for a row of labels; in the
+Space view the readout at the bottom is left out when it would leave less than 48 dp for labels above it. Turning the phone, like any
+change of window size, re-creates the activity, which saves and takes up the session's state, so a split-screen or resized window is laid
+out for its own width.
 
 The screen is kept on while the app is in front (a window flag, no permission), so that it neither dims nor locks while you hold the
 phone still and look at the sky.
@@ -414,7 +417,7 @@ The next step is to field-test 1.0. The result decides whether 1.1 should focus 
 
 ```mermaid
 flowchart LR
-  V1[1.0 First release<br/>sky view, vectors, objects, tests] -->|Polaris within 5° in the field| V2[1.1 Stable<br/>landscape mode, precession, more stars, manual place and time]
+  V1[1.0 First release<br/>sky view, vectors, objects, tests] -->|Polaris within 5° in the field| V2[1.1 Stable<br/>precession, more stars, manual place and time]
   V2 -->|no drift in 10 min| V3[1.2 Camera<br/>the sky over the camera, calibration]
   V3 -->|error under 2° with the camera| V4[1.3 Understand<br/>widget, Google Play]
 ```

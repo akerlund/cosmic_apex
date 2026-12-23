@@ -38,8 +38,7 @@ id is usually needed as well.
 `./gradlew lintDebug` runs Android Lint, the checker that ships with the Android Gradle Plugin (no extra dependency). The build turns
 every warning into an error (`app/build.gradle.kts`), CI runs it before it builds the APK, and `./gradlew check` includes it. The
 decisions that remain are written down where they are made, each with its reason: `SetTextI18n` (the UI is English only) and
-`DrawAllocation` (a few small objects once per frame) in [app/lint.xml](app/lint.xml), and the portrait lock on the activity in
-`AndroidManifest.xml`. Kotlin's official code style is selected (`kotlin.code.style=official`). A style linter such as ktlint or detekt
+`DrawAllocation` (a few small objects once per frame) in [app/lint.xml](app/lint.xml). Kotlin's official code style is selected (`kotlin.code.style=official`). A style linter such as ktlint or detekt
 is not used: it would be a build plugin, and it would want hundreds of the long lines in the code reflowed.
 
 ### On an emulator
@@ -57,7 +56,9 @@ $ANDROID_SDK_ROOT/emulator/emulator -avd apex35 -no-snapshot -no-boot-anim -gpu 
 ./gradlew installDebug
 ```
 
-`-d pixel_tablet` gives a tablet whose natural orientation is landscape (2560 × 1600), for the display rotations. The commands were
+`-d pixel_tablet` gives a tablet whose natural orientation is landscape (2560 × 1600), for the display rotations.
+`adb shell settings put system accelerometer_rotation 0` and then `adb shell settings put system user_rotation 1` turn the emulator a
+quarter turn (`0` turns it back). The commands were
 checked with `-no-window -no-audio` added, so a windowed emulator has not been tried. Use an emulator, not a phone, for narrow
 or wide windows: `adb shell wm size` on a phone makes its launcher lay out the home screen again, and icons that no longer fit
 are removed and do not come back with `wm size reset`.
@@ -78,7 +79,7 @@ PATCH must stay below 100, otherwise the build stops. The APK file is named with
 | Raise | When | Examples |
 | --- | --- | --- |
 | **PATCH** (1.0.0 → 1.0.1) | Fixes only. No new feature and no change in what the user sees or what a number means | A label overlap, a crash, a wrong citation, a typo |
-| **MINOR** (1.0.1 → 1.1.0) | A new feature or a visible change, backwards compatible. Each roadmap step in [docs/DESIGN.md](docs/DESIGN.md) is a minor version | Landscape mode, a new object, precession |
+| **MINOR** (1.0.1 → 1.1.0) | A new feature or a visible change, backwards compatible. Each roadmap step in [docs/DESIGN.md](docs/DESIGN.md) is a minor version | A new object, precession, more stars |
 | **MAJOR** (1.x → 2.0.0) | An incompatible change, such as saved settings that can no longer be read | A new storage format for the saved choices |
 
 `1.0.0` is the first release. The next gate is the field test (Polaris within 5°), after which the next MINOR version is started.
@@ -588,13 +589,15 @@ and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOU
 **Labels** are pills along the screen edges, as in the Sky view and placed by the same setting, with a thin leader line to each marker
 (`EdgePills`, which uses the same `GutterLayout`): the vectors' pills have the name and the speed with its unit, and point at the arrow's tip. An arrow that turns more
 than half a turn a second in a time-lapse (Earth's rotation, at a day a second and faster) has its pill at its start instead, where the body
-is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). When the edges are full, the labels that do not fit are
+is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). While the gesture hint
+shows at the top, the labels start under it. Where the area is too short for a label against its top and one against its bottom (a phone
+on its side with a panel open), the bottom row's labels keep clear of the top row's. When the edges are full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
 labels of planets, stars and galaxies are pills too; a planet's has its distance from the Sun, its speed round it and, on a line of its
 own, how fast its equator turns (`PlanetSpin`). Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
 
-**The zoom row** (`ZoomRow.kt`, `ZoomScale.kt`) sits under the top bar in the Space view, one column per level of `SpaceStops.all`: an icon
+**The zoom row** (`ZoomRow.kt`, `ZoomScale.kt`) sits under the top bar in the Space view (in a landscape window, in the top bar's own row), one column per level of `SpaceStops.all`: an icon
 above, a dot on a thin line shared by all seven, and the name below. The whole column is one tap target (it calls `SpaceView.flyToStop`,
 the same code the old stop chips used) and one accessibility element with its name and its selected state; the icons, the dots and the
 label are hidden from screen readers. The columns are of equal width, and the centre of column *i* is `W · (i + 0.5) / 7`. The selected
@@ -732,9 +735,13 @@ Known simplifications:
   current date. That gives an error against the horizon of up to 0.38° at the end of 2026, growing by 0.014° a year (up to 0.15° for Polaris). The Moon is the exception: it is corrected
   to J2000 and so is consistent with the stars and planets, but not with the Sun marker.
 - **The compass** is the largest source of error: 2–10° uncalibrated, up to 30° near metal. Model errors vary with the body, date and reference frame.
-- The app is locked to portrait mode. From targetSdk 36, Android ignores that on screens at least 600 dp wide unless the app asks it not
-  to; it does (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` on the activity), which keeps it in portrait there, in compatibility mode,
-  until it targets API 37.
+- **The app turns with the phone** when the phone's auto-rotate is on. In a landscape window the top bar keeps the size it has with the
+  phone upright (its sizes follow the shorter side), and in the Space view the zoom row sits in the same row, between the wordmark and the
+  buttons. A card keeps to the left of the middle, so the crosshair stays in view; an open panel leaves a strip of the view for a row of
+  labels, and in the Space view the readout at the bottom steps aside when there is no room for both it and the labels. A phone on its
+  side has room for fewer labels, so more of the optional ones are dropped, and the rows sit closer to the middle of the screen than
+  upright. Turning the phone re-creates the activity: the session is kept, but the galaxy field and the CMB map are loaded again, and the
+  gesture hint of the Space view shows again.
 - **The screen stays on while the app is in front** (`FLAG_KEEP_SCREEN_ON` on the window, set in `MainActivity.onCreate`): it does not dim and
   does not lock by itself, in both the Sky and the Space view. The flag ends when you leave the app or press the power button. There is no
   setting for it, and it needs no permission. It costs battery, since the screen is the largest consumer; a long field test should start
@@ -771,7 +778,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 649 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 650 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
