@@ -4,6 +4,7 @@ import android.content.Context
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.labels.GutterLayout
+import com.cosmicapex.ui.sky.SkyView
 
 /**
  * What the app remembers between runs, in one place: the last known position and the choices in the settings panel. The keys are the ones
@@ -45,6 +46,11 @@ class Settings(context: Context) {
     var starsByDistance: Boolean
         get() = prefs.getBoolean("stars_by_distance", false)
         set(v) { prefs.edit().putBoolean("stars_by_distance", v).apply() }
+
+    /** The Sky view's zoom: the degrees it spans across its shorter side, as the last pinch left it (saved when a pinch ends). */
+    var skyFovDeg: Double
+        get() = prefs.getFloat("sky_fov", SkyView.DEFAULT_FOV_DEG.toFloat()).toDouble().coerceIn(15.0, 140.0)
+        set(v) { prefs.edit().putFloat("sky_fov", v.toFloat()).apply() }
 
     /** The labels at the screen's edges in Sky and Space. */
     var showLabels: Boolean

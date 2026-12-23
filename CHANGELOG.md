@@ -17,6 +17,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   turn the phone, with the name and the degrees left, until the target is in the crosshair; a ring marks it on the screen. Back, manual
   mode or the Space view take the arrow away. The search does the same (`SkyGuide`; `GuideArrow`, 3 new tests; `BackStep`, 1 new test).
   Checked on a Pixel 8 Pro lying on a table: the arrow, its label and Back; following it to the target needs a hand.
+- **Changed:** the Sky view spans 60° across the screen's shorter side at first, not 90°, which on a tall phone made the long side about
+  129° wide and stretched its ends about five times; the last pinch is saved between starts.
 
 ### Search
 

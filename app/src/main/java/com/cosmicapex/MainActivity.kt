@@ -169,6 +169,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showSunPath = settings.showSunPath
         sky.showPlanetPaths = settings.showPlanetPaths
         sky.starsByDistance = settings.starsByDistance
+        sky.fovDeg = settings.skyFovDeg
+        sky.onZoomed = { settings.skyFovDeg = sky.fovDeg }
         sky.showLabels = settings.showLabels; sky.labelPlacement = settings.labelPlacement
 
         val root = FrameLayout(this)

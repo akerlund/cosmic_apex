@@ -263,6 +263,11 @@ f = (min(width, height) / 2) / tan(field of view / 2)
 ```
 
 In manual mode the camera is given by azimuth/altitude: `forward = (sin az·cos h, cos az·cos h, sin h)`.
+
+The field of view is 60° across the screen's shorter side at first, and a pinch sets it between 15° and 140°; the last pinch is saved
+between starts. It was 90°, which on a tall phone made the long side about 129° wide: a gnomonic projection stretches a direction θ from
+the centre by 1/cos²θ along the radius, about five times at 64°. At 60° the long side is about 100° and the edges are stretched 2.4 times.
+
 Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 1)` dp (see "Markers" in section 8). The *Total* vector is off by default (tick it in the list to show it).
 
 ### 8. The Milky Way, planets and labels

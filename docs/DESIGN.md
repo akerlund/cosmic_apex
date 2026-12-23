@@ -242,7 +242,8 @@ such restrictions.
 ## Rendering and UI
 
 The sky is drawn with a gnomonic projection, the same geometry as a camera lens, so that constellation lines stay straight.
-The default field of view is 90°, and you can pinch to zoom between 15° and 140°.
+The default field of view is 60° across the shorter side (90° made the long side of a tall phone about 129° and stretched its ends about
+five times), and you can pinch to zoom between 15° and 140°; the last pinch is saved.
 
 The layers are drawn in this order:
 

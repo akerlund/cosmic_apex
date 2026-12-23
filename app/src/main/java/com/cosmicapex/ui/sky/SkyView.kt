@@ -83,7 +83,14 @@ class SkyView(context: Context) : View(context) {
     /** Manual mode: viewing direction. */
     var camAz = 150.0
     var camAlt = 25.0
-    var fovDeg = 90.0
+
+    /**
+     * How many degrees the view spans across its shorter side. 60° by default: the projection keeps straight lines straight, and at 90° a tall
+     * phone's long side spanned about 129°, stretching the top and bottom about five times; at 60° it is about 100° and 2.4 times. A pinch sets it
+     * (15° to 140°), and [onZoomed] is told when a pinch ends, so that it can be saved.
+     */
+    var fovDeg = DEFAULT_FOV_DEG
+    var onZoomed: (() -> Unit)? = null
 
     /** Areas at the top and bottom that MainActivity covers with the top bar and the list. Labels are placed outside them. */
     var safeTop = 0f
@@ -278,6 +285,8 @@ class SkyView(context: Context) : View(context) {
         override fun onScale(d: ScaleGestureDetector): Boolean {
             fovDeg = (fovDeg / d.scaleFactor).coerceIn(15.0, 140.0); invalidate(); return true
         }
+
+        override fun onScaleEnd(d: ScaleGestureDetector) { onZoomed?.invoke() }
     })
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -328,6 +337,7 @@ class SkyView(context: Context) : View(context) {
     }
 
     internal companion object {
+        const val DEFAULT_FOV_DEG = 60.0
         const val ACTIVE_MS = 700L                  // the longest animation after a change is the selection's lock-on ring, 0.6 s
         const val AMBIENT_PULSE_MS = 33L
         const val AMBIENT_IDLE_MS = 250L
