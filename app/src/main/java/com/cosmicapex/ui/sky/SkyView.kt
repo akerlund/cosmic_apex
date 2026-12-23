@@ -74,8 +74,8 @@ class SkyView(context: Context) : View(context) {
         get() = labels.placement
         set(v) { labels.placement = v }
 
-    /** MainActivity says whether a vector's info card is open at the top, so that the box does not go there. */
-    var isCardOpen: () -> Boolean = { false }
+    /** MainActivity gives the lower edge of an open info card in this view's coordinates (null when none is open), so that the box keeps clear of it. */
+    var cardBottom: () -> Float? = { null }
 
     /** Manual mode: viewing direction. */
     var camAz = 150.0
@@ -253,7 +253,7 @@ class SkyView(context: Context) : View(context) {
         if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()
         aim.releaseDismissed()
         aim.resolvePin(ctx, nowMs)
-        aim.layoutAimBox(width, height, proj.cy, safeTop, safeBottom, isCardOpen())
+        aim.layoutAimBox(width, height, proj.cy, safeTop, safeBottom, cardBottom())
         labels.keepOut = aim.box()
         vectors.drawEdgeArrows(c, offscreen, selected, safeTop, safeBottom, animK)
     }

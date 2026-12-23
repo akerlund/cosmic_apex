@@ -70,7 +70,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
-- [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
+- [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
 **Later versions**
 
@@ -216,14 +216,18 @@ This is how sensor data becomes a camera:
 The magnetometer's accuracy is monitored. If it drops to LOW or UNRELIABLE, a prompt to calibrate by drawing a figure eight
 in the air is shown.
 
-The app turns with the phone. The pose follows the display's rotation (`PoseMath.upAndForward`), so the sky is right in every
-orientation and on a tablet whose natural orientation is landscape. In a landscape window the top bar's sizes follow the shorter side, so
-it is as large as with the phone upright, and in the Space view the zoom row sits in the bar's row when the window is wide enough for it
-(at least 390 dp beside the bar). A card keeps to the left of the middle, at most 560 dp wide, so that the crosshair stays in view. An
-open panel is at most 46 % of the screen's height and leaves at least 56 dp of the view under the top bar, for a row of labels; in the
-Space view the readout at the bottom is left out when it would leave less than 48 dp for labels above it. Turning the phone, like any
-change of window size, re-creates the activity, which saves and takes up the session's state, so a split-screen or resized window is laid
-out for its own width.
+The app turns with the phone. The pose follows the display's rotation (`PoseMath.upAndForward`), so the sky is right in every orientation
+and on a tablet whose natural orientation is landscape. In a landscape window with the bars (a tablet, or split screen) the top bar's sizes
+follow the shorter side, so it is as large as with the phone upright, and in the Space view the zoom row sits in the bar's row when the
+window is wide enough for it (at least 390 dp beside the bar). A card keeps to the left of the middle, at most 560 dp wide, so that the
+crosshair stays in view. On a phone on its side (a landscape window, not in split screen, on a screen whose shorter side is under 600 dp)
+the top bar and the bottom menu with its panels are left out: the view gets the whole screen, and the buttons, the Space view's levels and
+the settings are a turn of the phone away. A pinch still zooms, and the Space view's gesture hint leaves out the levels; a card sits at the
+top; Back passes over a panel that is open but not shown. Split screen is left out because an upright phone's window there is landscape
+too, and turning the phone would not bring the bars back. An open panel is at most 46 % of the screen's height and leaves at least 56 dp of
+the view under the top bar, for a row of labels; in the Space view the readout at the bottom is left out when it would leave less than 48
+dp for labels above it. Turning the phone, like any change of window size, re-creates the activity, which saves and takes up the session's
+state, so a split-screen or resized window is laid out for its own width.
 
 The screen is kept on while the app is in front (a window flag, no permission), so that it neither dims nor locks while you hold the
 phone still and look at the sky.

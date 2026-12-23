@@ -78,6 +78,8 @@ class SpaceView(context: Context) : View(context) {
     var speedUnit: SpeedUnit = SpeedUnit.KM_S
     var safeTop = 0f
     var safeBottom = 0f
+    /** Whether the row of levels is shown above the view: not on a phone on its side, and then the gesture hint does not point to it. */
+    var levelsAbove = true
     var enabledIds: () -> Set<String> = { emptySet() }
     var selectedId: () -> String? = { null }
     var onSelect: ((String) -> Unit)? = null
@@ -824,7 +826,8 @@ class SpaceView(context: Context) : View(context) {
         }
     }
 
-    private fun hintLines() = TextWrap.lines("Drag to rotate · pinch to zoom · tap a level above to fly", width - 24 * dp) { halfWidth(it, 11f, false) * 2 }
+    private fun hintLines() = TextWrap.lines(if (levelsAbove) "Drag to rotate · pinch to zoom · tap a level above to fly" else "Drag to rotate · pinch to zoom",
+        width - 24 * dp) { halfWidth(it, 11f, false) * 2 }
 
     /** Draws the readout and returns the scale axis's y. With no canvas it only lays the readout out, to see how much room it takes. */
     private fun drawHudNow(c: Canvas?, k: HudKey): Float {

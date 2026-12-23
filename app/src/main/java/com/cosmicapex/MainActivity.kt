@@ -4,6 +4,7 @@ import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.hardware.SensorManager
 import android.location.Location
@@ -194,12 +195,16 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             orientation = LinearLayout.VERTICAL; visibility = View.GONE
             background = style.rounded(0xF00A1026.toInt(), 14); clipToOutline = true
         }
-        sky.isCardOpen = { info.visibility == View.VISIBLE }
+        sky.cardBottom = { if (info.visibility == View.VISIBLE) (info.bottom - sky.top).toFloat() else null }
         root.addView(info, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
         // The message box is added after the card so that it is drawn on top of it.
         root.addView(msg, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
         sheet = buildSheet()
         root.addView(sheet, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
+        // On a phone on its side the view gets the whole screen: the top bar (with the Space view's levels), the menu bar and its lists are left
+        // out, and they are back when the phone is turned upright (turning re-creates the activity, and an open panel is taken up again). Zoom is
+        // then by pinching. A tablet keeps them, as it is often held so.
+        if (onItsSide()) { topBar.visibility = View.GONE; sheet.visibility = View.GONE; space.levelsAbove = false }
         // The card ends above the bottom menu, so that a tall card (large text on a small screen) scrolls and its actions stay in reach.
         sheet.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val lp = info.layoutParams as FrameLayout.LayoutParams
@@ -315,13 +320,13 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // Measured from the view that is shown: the other one is GONE and gets no layout, so when the app starts straight in Space
         // (the start intent) the sky's bounds are still zero and the readout at the bottom would end up under the bar.
         val shown = if (spaceMode) space else sky
-        sky.safeTop = max(0, topBar.bottom - shown.top).toFloat()
-        sky.safeBottom = max(0, shown.bottom - sheet.top).toFloat()
+        sky.safeTop = if (topBar.visibility == View.VISIBLE) max(0, topBar.bottom - shown.top).toFloat() else 0f
+        sky.safeBottom = if (sheet.visibility == View.VISIBLE) max(0, shown.bottom - sheet.top).toFloat() else 0f
         space.safeTop = sky.safeTop; space.safeBottom = sky.safeBottom
-        // The cards sit just under the top bar, whatever its height (in the Space view it holds the zoom row too). They are as wide as the
-        // screen less their margins, but in a landscape window they keep to the left of the middle, so that the crosshair (Sky) or the
-        // focus (Space) stays in view, and they are never wider than reads well.
-        val below = topBar.bottom - (topBar.parent as View).paddingTop + 2.dp()
+        // The cards sit just under the top bar, whatever its height (in the Space view it holds the zoom row too), or at the top on a phone on its
+        // side, which has no top bar. They are as wide as the screen less their margins, but in a landscape window they keep to the left of the
+        // middle, so that the crosshair (Sky) or the focus (Space) stays in view, and they are never wider than reads well.
+        val below = if (topBar.visibility == View.VISIBLE) topBar.bottom - (topBar.parent as View).paddingTop + 2.dp() else 8.dp()
         val wide = if (shown.width > shown.height) min(shown.width / 2 - 36.dp(), 560.dp()) else MATCH_PARENT
         for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let {
             if (it.topMargin != below || it.width != wide) { it.topMargin = below; it.width = wide; v.layoutParams = it }
@@ -329,7 +334,14 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     /**
-     * A panel is at most 46 % of the screen's height, and scrolls if it needs more. In a short window (a phone on its side) it also leaves a strip
+     * A phone (not a tablet: its shorter side is under 600 dp) in a landscape window of its own. A window in split screen is left out: on an
+     * upright phone it is landscape too, and turning the phone would not bring the menus back.
+     */
+    private fun onItsSide(): Boolean = !isInMultiWindowMode &&
+        resources.configuration.let { it.orientation == Configuration.ORIENTATION_LANDSCAPE && it.smallestScreenWidthDp < 600 }
+
+    /**
+     * A panel is at most 46 % of the screen's height, and scrolls if it needs more. In a short window (split screen, a tablet on its side) it also leaves a strip
      * of the view under the top bar, for a row of labels: what scrolls gets the room the window has under the top bar, less that strip, the menu
      * bar and what is above the list.
      */
@@ -404,7 +416,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     // ---------------------------------------------------------------- Back
     /** What Back does now: About, then the card, then the open panel, then Space; with none of them open it leaves the app as usual. */
     private fun backStep() = BackStep.next(
-        aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null, inSpace = spaceMode,
+        aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null && sheet.visibility == View.VISIBLE, inSpace = spaceMode,
     )
 
     private fun goBack(step: BackStep) {

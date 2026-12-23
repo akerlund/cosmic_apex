@@ -137,7 +137,7 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
      * unless that covers the crosshair, then under the top bar (see [AimBoxLayout]). Called before the labels are placed, so that they end
      * before this frame's box, not the last one's; [drawAimBox] draws it.
      */
-    fun layoutAimBox(width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardOpen: Boolean) {
+    fun layoutAimBox(width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardBottom: Float?) {
         boxShown = false
         val info = pinInfo ?: aimInfo ?: return
         val panelW = AimBoxLayout.panelWidth(width.toFloat(), dp) ?: return   // a window too narrow for the box has none
@@ -160,7 +160,7 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
         for ((l, v) in aimRows) h += max(l.height, v.height) + gap
         aimSrc?.let { h += it.height + gap }
         val left = (width - panelW) / 2
-        val top = AimBoxLayout.top(height.toFloat(), safeTop, safeBottom, h, cy, 24 * dp, 10 * dp, cardOpen) ?: return
+        val top = AimBoxLayout.top(height.toFloat(), safeTop, safeBottom, h, cy, 24 * dp, 10 * dp, cardBottom) ?: return
         boxShown = true; boxLabelW = labelW
         boxRect[0] = left; boxRect[1] = top; boxRect[2] = left + panelW; boxRect[3] = top + h
     }

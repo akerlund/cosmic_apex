@@ -13,68 +13,82 @@ class AimBoxLayoutTest {
     private val margin = 26f
 
     @Test fun withTheListAtTheCrosshairTheBoxGoesToTheTop() {
-        val top = AimBoxLayout.top(h, safeTop = 180f, safeBottom = 1100f, boxH = 450f, cy = cy, keepClear = clear, margin = margin, cardOpen = false)!!
+        val top = AimBoxLayout.top(h, safeTop = 180f, safeBottom = 1100f, boxH = 450f, cy = cy, keepClear = clear, margin = margin, cardBottom = null)!!
         assertEquals(180f + margin, top, 0.01f)
         assertTrue(top + 450f < cy - clear)   // and it leaves the crosshair clear
     }
 
     @Test fun withTheListHiddenTheBoxStaysAtTheBottom() {
-        val top = AimBoxLayout.top(h, safeTop = 180f, safeBottom = 0f, boxH = 450f, cy = cy, keepClear = clear, margin = margin, cardOpen = false)!!
+        val top = AimBoxLayout.top(h, safeTop = 180f, safeBottom = 0f, boxH = 450f, cy = cy, keepClear = clear, margin = margin, cardBottom = null)!!
         assertEquals(h - margin - 450f, top, 0.01f)
         assertTrue(top > cy + clear)
     }
 
     @Test fun withALowListTheBoxAboveItDoesNotNeedToMove() {
         // list 500 px high: the box fits between the crosshair and the list
-        val top = AimBoxLayout.top(h, 180f, 500f, 300f, cy, clear, margin, false)!!
+        val top = AimBoxLayout.top(h, 180f, 500f, 300f, cy, clear, margin, null)!!
         assertEquals(h - 500f - margin - 300f, top, 0.01f)
     }
 
     @Test fun anOpenInfoCardKeepsTheBoxOffTheTop() {
-        assertNull(AimBoxLayout.top(h, 180f, 1100f, 450f, cy, clear, margin, cardOpen = true))
+        // a card under the top bar, 180…700
+        assertNull(AimBoxLayout.top(h, 180f, 1100f, 450f, cy, clear, margin, cardBottom = 700f))
         // but a bottom place that is free is still used
-        assertEquals(h - margin - 450f, AimBoxLayout.top(h, 180f, 0f, 450f, cy, clear, margin, cardOpen = true)!!, 0.01f)
+        assertEquals(h - margin - 450f, AimBoxLayout.top(h, 180f, 0f, 450f, cy, clear, margin, cardBottom = 700f)!!, 0.01f)
+    }
+
+    // A Pixel 8 Pro on its side: 1008 px high, no top bar and no list, so no insets; crosshair at 504 ± 63. A 400 px box fits at the bottom,
+    // 582…982, below the crosshair's 567.
+    @Test fun onAPhoneOnItsSideTheBoxStaysBelowTheCard() {
+        assertEquals(582f, AimBoxLayout.top(1008f, 0f, 0f, 400f, 504f, clear, margin, cardBottom = null)!!, 0.01f)
+        // a card down to 500: the bottom place starts 82 px below it, more than the margin
+        assertEquals(582f, AimBoxLayout.top(1008f, 0f, 0f, 400f, 504f, clear, margin, cardBottom = 500f)!!, 0.01f)
+        // a card down to 556 leaves exactly the margin above 582; one down to 557 leaves less
+        assertEquals(582f, AimBoxLayout.top(1008f, 0f, 0f, 400f, 504f, clear, margin, cardBottom = 556f)!!, 0.01f)
+        assertNull(AimBoxLayout.top(1008f, 0f, 0f, 400f, 504f, clear, margin, cardBottom = 557f))
+        // a card down to 650 (as with Jupiter's card on its side) would hide the box's title: no box, rather than one under the card
+        assertNull(AimBoxLayout.top(1008f, 0f, 0f, 400f, 504f, clear, margin, cardBottom = 650f))
     }
 
     // F32: the exact example of the review: height 600, insets 70 (top) and 54 (bottom), margin 10, box height 260, crosshair at 300 ± 24
     @Test fun whenNeitherPlaceLeavesTheCrosshairClearThereIsNoBox() {
         // bottom place 276…536 and top place 80…340 both cover 276…324
-        assertNull(AimBoxLayout.top(600f, 70f, 54f, 260f, 300f, 24f, 10f, cardOpen = false))
-        assertNull(AimBoxLayout.top(600f, 70f, 54f, 260f, 300f, 24f, 10f, cardOpen = true))
+        assertNull(AimBoxLayout.top(600f, 70f, 54f, 260f, 300f, 24f, 10f, cardBottom = null))
+        assertNull(AimBoxLayout.top(600f, 70f, 54f, 260f, 300f, 24f, 10f, cardBottom = 200f))
     }
 
     @Test fun aSmallerBoxInTheSameWindowFitsAtTheBottom() {
         // 200 px: bottom place 600-54-10-200 = 336, just below the protected 324
-        assertEquals(336f, AimBoxLayout.top(600f, 70f, 54f, 200f, 300f, 24f, 10f, false)!!, 0.01f)
+        assertEquals(336f, AimBoxLayout.top(600f, 70f, 54f, 200f, 300f, 24f, 10f, null)!!, 0.01f)
         // a box whose top lands exactly on the protected edge (324) is accepted, one pixel taller is not
-        assertEquals(324f, AimBoxLayout.top(600f, 70f, 54f, 212f, 300f, 24f, 10f, false)!!, 0.01f)
-        assertNull(AimBoxLayout.top(600f, 70f, 54f, 213f, 300f, 24f, 10f, false))
+        assertEquals(324f, AimBoxLayout.top(600f, 70f, 54f, 212f, 300f, 24f, 10f, null)!!, 0.01f)
+        assertNull(AimBoxLayout.top(600f, 70f, 54f, 213f, 300f, 24f, 10f, null))
     }
 
     @Test fun aBoxTallerThanTheSafeAreaIsNeverPlacedOverTheListOrTheTopBar() {
         // the safe area is 80…536 = 456 px; a 500 px box fits nowhere, even though the crosshair is not in the way (cy far away)
-        assertNull(AimBoxLayout.top(600f, 70f, 54f, 500f, 5000f, 24f, 10f, false))
+        assertNull(AimBoxLayout.top(600f, 70f, 54f, 500f, 5000f, 24f, 10f, null))
         // an exactly fitting box is placed
-        assertEquals(80f, AimBoxLayout.top(600f, 70f, 54f, 456f, 5000f, 24f, 10f, false)!!, 0.01f)
+        assertEquals(80f, AimBoxLayout.top(600f, 70f, 54f, 456f, 5000f, 24f, 10f, null)!!, 0.01f)
     }
 
     @Test fun theTopPlaceMustAlsoStayAboveTheList() {
         // the crosshair blocks the bottom place; the top place 80…(80+150) is fine
-        assertEquals(80f, AimBoxLayout.top(600f, 70f, 54f, 150f, 450f, 24f, 10f, false)!!, 0.01f)
+        assertEquals(80f, AimBoxLayout.top(600f, 70f, 54f, 150f, 450f, 24f, 10f, null)!!, 0.01f)
         // but with the list so tall that the safe area is only 100 px, a 150 px box does not fit at the top either
-        assertNull(AimBoxLayout.top(600f, 70f, 420f, 150f, 450f, 24f, 10f, false))
+        assertNull(AimBoxLayout.top(600f, 70f, 420f, 150f, 450f, 24f, 10f, null))
     }
 
     @Test fun aShortScreenWithNoSafeInsetsStillKeepsTheCrosshairClear() {
         // landscape-like 360 px high: crosshair at 180 ± 24, box 100 px, no insets: bottom place 250…350 is clear
-        assertEquals(250f, AimBoxLayout.top(360f, 0f, 0f, 100f, 180f, 24f, 10f, false)!!, 0.01f)
+        assertEquals(250f, AimBoxLayout.top(360f, 0f, 0f, 100f, 180f, 24f, 10f, null)!!, 0.01f)
         // a 160 px box: bottom 190…350 covers the crosshair, top 10…170 covers it too → none
-        assertNull(AimBoxLayout.top(360f, 0f, 0f, 160f, 180f, 24f, 10f, false))
+        assertNull(AimBoxLayout.top(360f, 0f, 0f, 160f, 180f, 24f, 10f, null))
     }
 
     @Test fun asymmetricSafeAreasAreBothRespected() {
         // large bottom inset (a tall list), small top inset
-        val t = AimBoxLayout.top(2000f, 100f, 900f, 300f, 1000f, 60f, 20f, false)!!
+        val t = AimBoxLayout.top(2000f, 100f, 900f, 300f, 1000f, 60f, 20f, null)!!
         assertTrue(t >= 120f && t + 300f <= 2000f - 900f - 20f)
         assertTrue(t + 300f <= 1000f - 60f || t >= 1000f + 60f)
     }

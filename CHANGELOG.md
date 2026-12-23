@@ -11,6 +11,17 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### No menus on a phone on its side
+
+- **Changed:** on a phone on its side the top bar (the buttons and the Space view's levels), the menu bar at the bottom (Vectors and
+  Settings) and its panels are left out, so the sky or space gets the whole screen; a pinch still zooms, and a card sits at the top.
+  Turning the phone upright brings them back, with an open panel as it was. A tablet (shorter side 600 dp or more) and a window in split
+  screen keep them. Checked on an emulator as a phone, as a tablet and in a short wide window of its own (freeform), and on a Pixel 8 Pro
+  turned by hand: no bars in the Sky and Space views or with a card open, Back passes over the hidden panel, and the bars and an open
+  panel are back when the phone is upright.
+- **Fixed:** the info box for the object in the crosshair could sit under an open card's lower part, as the card reaches far down on a
+  phone on its side; the box now keeps below the card or is left out (`AimBoxLayout.top` takes the card's lower edge, 1 new test).
+
 ### Smaller labels
 
 - **Changed:** a label in the Sky and Space views writes light-years "ly", so its pill is smaller; the cards still spell them out

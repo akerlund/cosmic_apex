@@ -406,8 +406,9 @@ object's colour, and a box at the bottom (above the list) shows:
 | Landmark | the first lines of its card and its source |
 
 **Where the box goes** (`AimBoxLayout.kt`): just above the list, unless that would cover the crosshair (the crosshair is in the middle of
-the screen, often right at the list's top edge). Then it goes to the top, under the top bar. While a vector's info card is open (it uses
-the top) the box is not placed there. A place is only used if the whole box is between the top bar and the list (with a margin) and clear of
+the screen, often right at the list's top edge). Then it goes to the top, under the top bar. While an info card is open (it uses the top)
+the box is not placed there, and above the list only below the card, which on a phone on its side reaches far down the short screen. A
+place is only used if the whole box is between the top bar and the list (with a margin) and clear of
 the crosshair; if neither place qualifies there is no box (a tapped object is still pinned and ringed). The box can be switched off with
 the switch "Object info" in the settings panel; the choice is saved. With it off, the ring
 is shown only in Sensors mode, as before.
@@ -593,8 +594,8 @@ and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOU
 (`EdgePills`, which uses the same `GutterLayout`): the vectors' pills have the name and the speed with its unit, and point at the arrow's tip. An arrow that turns more
 than half a turn a second in a time-lapse (Earth's rotation, at a day a second and faster) has its pill at its start instead, where the body
 is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). While the gesture hint
-shows at the top, the labels start under it. Where the area is too short for a label against its top and one against its bottom (a phone
-on its side with a panel open), the bottom row's labels keep clear of the top row's. When the edges are full, the labels that do not fit are
+shows at the top, the labels start under it. Where the area is too short for a label against its top and one against its bottom (a short
+split-screen window with a panel open), the bottom row's labels keep clear of the top row's. When the edges are full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector and the Earth are always labelled. The
 labels of planets, stars and galaxies are pills too; a planet's has its distance from the Sun, its speed round it and, on a line of its
 own, how fast its equator turns (`PlanetSpin`); each of the two lines wraps on its own, and a number stays with its unit. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
@@ -738,11 +739,14 @@ Known simplifications:
   current date. That gives an error against the horizon of up to 0.38° at the end of 2026, growing by 0.014° a year (up to 0.15° for Polaris). The Moon is the exception: it is corrected
   to J2000 and so is consistent with the stars and planets, but not with the Sun marker.
 - **The compass** is the largest source of error: 2–10° uncalibrated, up to 30° near metal. Model errors vary with the body, date and reference frame.
-- **The app turns with the phone** when the phone's auto-rotate is on. In a landscape window the top bar keeps the size it has with the
-  phone upright (its sizes follow the shorter side), and in the Space view the zoom row sits in the same row, between the wordmark and the
-  buttons. A card keeps to the left of the middle, so the crosshair stays in view; an open panel leaves a strip of the view for a row of
-  labels, and in the Space view the readout at the bottom steps aside when there is no room for both it and the labels. A phone on its
-  side has room for fewer labels, so more of the optional ones are dropped, and the rows sit closer to the middle of the screen than
+- **The app turns with the phone** when the phone's auto-rotate is on. On a phone on its side the view gets the whole screen: the top bar
+  (with the Space view's levels) and the menu bar at the bottom (Vectors and Settings) are left out. To change a setting or a level, turn
+  the phone upright again, and an open panel is back as it was; in the Space view a pinch still zooms. A tablet on its side, or a window in
+  split screen, keeps both bars: in a landscape window the top bar keeps the size it has upright (its sizes follow the shorter side), and
+  in the Space view the zoom row sits in the same row, between the wordmark and the buttons. A card keeps to the left of the middle, so the
+  crosshair stays in view. In a short window an open panel leaves a strip of the view for a row of labels, and in
+  the Space view the readout at the bottom steps aside when there is no room for both it and the labels. A phone on its side has room for
+  fewer labels, so more of the optional ones are dropped, and the rows sit closer to the middle of the screen than
   upright. Turning the phone re-creates the activity: the session is kept, but the galaxy field and the CMB map are loaded again, and the
   gesture hint of the Space view shows again.
 - **The screen stays on while the app is in front** (`FLAG_KEEP_SCREEN_ON` on the window, set in `MainActivity.onCreate`): it does not dim and
@@ -781,7 +785,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 681 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 682 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

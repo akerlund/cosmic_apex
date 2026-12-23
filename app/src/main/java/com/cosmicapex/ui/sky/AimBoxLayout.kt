@@ -5,24 +5,26 @@ import kotlin.math.max
 /**
  * Where the info box for the object in the crosshair goes. It sits just above the list at the bottom, unless that would cover the crosshair (the
  * crosshair is in the middle of the screen, which is often right at the top edge of the list); then it goes to the top, under the top bar.
- * While an info card for a vector is open (it occupies the top) the box is not placed there. A place is only used if the whole box is inside the
- * safe area (between the top bar and the list, with a margin) and clear of the crosshair; if neither place qualifies there is no box.
+ * While an info card is open (it occupies the top) the box is not placed there, and at the bottom only below the card: on a phone on its side the
+ * card reaches far down the short screen. A place is only used if the whole box is inside the safe area (between the top bar and the list, with
+ * a margin) and clear of the crosshair; if neither place qualifies there is no box.
  * Pure Kotlin, unit tested.
  */
 object AimBoxLayout {
     /**
      * The y of the box's top edge, or null if there is no place that leaves the crosshair clear.
-     * [keepClear] is the half-height of the zone round the crosshair (screen centre [cy]) that the box must not cover.
+     * [keepClear] is the half-height of the zone round the crosshair (screen centre [cy]) that the box must not cover. [cardBottom] is the lower
+     * edge of an open info card, or null when there is none.
      */
     fun top(
-        height: Float, safeTop: Float, safeBottom: Float, boxH: Float, cy: Float, keepClear: Float, margin: Float, cardOpen: Boolean,
+        height: Float, safeTop: Float, safeBottom: Float, boxH: Float, cy: Float, keepClear: Float, margin: Float, cardBottom: Float?,
     ): Float? {
         val minTop = safeTop + margin
         val maxBottom = height - safeBottom - margin
         fun fits(top: Float) = top >= minTop - EPS && top + boxH <= maxBottom + EPS && !(top < cy + keepClear && top + boxH > cy - keepClear)
         val bottomTop = maxBottom - boxH
-        if (fits(bottomTop)) return bottomTop
-        if (!cardOpen && fits(minTop)) return minTop
+        if (fits(bottomTop) && (cardBottom == null || bottomTop >= cardBottom + margin - EPS)) return bottomTop
+        if (cardBottom == null && fits(minTop)) return minTop
         return null
     }
 
