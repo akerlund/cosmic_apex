@@ -144,8 +144,9 @@ class EdgePills(private val dp: Float) {
     private fun measure(q: Req, maxInner: Int): PillText {
         cache[q.id]?.takeIf { it.name == q.name && it.line2 == q.line2 && it.maxInner == maxInner }?.let { return it }
         tpName.textSize = 12.5f * dp; tpSub.textSize = 11f * dp
+        // each line of the text (a planet's second line has two: its orbit and its equator) may wrap to two
         fun build(text: String, paint: TextPaint) = StaticLayout.Builder.obtain(text, 0, text.length, paint, maxInner)
-            .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
+            .setMaxLines(2 * (1 + text.count { it == '\n' })).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
         val nl = build(q.name, tpName)
         val sl = build(q.line2, tpSub)
         fun widest(l: StaticLayout): Float { var m = 0f; for (i in 0 until l.lineCount) m = max(m, l.getLineWidth(i)); return m }

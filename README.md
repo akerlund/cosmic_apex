@@ -596,7 +596,7 @@ shows at the top, the labels start under it. Where the area is too short for a l
 on its side with a panel open), the bottom row's labels keep clear of the top row's. When the edges are full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector and the Earth are always labelled. The
 labels of planets, stars and galaxies are pills too; a planet's has its distance from the Sun, its speed round it and, on a line of its
-own, how fast its equator turns (`PlanetSpin`). Single stars are named only up to 30,000 light-years out (fully up to 3,000):
+own, how fast its equator turns (`PlanetSpin`); each of the two lines wraps on its own, and a number stays with its unit. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
 
 **The zoom row** (`ZoomRow.kt`, `ZoomScale.kt`) sits under the top bar in the Space view (in a landscape window, in the top bar's own row), one column per level of `SpaceStops.all`: an icon

@@ -226,11 +226,15 @@ class SpaceView(context: Context) : View(context) {
     private fun refreshWorld(ctx: Ctx) {
         if (abs(simMillis - worldEpoch) < WORLD_REFRESH_MS && speedUnit == worldUnit && latDeg == worldLat && lonDeg == worldLon) return
         worldEpoch = simMillis; worldUnit = speedUnit; worldLat = latDeg; worldLon = lonDeg; worldVersion++
+        // a planet's pill has two lines, the orbit and the equator, each of which may wrap; a number and its unit stay together (a no-break
+        // space, and word joiners round the slash of km/s, which is a place to break a line otherwise)
+        val unit = "\u00A0" + speedUnit.label.replace("/", "\u2060/\u2060")
         bodyStates = (Planets.all + Planets.earth).map { pl ->
             val world = SpaceScene.planet(pl, simMillis)
             val vel = if (pl === Planets.earth) ctx.orbitKmS else Planets.heliocentricVelocityKmS(pl, simMillis)
-            val spin = PlanetSpin.equatorKmS(pl)?.let { "\nequator ${Format.speed(it, speedUnit)} ${speedUnit.label}" } ?: ""
-            BodyState(pl, world, vel, pl.id == "earth", "${Format.num(world.length / SpaceUnits.LY_PER_AU, 1)} AU · ${Format.speed(vel.length, speedUnit)} ${speedUnit.label}$spin")
+            val spin = PlanetSpin.equatorKmS(pl)?.let { "\nequator ${Format.speed(it, speedUnit)}$unit" } ?: ""
+            val orbit = "${Format.num(world.length / SpaceUnits.LY_PER_AU, 1)}\u00A0AU · ${Format.speed(vel.length, speedUnit)}$unit"
+            BodyState(pl, world, vel, pl.id == "earth", orbit + spin)
         }
         vectorList = BodyVectors.all(ctx)
         vectorsLater = BodyVectors.all(Ctx(simMillis + ArrowLabelAnchor.PROBE_MS, latDeg, lonDeg)).associate { it.motion.id to it.velocityKmS }

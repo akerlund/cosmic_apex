@@ -49,6 +49,8 @@ the review is now a test (`GutterLayoutConflictTest`, `LabelMotionTest`, 28 new 
 - **Fixed:** turning the labels off and on again kept their old places and waits; they are now forgotten, as on a first start.
 - **Fixed (N12):** under about 126 dp the text of a label kept a floor of 24 dp, so the two columns were drawn over each other again; a
   window that narrow now shows no labels.
+- **Fixed:** in the Space view a planet's equator speed was cut off when its distance and speed round the Sun took two lines (in km/h at
+  360 and 412 dp); each of the two lines now wraps on its own, and a number stays with its unit.
 - **Changed:** a layout with 20 labels allocated 130–160 KB with the rows allowed (about 6 times as much as before them); it now
   allocates about 1 KB, and takes a fifth of the time.
 

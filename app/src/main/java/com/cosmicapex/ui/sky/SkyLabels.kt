@@ -72,8 +72,9 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
     private fun pillText(q: LabelReq, maxInner: Int): PillText {
         pillCache[q.id]?.takeIf { it.name == q.name && it.line2 == q.line2 && it.maxInner == maxInner }?.let { return it }
         tpPillName.textSize = 12.5f * dp; tpPillSub.textSize = 11f * dp
+        // each line of the text may wrap to two
         fun build(text: String, paint: TextPaint) = StaticLayout.Builder.obtain(text, 0, text.length, paint, maxInner)
-            .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
+            .setMaxLines(2 * (1 + text.count { it == '\n' })).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
         val nl = build(q.name, tpPillName)
         val sl = build(q.line2, tpPillSub)
         fun widest(l: StaticLayout): Float { var m = 0f; for (i in 0 until l.lineCount) m = max(m, l.getLineWidth(i)); return m }
