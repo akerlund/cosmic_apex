@@ -11,13 +11,17 @@ import kotlin.math.abs
 /** What the info box shows for the object in the crosshair. [rows] are (label, value); [source] is a short line saying where the numbers come from. */
 class AimInfo(val title: String, val subtitle: String, val rows: List<Pair<String, String>>, val source: String, val color: Int)
 
-/** Builds the [AimInfo] for a star, planet, the Sun, the Moon or a landmark. Distances and masses of the stars are in [StarFacts]. */
+/**
+ * Builds the [AimInfo] for a star, a planet, the Sun, the Moon, a landmark, a vector or the Andromeda Galaxy. Distances and masses of the stars
+ * are in [StarFacts].
+ */
 object AimFacts {
     /** Light-minutes per astronomical unit: 149,597,870,700 m / 299,792,458 m/s / 60 (IAU 2012 definition of the AU). */
     const val LIGHT_MINUTES_PER_AU = SpaceUnits.KM_PER_AU / SpaceUnits.C_KM_S / 60.0
     const val SUN = "sun"
     const val MOON = "moon"
     const val EARTH = "earth"
+    const val ANDROMEDA = "andromeda"
 
     private fun f(x: Double, d: Int) = NumberText.format(x, d)
 
@@ -25,6 +29,8 @@ object AimFacts {
         is Star -> star(ref)
         is Planet -> planet(ref, ctx)
         is Landmark -> landmark(ref, ctx)
+        is MotionVector -> vector(ref, ctx)
+        ANDROMEDA -> andromeda()
         SUN -> sun(ctx)
         EARTH -> earth(ctx)
         MOON -> moon(ctx)
@@ -128,6 +134,28 @@ object AimFacts {
             "Lit" to "${f(Moon.illuminatedFraction(ctx.epochMillis) * 100, 0)} %",
         )
         return AimInfo("Moon", Moon.phaseName(ctx.epochMillis), rows, "Position and distance: Schlyter's elements, see docs/SOURCES.md.", 0xFFE8ECFF.toInt())
+    }
+
+    /**
+     * A vector's marker: how fast, in both units as for the planets, relative to what and how well it is known; its card has the rest. A
+     * vector without a source row of its own has its sources in its card and in docs/SOURCES.md, and the box then has no source line.
+     */
+    fun vector(v: MotionVector, ctx: Ctx): AimInfo {
+        val kmS = v.speedKmS(ctx)
+        val rows = listOf("Reference frame" to v.reference, "Uncertainty" to v.uncertainty)
+        val src = v.extraFacts?.invoke(ctx)?.firstOrNull { it.first == "Source" }?.second ?: ""
+        return AimInfo(v.name, "${f(kmS, if (kmS < 1) 3 else 1)} km/s · ${f(kmS * 3600, 0)} km/h", rows, src, v.color)
+    }
+
+    /** The Andromeda Galaxy, the ellipse of the Sky view (and the marker of its vector, which is at its centre), from the values in [Andromeda]. */
+    fun andromeda(): AimInfo {
+        val rows = listOf(
+            "Size on the sky" to "${f(Andromeda.MAJOR_DEG, 1)}° × ${f(Andromeda.MINOR_DEG, 1)}°, ≈ ${f(Andromeda.MAJOR_DEG / Andromeda.MOON_DEG, 0)} full Moons long",
+            "Approaching" to "${f(-Andromeda.RADIAL_VELOCITY_HELIO_KMS, 0)} km/s along our line of sight; ${f(-Andromeda.RADIAL_VELOCITY_MW_KMS, 0)} km/s " +
+                "relative to the Milky Way",
+        )
+        val src = "Distance: McConnachie et al. 2005. Size: RC3 (the D25 ellipse). Speeds: van der Marel & Guhathakurta 2008; van der Marel et al. 2012."
+        return AimInfo("Andromeda Galaxy · M31", "Galaxy · ${f(Andromeda.DISTANCE_MLY, 2)} million light-years", rows, src, 0xFFBFD2FF.toInt())
     }
 
     fun landmark(lm: Landmark, ctx: Ctx): AimInfo {

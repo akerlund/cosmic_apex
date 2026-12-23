@@ -404,7 +404,7 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
 ### 10. The object in the crosshair (the info box)
 
 The ring in the middle of the screen (in both Sensors and Manual mode) picks the object nearest to the centre of the screen from the
-stars, planets, the Sun, the Moon and the landmarks. A new object is taken when it is within 22 dp of the centre; it is kept until it is
+stars, planets, the Sun, the Moon, the landmarks, the vectors' markers, the Andromeda Galaxy and the galactic centre. A new object is taken when it is within 22 dp of the centre; it is kept until it is
 more than 34 dp away or another is 8 dp nearer, and stays for 0.4 s after it has gone, so the box does not flicker. The ring takes the
 object's colour, and a box at the bottom (above the list) shows:
 
@@ -414,7 +414,9 @@ object's colour, and a box at the bottom (above the list) shows:
 | Planet | distance now in AU, light-minutes and million km |
 | The Sun | **when it rises, when it sets**, length of the day, the highest point and the altitude now (local time, for your place and date, `SunTimes`; "does not set" / "does not rise" at the poles); distance now (the Earth's orbit is not circular, 0.983–1.017 AU); mass 1 (the unit) |
 | The Moon | distance now in km and light-seconds, phase, lit fraction |
-| Landmark | the first lines of its card and its source |
+| Landmark | the first lines of its card and its source; the galactic centre (Sgr A*) has its landmark's box |
+| Vector | its speed in km/s and km/h, what it is relative to and how well it is known, and its source when it has a row of its own (the card has the rest) |
+| Andromeda Galaxy | distance (McConnachie et al. 2005), size on the sky (RC3's D25 ellipse, ≈ 6 full Moons long) and how fast it approaches: 301 km/s along our line of sight, 109 km/s relative to the Milky Way (van der Marel & Guhathakurta 2008; van der Marel et al. 2012). Andromeda's vector sits on the galaxy, so its marker gives this box too |
 
 **Where the box goes** (`AimBoxLayout.kt`): just above the list, unless that would cover the crosshair (the crosshair is in the middle of
 the screen, often right at the list's top edge). Then it goes to the top, under the top bar. While an info card is open (it uses the top)
@@ -816,7 +818,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 703 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 707 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

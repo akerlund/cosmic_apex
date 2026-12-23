@@ -37,6 +37,37 @@ class AimFactsTest {
         assertEquals(8.3, row(i, "Distance now").substringAfter("· ").substringBefore(" light").toDouble(), 0.3)
     }
 
+    @Test fun aVectorsBoxGivesItsSpeedInBothUnitsAndWhatItIsRelativeTo() {
+        val i = AimFacts.vector(Motions.all.first { it.id == "cmb" }, ctx)
+        assertEquals("Solar system vs CMB", i.title)
+        assertEquals("369.8 km/s · 1,331,352 km/h", i.subtitle)      // Planck 2018's 369.82 km/s, times 3600 s
+        assertEquals("solar system barycentre relative to the background radiation", row(i, "Reference frame"))
+        assertEquals("±0.11 km/s", row(i, "Uncertainty"))
+        assertEquals("its sources are in its card", "", i.source)
+    }
+
+    @Test fun aVectorWithASourceRowShowsItInTheBox() {
+        val i = AimFacts.vector(Motions.all.first { it.id == "nose" }, ctx)
+        assertEquals("25.4 km/s · 91,440 km/h", i.subtitle)
+        assertEquals("IBEX helium flow: Bzowski et al. 2015 (arXiv:1510.04835), McComas et al. 2015", i.source)
+    }
+
+    @Test fun andromedasBoxGivesItsDistanceSizeAndApproach() {
+        val i = AimFacts.andromeda()
+        assertEquals("Andromeda Galaxy · M31", i.title)
+        assertEquals("Galaxy · 2.56 million light-years", i.subtitle)
+        // RC3: D25 = 10^3.28 × 0.1′ = 190.5′ = 3.18°, and 190.5′ / 10^0.49 = 61.7′ = 1.03°; 3.18° is 6.1 full Moons of 0.52°
+        assertEquals("3.2° × 1.0°, ≈ 6 full Moons long", row(i, "Size on the sky"))
+        assertEquals("301 km/s along our line of sight; 109 km/s relative to the Milky Way", row(i, "Approaching"))
+        assertTrue(i.source, "McConnachie" in i.source && "RC3" in i.source && "van der Marel" in i.source)
+    }
+
+    @Test fun theCrosshairHasABoxForEveryVectorAndromedaAndTheGalacticCentre() {
+        for (v in Motions.all) assertEquals(v.id, v.name, AimFacts.build(v, ctx)?.title)
+        assertEquals("Andromeda Galaxy · M31", AimFacts.build(AimFacts.ANDROMEDA, ctx)?.title)
+        assertEquals("Sgr A* (black hole, imaged 2022)", AimFacts.build(Landmarks.byId.getValue("sgra"), ctx)?.title)
+    }
+
     private fun minutes(hhmm: String) = hhmm.substringBefore(":").toInt() * 60 + hhmm.substringAfter(":").toInt()
 
     /** USNO (aa.usno.navy.mil, rstt/oneday) for Gothenburg on 2026-12-21: rise 08:54, set 15:27, local time (UTC+1). */

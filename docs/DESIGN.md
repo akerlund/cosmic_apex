@@ -55,7 +55,8 @@ Pro, but the pointing accuracy has not yet been measured in the field.
   ecliptic poles
 - [x] A pulse of light that runs along the ecliptic in the direction the Sun moves
 - [x] An info box for the object in the crosshair: distance and mass of the stars (Hipparcos parallaxes; masses from published
-  papers where one was found), distance now for planets, the Sun and the Moon
+  papers where one was found), distance now for planets, the Sun and the Moon, the speed of a vector, and the Andromeda Galaxy and the
+  galactic centre
 - [x] Info card: speed, altitude and direction right now, RA/Dec, the nearest bright star, an explanation and the source
 - [x] Antapex ("where we come from") for the selected vector
 - [x] Location from GPS or network, saved locally, Stockholm as the default
@@ -263,7 +264,8 @@ The layers are drawn in this order:
    before any overlap, and the selected one chooses first. A switch hides all labels. The selected vector gets a locking ring and a faint arc from "where we come
    from" to the marker (`ui/sky/TravelArc.kt`, a symbol, not a path)
 7. Arrows at the screen edge for vectors outside the picture (a small orb with a chevron), kept below the top bar and above the list
-8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass
+8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass (for a vector,
+   its speed and what it is relative to)
    (`AimFacts.kt`, `StarFacts.kt`). The box sits above the list, or at the top if that would cover the ring (`AimBoxLayout.kt`);
    a switch in the settings panel ("Object info") turns it off. Tapping a star, planet or the Sun opens the same box for it; tapping the box or empty sky closes it
 

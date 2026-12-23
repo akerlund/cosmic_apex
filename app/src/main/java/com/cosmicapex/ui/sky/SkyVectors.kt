@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Vec3
@@ -29,7 +30,7 @@ data class OffscreenVector(val id: String, val color: Int, val enu: Vec3)
 class SkyVectors(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float,
     private val labels: SkyLabels, private val labelTexts: TextCache,
-    private val hits: HitTargets,
+    private val hits: HitTargets, private val aim: SkyAim,
 ) {
     private class EdgeArrow(val id: String, val color: Int, val px: Float, val py: Float, val dx: Float, val dy: Float)
 
@@ -107,6 +108,9 @@ class SkyVectors(
 
             if (p != null && proj.onScreen(p)) {
                 drawOrb(c, p[0], p[1], core, v.color)
+                // a candidate for the info box at the crosshair. Andromeda's vector sits on the galaxy, so its box is the galaxy's, which gives
+                // the approach too
+                aim.considerAim(if (v.id == "m31") AimFacts.ANDROMEDA else v, p, proj.cx, proj.cy)
                 if (sel) {
                     // a thin ring that locks on (shrinks into place in 0.25 s), and one ring that fades outwards, once
                     val lock = (1f - (sinceSel / 0.25).toFloat()).coerceIn(0f, 1f)

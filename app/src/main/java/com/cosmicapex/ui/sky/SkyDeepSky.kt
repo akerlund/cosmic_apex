@@ -6,11 +6,13 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Andromeda
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.DEG
 import com.cosmicapex.astro.Galaxy
+import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.LocalFrame
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.cmb.CmbChoice
@@ -29,11 +31,13 @@ import kotlin.math.tan
 /**
  * The far background of the Sky view: the cosmic microwave background map (when chosen), the schematic Milky Way band along the galactic
  * plane, the Andromeda Galaxy at its true angular size next to a full Moon, and the galactic centre. Each gradient is made once as a unit
- * circle that is scaled and tinted per blob, so nothing is allocated per frame.
+ * circle that is scaled and tinted per blob, so nothing is allocated per frame. The Andromeda Galaxy and the galactic centre are candidates
+ * for the info box at the crosshair ([SkyAim.considerAim]).
  */
 class SkyDeepSky(
-    private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float, private val labels: SkyLabels,
+    private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float, private val labels: SkyLabels, private val aim: SkyAim,
 ) {
+    private val sgra = Landmarks.byId.getValue("sgra")     // the galactic centre's box is its landmark's, which has no marker of its own
 
     // The Milky Way: a single unit gradient that is scaled and coloured per blob, so nothing is allocated per frame
     private val mwShader = RadialGradient(
@@ -100,6 +104,7 @@ class SkyDeepSky(
     fun drawAndromeda(c: Canvas, frame: LocalFrame) {
         val centre = frame.toEnu(Andromeda.dir)
         val pc = proj.project(centre) ?: return
+        if (proj.onScreen(pc)) aim.considerAim(AimFacts.ANDROMEDA, pc, proj.cx, proj.cy)
         val axis = Andromeda.axisDir(Andromeda.POSITION_ANGLE_DEG)
         val end = frame.toEnu((Andromeda.dir + axis * tan(Andromeda.MAJOR_DEG / 2 * DEG)).normalized())
         val pe = proj.project(end) ?: return
@@ -149,6 +154,7 @@ class SkyDeepSky(
     fun drawGalacticCentre(c: Canvas, ctx: Ctx, selected: String?) {
         val e = ctx.frame.toEnu(Galaxy.sgrADir)
         val p = proj.projectOnScreen(e) ?: return
+        aim.considerAim(sgra, p, proj.cx, proj.cy)
         val dim = if (e.z < 0) 0.5f else 1f
         val glow = 26 * dp
         c.save(); c.translate(p[0], p[1]); c.scale(glow, glow)

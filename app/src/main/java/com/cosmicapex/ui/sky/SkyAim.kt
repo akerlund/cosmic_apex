@@ -13,9 +13,11 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * The object in the crosshair and the info box for it. Stars, planets, the Sun and the Moon are candidates: each frame the layers call
- * [considerAim] (nearest to the centre wins) and [addPick] (can be tapped); once they all have, [resolveAim] picks the object and
- * [layoutAimBox] places the box for it, before the labels, which end before it; [drawAimBox] then shows its facts above the list. A tap on a candidate pins its box ([pinAt]); a tap on the box closes it ([dismissBox]).
+ * The object in the crosshair and the info box for it. Stars, planets, the Sun, the Moon, the landmarks, the vectors' markers, the Andromeda
+ * Galaxy and the galactic centre are candidates: each frame the layers call [considerAim] (nearest to the centre wins) and [addPick] (can be
+ * tapped); once they all have, [resolveAim] picks the object and [layoutAimBox] places the box for it, before the labels, which end before it;
+ * [drawAimBox] then shows its facts above the list. A tap on one without a card of its own (a star, a planet, the Sun) pins its box ([pinAt]); a
+ * tap on the box closes it ([dismissBox]).
  */
 class SkyAim(private val dp: Float, private val paints: SkyPaints) {
 
@@ -38,7 +40,7 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
     private var aimBestD = Float.MAX_VALUE      // nearest candidate this frame
     private var aimBestRef: Any? = null
     private var aimCurD = Float.MAX_VALUE       // where the shown object is this frame
-    var aimRef: Any? = null                 // the object being shown (Star, Planet, Landmark, or AimFacts.SUN / MOON)
+    var aimRef: Any? = null                 // the object being shown (Star, Planet, Landmark, MotionVector, or AimFacts.SUN / MOON / ANDROMEDA)
         private set
     private var aimLostAtMs = 0L
     private val aimCache = FactsCache(AimFacts::build)

@@ -117,11 +117,11 @@ class SkyView(context: Context) : View(context) {
     fun stopGuide() { guide.stop(); invalidate() }
     val guiding get() = guide.active
     private val dayPaths = SkyDayPaths(proj, paints, dp)
-    private val deepSky = SkyDeepSky(proj, paints, dp, labels)
+    private val deepSky = SkyDeepSky(proj, paints, dp, labels, aim)
     private val pulses = SkyPulses(proj, paints, dp)
     private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses)
     private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits)
-    private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits)
+    private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits, aim)
     private val backdrop = SkyBackdrop(proj, paints, dp, aim)
 
     private var animK = 1f

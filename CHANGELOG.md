@@ -11,6 +11,13 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Object info for the vectors and Andromeda
+
+- **Added:** the info box at the crosshair (*Object info*) also shows a vector's marker: its speed in km/s and km/h, what it is relative to
+  and how well it is known. The Andromeda Galaxy gets a box with its distance, its size on the sky and how fast it approaches (its vector's
+  marker, which sits on it, gives the same box), and the galactic centre its landmark's box (`AimFacts`, 4 new tests). Checked on an
+  emulator.
+
 ### Finding it in the sky
 
 - **Changed:** in sensor mode *Aim there* no longer switches the sensors off to turn the view. An arrow at the crosshair shows the way to
