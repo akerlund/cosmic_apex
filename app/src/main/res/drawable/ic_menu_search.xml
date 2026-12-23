@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/menu/search.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M2.5 10A7.5 7.5 0 1 0 17.5 10A7.5 7.5 0 1 0 2.5 10Z"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.32" />
+    <path
+        android:pathData="M15.3 15.3L21.5 21.5"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.32" />
+    <path
+        android:pathData="M10 6.2Q10.6 9.35 13.4 10Q10.6 10.65 10 13.8Q9.4 10.65 6.6 10Q9.4 9.35 10 6.2Z"
+        android:strokeColor="#FFBACEFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.32" />
+</vector>

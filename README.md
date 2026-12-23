@@ -622,10 +622,10 @@ animation of its own, so there is nothing for "reduce motion" to switch off; the
 (`ic_zoom_*.xml`, `ic_zoom_marker.xml`, `ic_time_lapse.xml`) are VectorDrawables made from the SVG files in `assets/brand/icons/` by
 `tools/svg_to_vector.py`, which compares every result pixel by pixel with the SVG.
 
-**The two bottom menus** (the design's measurements: `assets/brand/reference/bottom-menus-layout.svg`). A bar of two equal buttons,
-*Vectors* and *Settings*, sits at the bottom of the screen on the same dark surface as the panel above it. Only one panel is open at a
-time: touching a button opens its panel and closes the other one, touching the open one closes it, and with both closed only the bar
-is left. **Both are closed when the app starts**, so the first thing on the screen is the sky or space. The buttons always have the same names; the arrow turns over and the colour changes (the open one is turquoise, semi-bold)
+**The bottom menus** (the design's measurements: `assets/brand/reference/bottom-menus-layout.svg`). A bar of three buttons, *Vectors*
+and *Settings* in two equal parts with *Search*, a magnifying glass without a name, 64 dp wide between them, sits at the bottom of the
+screen on the same dark surface as the panel above it. Only one panel is open at a time: touching a button opens its panel and closes
+the open one, touching the open one closes it, and with all closed only the bar is left. **Both are closed when the app starts**, so the first thing on the screen is the sky or space. The buttons always have the same names; the arrow turns over and the colour changes (the open one is turquoise, semi-bold)
 to show which is open, and a star on a thin line glides under it (180 ms; with the system's animations off it just moves). A panel
 that is open when you go to the Sky view is put away and comes back when you return to Space; a panel you open by hand in Sky stays.
 The bar stays where it is while a panel scrolls (the scrolling part of a panel is at most 46 % of the screen tall), and the sheet takes touches itself, so
@@ -638,6 +638,18 @@ is shown, a thin ring when it is not). A touch anywhere on the row shows or hide
 row is its speed on a logarithmic scale, 0.01 km/s (nothing) to 1,000 km/s (the whole width), always computed in km/s, so the lines do
 not change with the unit. The folded row "How these speeds add up" holds the old explanation of the reference frames word for word, plus
 a sentence about the long press and the lines. Total starts off, the others on, as before.
+
+*Search* has a field and, as you type, a list of what matches, at most 40 rows: the Sun, the Moon and the planets, the landmarks, the
+vectors, the 103 bright stars and the galaxies of the Space view. Each word you type must begin a word of the name, or of what it is (a
+star's constellation, so "orion" also lists Rigel and Betelgeuse, after the Orion Nebula); case and accents do not matter ("bootes"
+finds Boötes). A name with " · " in it is two names of one thing, and a name that is the whole query comes first, so "andromeda" finds the
+Andromeda Galaxy (M31) before the vector "Andromeda approaching" and the dwarf galaxies Andromeda I, II and so on (`ui/search/SearchIndex.kt`,
+unit tested). The keyboard comes up when the panel opens; Back first puts the keyboard away, then closes the panel. The last query is kept,
+also when the phone turns, and is selected when the panel opens again, so typing replaces it. Choosing a row (or the keyboard's search key,
+for the first row) closes the panel and opens the row's card. Then it does what the card's *Fly there* or *Aim there* does: in the Space
+view the camera flies there and the card closes, so that it does not cover the destination (what has no place in Space says so, and the
+card stays); in the Sky view in manual mode the view turns there and the card stays at the top; in sensor mode a message says where it
+is.
 
 *Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch: *Object info* (distance and
 mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Stars
@@ -747,7 +759,7 @@ Known simplifications:
   to J2000 and so is consistent with the stars and planets, but not with the Sun marker.
 - **The compass** is the largest source of error: 2–10° uncalibrated, up to 30° near metal. Model errors vary with the body, date and reference frame.
 - **The app turns with the phone** when the phone's auto-rotate is on. On a phone on its side the view gets the whole screen: the top bar
-  (with the Space view's levels) and the menu bar at the bottom (Vectors and Settings) are left out. To change a setting or a level, turn
+  (with the Space view's levels) and the menu bar at the bottom (Vectors, Search and Settings) are left out. To change a setting or a level, turn
   the phone upright again, and an open panel is back as it was; in the Space view a pinch still zooms. A tablet on its side, or a window in
   split screen, keeps both bars: in a landscape window the top bar keeps the size it has upright (its sizes follow the shorter side), and
   in the Space view the zoom row sits in the same row, between the wordmark and the buttons. A card keeps to the left of the middle, so the
@@ -792,7 +804,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 689 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 699 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

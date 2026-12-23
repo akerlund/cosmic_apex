@@ -27,19 +27,22 @@ import android.widget.TextView
 import com.cosmicapex.R
 
 /**
- * The row of two buttons at the top of the bottom sheet: Vectors and Settings, equal halves on the same dark surface with a short thin line between them.
- * Each half is one button (an icon, the name and an arrow, centred in its half); a tap calls [onTap] with its panel. The open one is turquoise with a
- * semi-bold name and the arrow turned down, and a thin turquoise line with a small white star sits under it. The star glides to the other half in
- * 180 ms when you switch, and the line and the star are gone when both panels are closed. The glide is a [ValueAnimator], so it follows the system
- * setting "remove animations" (the duration scale 0 makes it instant). The layout is `assets/brand/reference/bottom-menus-layout.svg`.
+ * The row of buttons at the top of the bottom sheet: Vectors and Settings, equal parts on the same dark surface, and between them the search
+ * button, only a magnifying glass, [SEARCH_DP] wide; short thin lines part them. Each part is one button (Vectors and Settings: an icon, the
+ * name and an arrow, centred in it); a tap calls [onTap] with its panel. The open one is turquoise (with a semi-bold name and the arrow turned
+ * down), and a thin turquoise line with a small white star sits under it. The star glides to another button in 180 ms when you switch, and the
+ * line and the star are gone when the panels are closed. The glide is a [ValueAnimator], so it follows the system setting "remove animations"
+ * (the duration scale 0 makes it instant). The layout of the two halves is `assets/brand/reference/bottom-menus-layout.svg`.
  */
 @SuppressLint("ViewConstructor")   // built in code only, never from XML
 class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayout(context) {
     private val dp = resources.displayMetrics.density
     private val halves: Map<Panel, Half>
     private var open: Panel? = null
+    private val middle = SEARCH_DP * dp
 
     private var markerX = 0f
+    private var markerW = 0f
     private var markerAlpha = 0f
     private var animator: ValueAnimator? = null
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -53,10 +56,13 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
         setWillNotDraw(false)
         setPadding(0, 0, 0, (4 * dp).toInt())                            // room under the halves for the line
         halves = mapOf(
-            Panel.VECTORS to Half(context, Panel.VECTORS, R.drawable.ic_menu_vectors) { onTap(Panel.VECTORS) },
-            Panel.SETTINGS to Half(context, Panel.SETTINGS, R.drawable.ic_menu_settings) { onTap(Panel.SETTINGS) },
+            Panel.VECTORS to Half(context, Panel.VECTORS, R.drawable.ic_menu_vectors, named = true) { onTap(Panel.VECTORS) },
+            Panel.SEARCH to Half(context, Panel.SEARCH, R.drawable.ic_menu_search, named = false) { onTap(Panel.SEARCH) },
+            Panel.SETTINGS to Half(context, Panel.SETTINGS, R.drawable.ic_menu_settings, named = true) { onTap(Panel.SETTINGS) },
         )
-        for (h in halves.values) addView(h, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(halves.getValue(Panel.VECTORS), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(halves.getValue(Panel.SEARCH), LayoutParams(middle.toInt(), LayoutParams.WRAP_CONTENT))
+        addView(halves.getValue(Panel.SETTINGS), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         setOpen(null, animate = false)
     }
 
@@ -67,20 +73,22 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
         animator?.cancel()
         val w = width.toFloat()
         val toA = if (p == null) 0f else 1f
-        val toX = if (p == null || w <= 0f) markerX else MenuBarGeometry.halfCentre(p, w)
+        val toX = if (p == null || w <= 0f) markerX else MenuBarGeometry.halfCentre(p, w, middle)
+        val toW = if (p == null || w <= 0f) markerW else MenuBarGeometry.lineWidth(w, middle, p)
         if (!animate || w <= 0f) {                                       // before the first layout, or told not to: no glide
-            markerX = toX; markerAlpha = toA; invalidate(); return
+            markerX = toX; markerW = toW; markerAlpha = toA; invalidate(); return
         }
         val fromX = markerX
+        val fromW = markerW
         val fromA = markerAlpha
-        val slide = p != null && fromA > 0f                              // from one half to the other; otherwise it just appears in place
-        if (p != null && !slide) markerX = toX
+        val slide = p != null && fromA > 0f                              // from one button to another; otherwise it just appears in place
+        if (p != null && !slide) { markerX = toX; markerW = toW }
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 180
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 val f = it.animatedValue as Float
-                if (slide) markerX = fromX + (toX - fromX) * f
+                if (slide) { markerX = fromX + (toX - fromX) * f; markerW = fromW + (toW - fromW) * f }
                 markerAlpha = fromA + (toA - fromA) * f
                 invalidate()
             }
@@ -90,20 +98,22 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        open?.let { markerX = MenuBarGeometry.halfCentre(it, w.toFloat()) }
+        open?.let { markerX = MenuBarGeometry.halfCentre(it, w.toFloat(), middle); markerW = MenuBarGeometry.lineWidth(w.toFloat(), middle, it) }
     }
 
     override fun dispatchDraw(c: Canvas) {
         super.dispatchDraw(c)
         val w = width.toFloat()
         val halfH = (height - paddingBottom).toFloat()
-        // the short thin line between the buttons
+        // the short thin lines between the buttons
         val dw = maxOf(0.7f * dp, 1f)
-        c.drawRoundRect(w / 2f - dw / 2f, halfH / 2f - 10 * dp, w / 2f + dw / 2f, halfH / 2f + 10 * dp, dw / 2f, dw / 2f, dividerPaint)
+        for (x in floatArrayOf((w - middle) / 2f, (w + middle) / 2f)) {
+            c.drawRoundRect(x - dw / 2f, halfH / 2f - 10 * dp, x + dw / 2f, halfH / 2f + 10 * dp, dw / 2f, dw / 2f, dividerPaint)
+        }
 
         if (markerAlpha <= 0.001f || markerX <= 0f) return
         val y = height - 5 * dp
-        val lw = MenuBarGeometry.lineWidth(w)
+        val lw = markerW
         val x0 = markerX - lw / 2f
         // the line: turquoise, fading out at both ends
         linePaint.shader = LinearGradient(
@@ -126,8 +136,11 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
         star.draw(c)
     }
 
-    /** One button: the icon, the name and the arrow in a group in the middle of its half. The half is the whole touch area. */
-    private class Half(context: Context, val panel: Panel, iconRes: Int, onClick: () -> Unit) : LinearLayout(context) {
+    /**
+     * One button: the icon and, if [named], the name and the arrow, in a group in the middle of its part. The part is the whole touch area; the
+     * search button has only its icon, and its name is what a screen reader says.
+     */
+    private class Half(context: Context, val panel: Panel, iconRes: Int, named: Boolean, onClick: () -> Unit) : LinearLayout(context) {
         private val dp = resources.displayMetrics.density
         private val icon = ImageView(context).apply { setImageResource(iconRes); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         private val label = TextView(context).apply {
@@ -148,8 +161,10 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
             // no background of its own and no outline: only the faint ripple under a finger
             background = RippleDrawable(ColorStateList.valueOf(0x2281F8FA), null, ColorDrawable(Color.WHITE))
             addView(icon, LayoutParams((23 * dp).toInt(), (23 * dp).toInt()))
-            addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (10 * dp).toInt(); marginEnd = (10 * dp).toInt() })
-            addView(chevron, LayoutParams((15 * dp).toInt(), (15 * dp).toInt()))
+            if (named) {
+                addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (10 * dp).toInt(); marginEnd = (10 * dp).toInt() })
+                addView(chevron, LayoutParams((15 * dp).toInt(), (15 * dp).toInt()))
+            }
             setActive(false)
         }
 
@@ -171,5 +186,10 @@ class MenuBar(context: Context, private val onTap: (Panel) -> Unit) : LinearLayo
             info.isSelected = active
             info.addAction(if (active) AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE else AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND)
         }
+    }
+
+    companion object {
+        /** The width of the search button in the middle, in dp: its icon with room for a thumb. */
+        const val SEARCH_DP = 64f
     }
 }

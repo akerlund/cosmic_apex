@@ -8,11 +8,13 @@ import com.cosmicapex.astro.Landmark
 import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.MotionVector
 import com.cosmicapex.astro.Motions
+import com.cosmicapex.astro.Planet
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SolarOscillation
 import com.cosmicapex.astro.SpaceCatalog
 import com.cosmicapex.astro.SpaceKind
 import com.cosmicapex.astro.SpaceUnits
+import com.cosmicapex.astro.Star
 import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.common.Format
@@ -115,7 +117,7 @@ object Cards {
             return Card(
                 id, first.title, first.color,
                 { c -> infoAt(c)?.let { i -> CardText(i.subtitle, i.rows + ("Source" to i.source)) } ?: CardText("", emptyList()) },
-                "", { Vec3(0.0, 0.0, 1.0) },
+                "", { c -> skyDirection(ref, c) },
             )
         }
         val b = SpaceCatalog.all.firstOrNull { it.id == id } ?: return null
@@ -131,8 +133,16 @@ object Cards {
             id, b.name, b.color,
             { CardText(SpaceFormat.length(b.distanceLy) + " from the Sun", listOf("Kind" to what, "RA / Dec" to "${Format.num(ra / 15, 2)} h / ${Format.num(dec, 1)}°", "Source" to b.source)) },
             "Its place in the Space view is its direction and distance from the Sun. Positions of single galaxies are only as good as their distance errors.",
-            { Vec3(0.0, 0.0, 1.0) },
+            { c -> c.frame.toEnu(b.position.normalized()) },     // so far away that the direction from the Sun is the direction from here
         )
+    }
+
+    /** Where in the sky the Sun, a planet or a star of [spaceCardFor] is (ENU): the direction its card's "Aim there" and the search turn to. Earth has none. */
+    private fun skyDirection(ref: Any, c: Ctx): Vec3? = when (ref) {
+        AimFacts.SUN -> c.frame.toEnu(Astro.fromEcliptic(c.sunLonDeg))
+        is Planet -> c.frame.toEnu(Planets.directionEquatorial(ref, c.epochMillis))
+        is Star -> c.frame.toEnu(ref.dir)
+        else -> null
     }
 
 

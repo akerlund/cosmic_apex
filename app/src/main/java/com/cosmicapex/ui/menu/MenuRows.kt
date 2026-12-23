@@ -278,6 +278,42 @@ class LinkRow(context: Context, iconRes: Int, title: String, onOpen: () -> Unit)
     }
 }
 
+/**
+ * One thing the search found: a dot in its colour, its name and, under it, what it is. A tap calls [onPick]; the row is one button, read as
+ * the name and what it is.
+ */
+@SuppressLint("ViewConstructor")   // built in code only, never from XML
+class FoundRow(context: Context, name: String, what: String, colour: Int, onPick: () -> Unit) : LinearLayout(context) {
+    private val dp = context.dpf()
+
+    init {
+        orientation = VERTICAL
+        isClickable = true; isFocusable = true; background = faintRipple()
+        val content = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = (52 * dp).toInt() }
+        content.addView(View(context).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(colour or 0xFF000000.toInt()) }
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams((9 * dp).toInt(), (9 * dp).toInt()).apply { marginStart = (10 * dp).toInt(); marginEnd = (16 * dp).toInt() })
+        val text = LinearLayout(context).apply { orientation = VERTICAL; setPadding(0, (7 * dp).toInt(), 0, (7 * dp).toInt()) }
+        text.addView(TextView(context).apply {
+            this.text = name; setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); setTextColor(MenuStyle.BODY); setTypeface(MenuStyle.medium())
+        })
+        text.addView(TextView(context).apply {
+            this.text = what; setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f); setTextColor(MenuStyle.HELP); setPadding(0, (2 * dp).toInt(), 0, 0)
+        })
+        content.addView(text, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(RuleView(context, null), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        setOnClickListener { onPick() }
+        contentDescription = "$name, $what"
+    }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = "Button"
+    }
+}
+
 /** Tells a screen reader whether [info] is checked: with the state constants from Android 16 (API 36), where the boolean form is deprecated, and the boolean before it. */
 @Suppress("DEPRECATION")
 private fun setChecked(info: AccessibilityNodeInfo, checked: Boolean) {

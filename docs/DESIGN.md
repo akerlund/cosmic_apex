@@ -70,6 +70,8 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
+- [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
+  sensor mode a message says where it is
 - [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a setting, off at first)
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
@@ -306,16 +308,19 @@ Interaction:
   width at the bottom right.
 - The time button cycles through real time, 1 min/s, 1 h/s, 1 day/s and 1 wk/s. A long press returns to now. Date and time are
   shown only while time is running faster than real time.
-- The bottom of the screen is a bar of two equal buttons, *Vectors* and *Settings*, and the one panel that is open above it (never both;
+- The bottom of the screen is a bar of three buttons, *Vectors* and *Settings* in equal parts with a magnifying glass for *Search*
+  between them, and the one panel that is open above it (never two;
   `ui/menu/PanelState.kt`, `ui/menu/BottomMenuBar.kt`, design in `assets/brand/reference/`). The buttons keep their names; the arrow, the colour
   and a star marker under the button show which is open. *Vectors* is for the values: a segmented unit control (km/s | km/h) that stays
   while the list scrolls, and one row per vector with a colour dot, name, speed and a round mark; touching the row shows or hides the
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
-  of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each: switches for
+  of the width). A folded row holds the explanation of the reference frames. *Search* finds a star, a planet, a landmark, a galaxy or a
+  vector by its name as you type (`ui/search/`); choosing one opens its card, and the Space view flies there while the Sky view turns
+  there (in sensor mode a message says where to turn the phone). *Settings* is for the choices, one row each: switches for
   object info, the Sun's and the Moon's paths, the planets' paths, the stars' colours by distance and the labels, and choices for where the labels go (Sides, Sides first or
   Nearest edge) and the CMB layer (Auto, On or Off); then About and the version. A choice whose options do not fit side by side (a narrow
   window, large text) shows them one under the other. Opening one panel closes the
-  other. Both are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
+  open one. All are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
   opened by hand in Sky stays.
 - The planets, the Moon, Andromeda's image, the Milky Way band and the landmarks are always on and cannot be switched off.
 

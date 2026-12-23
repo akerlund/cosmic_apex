@@ -58,6 +58,8 @@ import com.cosmicapex.ui.panels.ActionRow
 import com.cosmicapex.ui.panels.Card
 import com.cosmicapex.ui.panels.Cards
 import com.cosmicapex.ui.panels.PanelStyle
+import com.cosmicapex.ui.search.SearchEntry
+import com.cosmicapex.ui.search.SearchPanel
 import com.cosmicapex.ui.sky.CameraLimits
 import com.cosmicapex.ui.sky.SkyView
 import com.cosmicapex.ui.space.SpaceStops
@@ -66,6 +68,7 @@ import com.cosmicapex.ui.space.ZoomRow
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
@@ -97,6 +100,7 @@ private const val STATE_SELECTED = "selected"
 private const val STATE_CARD_OPEN = "cardOpen"
 private const val STATE_ENABLED = "enabled"
 private const val STATE_DEBUG_PLACE = "debugPlace"
+private const val STATE_QUERY = "query"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -107,7 +111,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private val panels = PanelState()       // which panel of the bottom sheet is open: the vectors, the settings or none (never both)
     private lateinit var vectorsPanel: View
     private lateinit var settingsPanel: View
-    private lateinit var vectorsScroll: CappedScrollView    // the parts of the two panels that scroll (see capPanels)
+    private lateinit var searchPanel: SearchPanel
+    private lateinit var vectorsScroll: CappedScrollView    // the parts of the Vectors and Settings panels that scroll (see capPanels)
     private lateinit var settingsScroll: CappedScrollView
     private lateinit var speedRow: View                     // the unit, above the vectors' list
     private lateinit var menuBar: MenuBar                // the two buttons at the top of the sheet, Vectors and Settings
@@ -166,10 +171,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showLabels = settings.showLabels; sky.labelPlacement = settings.labelPlacement
 
         val root = FrameLayout(this)
-        // Do not draw under the status bar, the camera cutout or the navigation bar.
+        // Do not draw under the status bar, the camera cutout, the navigation bar or the keyboard (the search's field stays above it). Before
+        // Android 11 the window is not drawn edge to edge, and adjustResize (in the manifest) makes room for the keyboard.
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
-                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
                 WindowInsets.CONSUMED
             } else insets
@@ -249,6 +255,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         val cam = space.camera
         out.putDoubleArray(STATE_SPACE_CAMERA, doubleArrayOf(cam.focus.x, cam.focus.y, cam.focus.z, cam.logDist, cam.yawDeg, cam.pitchDeg))
         out.putString(STATE_PANEL, panels.open?.name)
+        out.putString(STATE_QUERY, searchPanel.query)
         out.putBoolean(STATE_ABOUT, aboutView.isOpen)
         // the selection and its card apart: Aim there and Fly there hide the card and keep the selection
         out.putString(STATE_SELECTED, sky.selected)
@@ -267,6 +274,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // Space's camera in either view, so that it is where it was when Space is opened again
         b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
         if (b.getBoolean(STATE_SPACE)) setMode(true)
+        b.getString(STATE_QUERY)?.let { searchPanel.query = it }
         b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
         if (b.getBoolean(STATE_ABOUT)) aboutView.show()
         // last, because changing the mode closes the card
@@ -352,6 +360,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (room <= 0) return                                                   // not laid out yet
         val screen = (resources.displayMetrics.heightPixels * 0.46).toInt()
         vectorsScroll.maxPx = min(screen, room - max(speedRow.height, 48.dp())).coerceAtLeast(PANEL_MIN_DP.dp())
+        searchPanel.scroll.maxPx = min(screen, room - max(searchPanel.input.height + 10.dp(), 56.dp())).coerceAtLeast(PANEL_MIN_DP.dp())
         settingsScroll.maxPx = min(screen, room).coerceAtLeast(PANEL_MIN_DP.dp())
     }
 
@@ -359,6 +368,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private fun applyPanels() {
         vectorsPanel.visibility = if (panels.isOpen(Panel.VECTORS)) View.VISIBLE else View.GONE
         settingsPanel.visibility = if (panels.isOpen(Panel.SETTINGS)) View.VISIBLE else View.GONE
+        searchPanel.visibility = if (panels.isOpen(Panel.SEARCH)) View.VISIBLE else View.GONE
+        if (!panels.isOpen(Panel.SEARCH)) searchPanel.stopTyping()
         menuBar.setOpen(panels.open)
     }
 
@@ -610,7 +621,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     /**
-     * The bottom sheet: the menu bar (Vectors and Settings) on top of the one panel that is open. Only one panel is open at a time, and the bar stays
+     * The bottom sheet: the menu bar (Vectors, Search and Settings) on top of the one panel that is open. Only one panel is open at a time, and the bar stays
      * where it is while the panel scrolls. The design's measurements are in `assets/brand/reference/bottom-menus-layout.svg`.
      */
     private fun buildSheet(): View {
@@ -696,10 +707,17 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         val settings = CappedScrollView(this, cap).apply { addView(box) }
         settingsScroll = settings
 
-        // ---- the bar: a tap on a button opens its panel (and closes the other one), or closes it if it is the open one
-        menuBar = MenuBar(this) { p -> panels.toggle(p); applyPanels() }
+        // ---- Search: a field, and what it finds as you type
+        searchPanel = SearchPanel(this, cap, ::pickFound)
+
+        // ---- the bar: a tap on a button opens its panel (and closes the open one), or closes it if it is the open one. Search brings up the keyboard.
+        menuBar = MenuBar(this) { p ->
+            panels.toggle(p); applyPanels()
+            if (panels.isOpen(Panel.SEARCH)) searchPanel.startTyping()
+        }
         sheet.addView(menuBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         sheet.addView(vectors, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        sheet.addView(searchPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         sheet.addView(settings, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         vectorsPanel = vectors; settingsPanel = settings
         applyPanels()
@@ -817,6 +835,32 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             alt < -5 -> toast("That direction is below the horizon right now: you are looking through the Earth.")
             wasSensors -> toast("Switched to manual mode so the view can turn to ${v.title}. Tap the button at the top to go back to sensors.")
         }
+    }
+
+    /**
+     * A row of the search was chosen: the panel and the keyboard go away and its card opens. In Space the camera flies to it, if it has a place
+     * there, and the card closes, as it would cover the destination in the middle. In Sky, in manual mode, the view turns to it and the card
+     * stays at the top; in sensor mode the phone is what turns the view, so a message says where it is.
+     */
+    private fun pickFound(e: SearchEntry) {
+        searchPanel.stopTyping()
+        panels.open?.let { panels.toggle(it) }; applyPanels()
+        select(e.id)
+        val card = cardFor(e.id) ?: return
+        val c = Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)
+        if (spaceMode) {
+            if (space.flyToCard(e.id, c)) info.visibility = View.GONE else toast("${card.title} has no place in the Space view.")
+            return
+        }
+        val enu = card.enu(c) ?: return toast("No position for ${card.title} at this date.")
+        val (az, alt) = Astro.toAltAz(enu)
+        if (!sky.useSensors) {
+            sky.aimAt(enu)
+            if (alt < -5) toast("That direction is below the horizon right now: you are looking through the Earth.")
+            return
+        }
+        val where = "${Format.num(abs(alt), 0)}° ${if (alt >= 0) "above" else "below"} the horizon, to the ${Format.compass(az)}"
+        toast(if (alt >= 0) "${card.title} is $where: turn the phone there, or tap Aim there to turn the view." else "${card.title} is $where, so it is behind the Earth right now.")
     }
 
     private fun refreshInfo() {

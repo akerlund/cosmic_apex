@@ -1,16 +1,16 @@
 package com.cosmicapex.ui.menu
 
 /**
- * The two panels of the bottom sheet: the vectors with their speeds, and the settings. [title] is the stable name of the menu button (what
- * the screen reader says), and it is what the button shows.
+ * The three panels of the bottom sheet: the vectors with their speeds, the search, and the settings. [title] is the stable name of the menu
+ * button (what the screen reader says), and it is what the button shows (the search button shows only its icon).
  */
-enum class Panel(val title: String) { VECTORS("Vectors"), SETTINGS("Settings") }
+enum class Panel(val title: String) { VECTORS("Vectors"), SEARCH("Search"), SETTINGS("Settings") }
 
 /**
- * Which panel of the bottom sheet is open: none or one, never both. A button opens its panel (and closes the other) or, if its panel is the open
- * one, closes it. Switching to the Sky view puts the open panel away, since the sky is for looking at, and switching back to Space brings back the
- * same one, but only if it was that switch that put it away (a panel you opened yourself in the Sky stays). Both panels are closed when the app
- * starts, so that the first thing on the screen is the sky or space and not a list; only the bar with the two buttons is there.
+ * Which panel of the bottom sheet is open: none or one, never two. A button opens its panel (and closes the open one) or, if its panel is the
+ * open one, closes it. Switching to the Sky view puts the open panel away, since the sky is for looking at, and switching back to Space brings back the
+ * same one, but only if it was that switch that put it away (a panel you opened yourself in the Sky stays). The panels are closed when the app
+ * starts, so that the first thing on the screen is the sky or space and not a list; only the bar with the buttons is there.
  */
 class PanelState(var open: Panel? = null) {
     private var putAwayBySky: Panel? = null
@@ -35,6 +35,6 @@ class PanelState(var open: Panel? = null) {
         putAwayBySky = null
     }
 
-    /** The state of the button of [p] in words, for a screen reader: the name stays "Vectors" or "Settings", and this is said after it. */
+    /** The state of the button of [p] in words, for a screen reader: the name stays "Vectors", "Search" or "Settings", and this is said after it. */
     fun stateName(p: Panel) = if (isOpen(p)) "open" else "closed"
 }

@@ -24,10 +24,13 @@
         android:theme="@style/Theme.CosmicApex">
         <!-- Any orientation: the pose maths follow the display's rotation (PoseMath.upAndForward), and the layout is made for both.
              No configChanges: turning the phone, or a change of window size, font size, dark mode or language, re-creates the activity, which
-             saves and takes up the state of the session (MainActivity.onSaveInstanceState), so everything is laid out again for the new window. -->
+             saves and takes up the state of the session (MainActivity.onSaveInstanceState), so everything is laid out again for the new window.
+             The keyboard (for the search) comes up only when asked for, and the window makes room for it before Android 11; from Android 11 the
+             root view's insets do. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
