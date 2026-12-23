@@ -648,8 +648,15 @@ unit tested). The keyboard comes up when the panel opens; Back first puts the ke
 also when the phone turns, and is selected when the panel opens again, so typing replaces it. Choosing a row (or the keyboard's search key,
 for the first row) closes the panel and opens the row's card. Then it does what the card's *Fly there* or *Aim there* does: in the Space
 view the camera flies there and the card closes, so that it does not cover the destination (what has no place in Space says so, and the
-card stays); in the Sky view in manual mode the view turns there and the card stays at the top; in sensor mode a message says where it
-is.
+card stays); in the Sky view in manual mode the view turns there and the card stays at the top; in sensor mode the arrow below shows the way.
+
+**Finding it in the sky.** In sensor mode the phone turns the view, so *Aim there* and the search do not turn it (they used to switch the
+sensors off). An arrow at the crosshair points the shortest way to turn the phone, with the name and the degrees left on the other side
+of the crosshair, and a ring marks the target while it is on the screen; when it is inside the crosshair's ring, one ring spreads from it
+and the arrow goes. A message says how high it is and in which direction, or that it is below the horizon (then the arrow points through
+the ground). The card closes, as it would cover the crosshair. The direction is worked out every frame, so a planet or the Moon is
+followed as the clock runs; Back, manual mode or the Space view take the arrow away, and turning the phone keeps it (`ui/sky/SkyGuide.kt`;
+the angle and the way on the screen, `GuideArrow.kt`, unit tested).
 
 *Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch: *Object info* (distance and
 mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Stars
@@ -804,7 +811,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 699 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 703 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

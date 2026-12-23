@@ -71,7 +71,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
 - [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
-  sensor mode a message says where it is
+  sensor mode an arrow shows the way to turn the phone
 - [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a setting, off at first)
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
@@ -299,7 +299,8 @@ Interaction:
 
 - A tap on a marker, an edge arrow or a row in the list opens the info card. The card is built once and only its text is
   updated, so its buttons are always tappable.
-- The *Aim there* button turns the view towards the vector. In sensor mode it first switches to manual mode and glides there.
+- The *Aim there* button turns the view towards the vector in manual mode. In sensor mode the phone turns the view, so instead an arrow at
+  the crosshair shows the way to turn the phone, until the target is in the crosshair (`ui/sky/SkyGuide.kt`); the search does the same.
 - The card's actions (*Aim there*, or *Fly there* in Space, and *Close*) are one row on the card's own surface (`ui/panels/ActionRow.kt`):
   a thin line above, two equal halves from edge to edge with a short line between, a turquoise sight and a pale cross as icons
   (`res/drawable/ic_aim_there.xml`, `ic_close.xml`). The whole half is the button and gets a faint tone of its text colour while pressed.
@@ -316,7 +317,7 @@ Interaction:
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
   of the width). A folded row holds the explanation of the reference frames. *Search* finds a star, a planet, a landmark, a galaxy or a
   vector by its name as you type (`ui/search/`); choosing one opens its card, and the Space view flies there while the Sky view turns
-  there (in sensor mode a message says where to turn the phone). *Settings* is for the choices, one row each: switches for
+  there (in sensor mode an arrow shows the way to turn the phone). *Settings* is for the choices, one row each: switches for
   object info, the Sun's and the Moon's paths, the planets' paths, the stars' colours by distance and the labels, and choices for where the labels go (Sides, Sides first or
   Nearest edge) and the CMB layer (Auto, On or Off); then About and the version. A choice whose options do not fit side by side (a narrow
   window, large text) shows them one under the other. Opening one panel closes the

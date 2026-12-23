@@ -20,6 +20,7 @@ class BackStepTest {
                 BackStep.CLOSE_ABOUT -> about = false
                 BackStep.CLOSE_CARD -> card = false
                 BackStep.CLOSE_PANEL -> panel = false
+                BackStep.STOP_GUIDE -> error("no guide in this test")
                 BackStep.LEAVE_SPACE -> space = false
                 BackStep.EXIT -> break
             }
@@ -36,5 +37,12 @@ class BackStepTest {
         assertEquals(BackStep.CLOSE_PANEL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = true, inSpace = true))
         // Only Space: back to the Sky view, not out of the app.
         assertEquals(BackStep.LEAVE_SPACE, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = true))
+    }
+
+    @Test fun theGuideArrowGoesAfterThePanelsAndBeforeTheAppIsLeft() {
+        assertEquals(BackStep.STOP_GUIDE, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, guiding = true))
+        assertEquals(BackStep.CLOSE_PANEL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = true, inSpace = false, guiding = true))
+        assertEquals(BackStep.CLOSE_CARD, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = false, inSpace = false, guiding = true))
+        assertEquals(BackStep.EXIT, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, guiding = false))
     }
 }

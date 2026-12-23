@@ -101,6 +101,7 @@ private const val STATE_CARD_OPEN = "cardOpen"
 private const val STATE_ENABLED = "enabled"
 private const val STATE_DEBUG_PLACE = "debugPlace"
 private const val STATE_QUERY = "query"
+private const val STATE_GUIDE = "guide"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -256,6 +257,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         out.putDoubleArray(STATE_SPACE_CAMERA, doubleArrayOf(cam.focus.x, cam.focus.y, cam.focus.z, cam.logDist, cam.yawDeg, cam.pitchDeg))
         out.putString(STATE_PANEL, panels.open?.name)
         out.putString(STATE_QUERY, searchPanel.query)
+        if (sky.guiding) out.putString(STATE_GUIDE, guideId)
         out.putBoolean(STATE_ABOUT, aboutView.isOpen)
         // the selection and its card apart: Aim there and Fly there hide the card and keep the selection
         out.putString(STATE_SELECTED, sky.selected)
@@ -275,6 +277,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
         if (b.getBoolean(STATE_SPACE)) setMode(true)
         b.getString(STATE_QUERY)?.let { searchPanel.query = it }
+        b.getString(STATE_GUIDE)?.let { id -> if (sky.useSensors) cardFor(id)?.let(::guideSky) }    // turning the phone does not lose the way
         b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
         if (b.getBoolean(STATE_ABOUT)) aboutView.show()
         // last, because changing the mode closes the card
@@ -376,6 +379,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     /** Switches between the sky seen from Earth and the view from outside (planets, galaxies, vectors as arrows). */
     private fun setMode(toSpace: Boolean) {
         spaceMode = toSpace
+        if (toSpace) sky.stopGuide()                // the way to a target in the sky is for the Sky view; Space flies there instead
         // The sky is for looking at: the open panel goes away when you switch to it, and comes back with Space if it was the switch that hid it.
         if (toSpace) panels.enterSpace() else panels.enterSky()
         applyPanels()
@@ -429,6 +433,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     /** What Back does now: About, then the card, then the open panel, then Space; with none of them open it leaves the app as usual. */
     private fun backStep() = BackStep.next(
         aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null && sheet.visibility == View.VISIBLE, inSpace = spaceMode,
+        guiding = !spaceMode && sky.guiding,
     )
 
     private fun goBack(step: BackStep) {
@@ -436,6 +441,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             BackStep.CLOSE_ABOUT -> aboutView.hide()
             BackStep.CLOSE_CARD -> closeCard()
             BackStep.CLOSE_PANEL -> { panels.open?.let { panels.toggle(it) }; applyPanels() }
+            BackStep.STOP_GUIDE -> sky.stopGuide()
             BackStep.LEAVE_SPACE -> setMode(false)
             BackStep.EXIT -> Unit
         }
@@ -824,23 +830,37 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             if (space.flyToCard(v.id, c)) info.visibility = View.GONE else toast("${v.title} has no place in the Space view.")
             return
         }
-        // Turns the view to where the direction points. Sensor mode is controlled by the phone, so we switch to manual mode.
         val enu = v.enu(c) ?: return toast("No position for ${v.title} at this date.")
-        val wasSensors = sky.useSensors
-        if (wasSensors) setSensors(false)
-        sky.aimAt(enu)
+        if (sky.useSensors) guideSky(v) else turnSky(enu)
         info.visibility = View.GONE  // the card otherwise covers exactly what you want to see. The selection remains.
-        val alt = Astro.toAltAz(enu).second
-        when {
-            alt < -5 -> toast("That direction is below the horizon right now: you are looking through the Earth.")
-            wasSensors -> toast("Switched to manual mode so the view can turn to ${v.title}. Tap the button at the top to go back to sensors.")
-        }
+    }
+
+    /** Manual mode: turns the Sky view to [enu]. */
+    private fun turnSky(enu: Vec3) {
+        sky.aimAt(enu)
+        if (Astro.toAltAz(enu).second < -5) toast("That direction is below the horizon right now: you are looking through the Earth.")
+    }
+
+    private var guideId: String? = null
+
+    /**
+     * Sensor mode: the phone turns the view, so instead of turning it an arrow at the crosshair shows the way to turn the phone to [v], until it
+     * is in the crosshair (`SkyGuide`), and a message says where it is.
+     */
+    private fun guideSky(v: Card) {
+        val enu = v.enu(Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)) ?: return
+        guideId = v.id
+        sky.guideTo(v.title, v.color) { v.enu(it) }
+        val (az, alt) = Astro.toAltAz(enu)
+        val where = "${Format.num(abs(alt), 0)}° ${if (alt >= 0) "above" else "below"} the horizon, to the ${Format.compass(az)}"
+        toast(if (alt >= 0) "Follow the arrow to ${v.title}: $where." else "${v.title} is $where, behind the Earth right now: the arrow points through the ground.")
     }
 
     /**
      * A row of the search was chosen: the panel and the keyboard go away and its card opens. In Space the camera flies to it, if it has a place
      * there, and the card closes, as it would cover the destination in the middle. In Sky, in manual mode, the view turns to it and the card
-     * stays at the top; in sensor mode the phone is what turns the view, so a message says where it is.
+     * stays at the top; in sensor mode the phone is what turns the view, so an arrow shows the way to turn it and the card closes, as it would
+     * cover the crosshair the arrow starts at.
      */
     private fun pickFound(e: SearchEntry) {
         searchPanel.stopTyping()
@@ -853,14 +873,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             return
         }
         val enu = card.enu(c) ?: return toast("No position for ${card.title} at this date.")
-        val (az, alt) = Astro.toAltAz(enu)
-        if (!sky.useSensors) {
-            sky.aimAt(enu)
-            if (alt < -5) toast("That direction is below the horizon right now: you are looking through the Earth.")
-            return
-        }
-        val where = "${Format.num(abs(alt), 0)}° ${if (alt >= 0) "above" else "below"} the horizon, to the ${Format.compass(az)}"
-        toast(if (alt >= 0) "${card.title} is $where: turn the phone there, or tap Aim there to turn the view." else "${card.title} is $where, so it is behind the Earth right now.")
+        if (!sky.useSensors) return turnSky(enu)
+        guideSky(card)
+        info.visibility = View.GONE
     }
 
     private fun refreshInfo() {

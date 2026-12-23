@@ -103,6 +103,12 @@ class SkyView(context: Context) : View(context) {
     private val labelTexts = TextCache()
     private val labels = SkyLabels(dp, paints)
     private val aim = SkyAim(dp, paints)
+    private val guide = SkyGuide(dp, paints, proj)
+
+    /** Sensor mode: an arrow at the crosshair shows the way to turn the phone to [title], until it is in the crosshair ([SkyGuide]). */
+    fun guideTo(title: String, color: Int, enu: (Ctx) -> Vec3?) { guide.start(title, color, enu); markActive(); invalidate() }
+    fun stopGuide() { guide.stop(); invalidate() }
+    val guiding get() = guide.active
     private val dayPaths = SkyDayPaths(proj, paints, dp)
     private val deepSky = SkyDeepSky(proj, paints, dp, labels)
     private val pulses = SkyPulses(proj, paints, dp)
@@ -238,6 +244,7 @@ class SkyView(context: Context) : View(context) {
         drawVectors(c, ctx, now / 1_000_000L)
 
         aim.drawReticle(c, proj.cx, proj.cy, showAimBox, useSensors)
+        if (!useSensors) guide.stop() else if (guide.draw(c, ctx, tSec)) markActive()
         aim.drawPinRing(c)
         aim.drawAimBox(c)
         if (starsByDistance) backdrop.drawDistanceKey(c, height - safeBottom)

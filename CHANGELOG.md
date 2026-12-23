@@ -11,6 +11,13 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Finding it in the sky
+
+- **Changed:** in sensor mode *Aim there* no longer switches the sensors off to turn the view. An arrow at the crosshair shows the way to
+  turn the phone, with the name and the degrees left, until the target is in the crosshair; a ring marks it on the screen. Back, manual
+  mode or the Space view take the arrow away. The search does the same (`SkyGuide`; `GuideArrow`, 3 new tests; `BackStep`, 1 new test).
+  Checked on a Pixel 8 Pro lying on a table: the arrow, its label and Back; following it to the target needs a hand.
+
 ### Search
 
 - **Added:** a magnifying glass in the middle of the bottom menu opens *Search*: a field, and as you type a list of what matches by name,
@@ -18,10 +25,10 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   constellation's name lists its stars too, case and accents do not matter, and a name that is the whole query comes first ("andromeda"
   finds the Andromeda Galaxy before the dwarf galaxies Andromeda I, II and so on). Choosing a row opens its card and does what its *Fly
   there* or *Aim there* does: the Space view flies there and closes the card, which would cover the destination, and the Sky view turns
-  there, or in sensor mode says where it is. The query is kept when the phone turns, and the keyboard makes room for itself. The icon is
-  `assets/brand/icons/menu/search.svg`, made into `ic_menu_search.xml` by `tools/svg_to_vector.py` (no pixel differs). Checked on an
-  emulator and on a Pixel 8 Pro, in both views and with the sensors on and off (`ui/search/`, `SearchIndex`, 8 new tests; the three-part
-  bar, `MenuBarGeometry`, 2 new tests).
+  there, or in sensor mode shows the way (see above). The query is kept when the phone turns, and the keyboard makes room for itself. The
+  icon is `assets/brand/icons/menu/search.svg`, made into `ic_menu_search.xml` by `tools/svg_to_vector.py` (no pixel differs). Checked on
+  an emulator and on a Pixel 8 Pro, in both views and with the sensors on and off (`ui/search/`, `SearchIndex`, 8 new tests; the
+  three-part bar, `MenuBarGeometry`, 2 new tests).
 - **Fixed:** the cards of the Sun, a planet, a star and a galaxy of the Space view pointed straight up in the Sky view, so their *Aim
   there* would have turned the view to the zenith; they now point at the object (no way led to these cards in the Sky view before the
   search).
