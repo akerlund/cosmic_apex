@@ -51,6 +51,8 @@ the review is now a test (`GutterLayoutConflictTest`, `LabelMotionTest`, 28 new 
   window that narrow now shows no labels.
 - **Fixed:** in the Space view a planet's equator speed was cut off when its distance and speed round the Sun took two lines (in km/h at
   360 and 412 dp); each of the two lines now wraps on its own, and a number stays with its unit.
+- **Fixed:** Mercury turns once in 58.7 days, not 58.6: the fact sheet's 1407.6 h are 58.65 days, which binary arithmetic
+  rounded down (1 new test).
 - **Changed:** a layout with 20 labels allocated 130–160 KB with the rows allowed (about 6 times as much as before them); it now
   allocates about 1 KB, and takes a fifth of the time.
 

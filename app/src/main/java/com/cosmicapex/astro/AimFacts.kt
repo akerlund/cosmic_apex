@@ -1,5 +1,7 @@
 package com.cosmicapex.astro
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -64,7 +66,10 @@ object AimFacts {
     private fun spin(pl: Planet): Pair<String, String>? {
         val v = PlanetSpin.equatorKmS(pl) ?: return null
         val h = PlanetSpin.periodHours(pl) ?: return null
-        val turn = if (abs(h) >= 48) "${f(abs(h) / 24, 1)} days" else "${f(abs(h), 1)} hours"
+        // the days are rounded from the decimal hours of the fact sheet: in binary, 1407.6 / 24 comes out a hair under 58.65 and would round
+        // down to 58.6
+        val days = BigDecimal.valueOf(abs(h)).divide(BigDecimal.valueOf(24), 1, RoundingMode.HALF_UP).toDouble()
+        val turn = if (abs(h) >= 48) "${f(days, 1)} days" else "${f(abs(h), 1)} hours"
         return "Equator turns at" to "${f(v, if (v < 1) 3 else 1)} km/s · ${f(v * 3600, 0)} km/h · once in $turn" + if (h < 0) ", backwards" else ""
     }
 

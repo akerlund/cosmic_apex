@@ -154,4 +154,20 @@ class AimFactsTest {
         assertTrue(i.source, i.source.contains("upper edge") && i.source.contains("0.83° below the horizon"))
         assertTrue(i.rows.none { it.first == "Rises" || it.first == "Sets" })
     }
+
+    /**
+     * The turn in each planet's card, from the hours of the NASA fact sheets: Mercury's 1407.6 h are 58.65 days, which round half up to 58.7
+     * (in binary the quotient is a hair under 58.65 and rounded to 58.6), and the planets that turn backwards say so.
+     */
+    @Test fun eachPlanetsTurnIsTheFactSheetsHoursRoundedToATenth() {
+        val expected = mapOf(
+            "mercury" to "58.7 days", "venus" to "243.0 days, backwards", "earth" to "23.9 hours", "mars" to "24.6 hours",
+            "jupiter" to "9.9 hours", "saturn" to "10.7 hours", "uranus" to "17.2 hours, backwards", "neptune" to "16.1 hours",
+        )
+        for ((id, turn) in expected) {
+            val pl = if (id == "earth") Planets.earth else Planets.all.first { it.id == id }
+            val text = row(AimFacts.planet(pl, ctx), "Equator turns at")
+            assertTrue("$id: $text", text.endsWith("once in $turn"))
+        }
+    }
 }

@@ -780,7 +780,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 678 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 679 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
