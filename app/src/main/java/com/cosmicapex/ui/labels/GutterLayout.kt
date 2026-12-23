@@ -1,83 +1,249 @@
 package com.cosmicapex.ui.labels
 
 /**
- * Labels in two columns along the left and right edges of the screen, never in the middle.
+ * Labels along the edges of the screen, never in the middle: in two columns along the left and right edges and, if the [Placement] allows,
+ * in rows along the top and bottom edges.
  *
- * A label goes to the side its marker is on. Within a column the labels are ordered by the marker's height and each sits level with its marker; labels
- * that would overlap are spread apart as a group, centred on where they want to be (the classic cluster merge), so a bunch of markers in the same
- * direction becomes a tidy stack. A label never covers a marker or another forbidden rectangle (an edge arrow): it is pushed past it. When a
- * column is full, optional labels (landmarks) are dropped, lowest priority first, and come back only after they have fitted for [SHOW_AFTER_MS].
- * Mandatory labels are never dropped: if they do not fit where their markers are, they are moved to the nearest valid arrangement, with the gaps
- * closed if need be; only when they cannot fit at all (more label height than column) do they overlap, spread evenly from the top to the bottom.
- * A label changes side only when its marker has crossed the middle by [hysteresis], so it does not flap between the sides.
+ * In a column the labels are ordered by the marker's height and each sits level with its marker; labels that would overlap are spread apart as a
+ * group, centred on where they want to be (the classic cluster merge), so a bunch of markers in the same direction becomes a tidy stack. A row is
+ * the same along the other axis: ordered by the markers' x, each label over (or under) its marker. The columns keep the whole height; a row
+ * label is pushed past the column labels in its way, so in a corner the column's label stays and the row's moves along. A label never covers a
+ * marker or another forbidden rectangle (an edge arrow): it is pushed past it.
  *
- * Because the horizontal position is fixed and the order follows the markers' heights, nothing jumps between slots: a label only follows its marker up and
- * down. Pure Kotlin, unit tested.
+ * Which edge a label goes to is the [Placement]: the column on its marker's side ([Placement.SIDES]); that column first and the row nearer the
+ * marker when the column is full ([Placement.SIDES_FIRST]); or the edge nearest the marker first and the next nearest when that one is full
+ * ([Placement.NEAREST_EDGE]), except for a marker above or below the area (under an open panel), whose label is placed as with sides first. A label that has had to take a later choice goes back to a better one only after it has fitted there for
+ * [SHOW_AFTER_MS], so it does not flap between the two.
+ *
+ * When there is no room, optional labels (landmarks) are dropped, lowest priority first, and come back only after they have fitted for
+ * [SHOW_AFTER_MS]. Mandatory labels are never dropped. With rows allowed, they take an edge also where it means moving away from their markers
+ * (past an edge arrow, say), and try the two edges left before overlapping anything; if they fit nowhere, they stay at their first choice and are moved to the nearest valid arrangement there, with the gaps closed if need be; only when
+ * they cannot fit at all (more label than edge) do they overlap, spread evenly along it. A label changes side, row or nearest edge only when its marker has moved past the boundary by [hysteresis], so it does not flap.
+ *
+ * Because each edge is fixed and the order follows the markers, nothing jumps between slots: a label only follows its marker along its edge.
+ * Pure Kotlin, unit tested.
  */
 class GutterLayout(private val gap: Float, private val margin: Float, private val hysteresis: Float) {
+
+    /** Where the labels may go: the choice in the settings panel. */
+    enum class Placement { SIDES, SIDES_FIRST, NEAREST_EDGE }
+
+    enum class Edge { LEFT, RIGHT, TOP, BOTTOM; val isRow get() = this == TOP || this == BOTTOM }
 
     /** [priority]: 0 = selected, 1 = always shown, 2 = optional. [x], [y], [r] describe the marker, [w], [h] the label. */
     class Item(val id: String, val x: Float, val y: Float, val r: Float, val w: Float, val h: Float, val priority: Int)
 
-    class Result(val box: Box, val left: Boolean)
+    class Result(val box: Box, val edge: Edge) {
+        /** In the left column. */
+        val left: Boolean get() = edge == Edge.LEFT
+    }
 
     private class State {
-        var left = true
-        var hidden = false      // an optional label that did not fit last time
-        var fitSince = 0L       // since when a hidden optional label has fitted
+        var left = true                 // the column on the marker's side, with hysteresis
+        var top = true                  // the row nearer the marker, with hysteresis
+        var nearest = Edge.LEFT         // the edge nearest the marker, with hysteresis
+        var outside = false             // the marker is above or below the area (under an open panel, say), with hysteresis
+        var edge: Edge? = null          // where the label was placed last time; null if it was not shown
+        var fallback = false            // it was there because its first choice had no room
+        var hidden = false              // an optional label that did not fit last time
+        var fitSince = 0L               // since when a hidden optional label has fitted
+        var backSince = 0L              // at its second choice: since when it has fitted at its first
     }
 
     private val states = HashMap<String, State>()
 
-    fun layout(items: List<Item>, screenW: Float, top: Float, bottom: Float, forbidden: List<Box>, nowMs: Long): Map<String, Result> {
+    fun layout(
+        items: List<Item>, screenW: Float, top: Float, bottom: Float, forbidden: List<Box>, nowMs: Long, placement: Placement = Placement.SIDES,
+    ): Map<String, Result> {
         val mid = screenW / 2
+        val midY = (top + bottom) / 2
         val ids = HashSet<String>()
         for (it in items) {
             ids += it.id
-            val st = states.getOrPut(it.id) { State().also { s -> s.left = it.x < mid } }
+            val st = states.getOrPut(it.id) {
+                State().also { s ->
+                    s.left = it.x < mid; s.top = it.y < midY; s.nearest = byDistance(it, screenW, top, bottom)[0]; s.outside = it.y < top || it.y > bottom
+                }
+            }
+            if (!st.outside && (it.y < top - hysteresis || it.y > bottom + hysteresis)) st.outside = true
+            else if (st.outside && it.y >= top && it.y <= bottom) st.outside = false
             if (st.left && it.x > mid + hysteresis) st.left = false
             else if (!st.left && it.x < mid - hysteresis) st.left = true
+            if (st.top && it.y > midY + hysteresis) st.top = false
+            else if (!st.top && it.y < midY - hysteresis) st.top = true
+            val n = byDistance(it, screenW, top, bottom)[0]
+            if (n != st.nearest && distance(it, n, screenW, top, bottom) < distance(it, st.nearest, screenW, top, bottom) - hysteresis) st.nearest = n
         }
         states.keys.retainAll(ids)
 
-        val out = HashMap<String, Result>()
-        for (leftSide in listOf(true, false)) {
-            val side = items.filter { states.getValue(it.id).left == leftSide }
-            val included = ArrayList<Item>()
-            for (it in side) if (it.priority <= 1) {
+        val lines = Lines(screenW, top, bottom, forbidden)
+        // the selected and mandatory labels claim their room first, then the optional ones in the order they came
+        for (pass in 0..1) for (it in items) {
+            if ((it.priority <= 1) != (pass == 0)) continue
+            val st = states.getValue(it.id)
+            if (it.priority <= 1) {
                 // a selected or mandatory label is shown whatever the room: whatever it was waiting for as an optional label is over
-                val st = states.getValue(it.id)
                 st.hidden = false; st.fitSince = 0L
-                included += it
             }
-            for (it in side.filter { it.priority >= 2 }) {
-                val st = states.getValue(it.id)
-                val trial = (included + it).sortedBy { a -> a.y }
-                if (column(trial, leftSide, screenW, top, bottom, forbidden).fits) {
-                    if (st.hidden) {
-                        if (st.fitSince == 0L) st.fitSince = nowMs
-                        if (nowMs - st.fitSince < SHOW_AFTER_MS) continue
-                    }
-                    st.hidden = false; st.fitSince = 0L
-                    included += it
-                } else { st.hidden = true; st.fitSince = 0L }
+            val order = choices(it, st, placement, screenW, top, bottom)
+            val first = order[0]
+            var at = if (order.size == 1 && it.priority <= 1) first   // nowhere else to go: no need to ask
+                else order.firstOrNull { e -> lines.fits(it, e, strict = it.priority > 1) }
+            // back from a fallback to a better choice only after fitting there for a while, as long as it still fits where it is
+            var waiting = false
+            val was = st.edge?.let { order.indexOf(it) } ?: -1
+            if (at != null && st.fallback && was > 0 && order.indexOf(at) < was) {
+                if (st.backSince == 0L) st.backSince = nowMs
+                if (nowMs - st.backSince < SHOW_AFTER_MS && lines.fits(it, order[was], strict = it.priority > 1)) { at = order[was]; waiting = true }
             }
-            val sorted = included.sortedBy { it.y }
-            val col = column(sorted, leftSide, screenW, top, bottom, forbidden)
-            sorted.forEachIndexed { i, it -> out[it.id] = Result(boxOf(it, leftSide, screenW, col.tops[i]), leftSide) }
+            if (!waiting) st.backSince = 0L
+            if (at == null) {
+                if (it.priority <= 1) at = first   // kept at its first choice however full; the edge is then arranged as well as it can be
+                else { st.hidden = true; st.fitSince = 0L; st.edge = null; continue }
+            }
+            if (st.hidden) {
+                if (st.fitSince == 0L) st.fitSince = nowMs
+                if (nowMs - st.fitSince < SHOW_AFTER_MS) { st.edge = null; continue }
+            }
+            st.hidden = false; st.fitSince = 0L
+            lines.add(it, at); st.edge = at; st.fallback = at != first
         }
+        return lines.results()
+    }
+
+    /**
+     * The edges [it] may go to, best first. [Placement.SIDES]: the column on its marker's side only. The others: their first and second choice,
+     * then, for a selected or mandatory label, the two edges left, nearest first, so that it overlaps others only when every edge is full.
+     */
+    private fun choices(it: Item, st: State, placement: Placement, screenW: Float, top: Float, bottom: Float): List<Edge> {
+        val side = if (st.left) Edge.LEFT else Edge.RIGHT
+        if (placement == Placement.SIDES) return listOf(side)
+        val near = byDistance(it, screenW, top, bottom)
+        // A marker above or below the area has the row on that side nearest, all of them do, and that row would fill up and take the
+        // columns' corners: so its label goes to its side first, as with sides first.
+        val sidesFirst = placement == Placement.SIDES_FIRST || st.outside
+        val first = if (sidesFirst) side else st.nearest
+        val second = if (sidesFirst) (if (st.top) Edge.TOP else Edge.BOTTOM) else near.first { e -> e != first }
+        if (it.priority > 1) return listOf(first, second)
+        val out = ArrayList<Edge>(4)
+        out += first; out += second
+        for (e in near) if (e != first && e != second) out += e
         return out
     }
 
-    private class Column(val tops: FloatArray, val fits: Boolean)
+    /** The four edges, nearest first, for the marker of [it] in the area from [top] to [bottom]. */
+    private fun byDistance(it: Item, screenW: Float, top: Float, bottom: Float): List<Edge> =
+        Edge.entries.sortedBy { e -> distance(it, e, screenW, top, bottom) }
 
-    private fun boxOf(it: Item, leftSide: Boolean, screenW: Float, top: Float): Box {
-        val x0 = if (leftSide) margin else screenW - margin - it.w
+    private fun distance(it: Item, e: Edge, screenW: Float, top: Float, bottom: Float): Float = when (e) {
+        Edge.LEFT -> it.x
+        Edge.RIGHT -> screenW - it.x
+        Edge.TOP -> it.y - top
+        Edge.BOTTOM -> bottom - it.y
+    }
+
+    /**
+     * The labels placed so far on each edge, and their arrangement. A row is solved as a column with x and y swapped, so the same cluster merge,
+     * obstacle sweeps and fallbacks serve both. The columns depend only on the markers and the obstacles; the rows also steer clear of the
+     * columns' labels, so nothing on one edge can be pushed into another.
+     */
+    private inner class Lines(private val screenW: Float, private val top: Float, private val bottom: Float, private val forbidden: List<Box>) {
+        private val members = HashMap<Edge, ArrayList<Item>>()
+
+        fun add(it: Item, e: Edge) { members.getOrPut(e) { ArrayList() } += it }
+        private fun removeLast(e: Edge) { members.getValue(e).let { it.removeAt(it.size - 1) } }
+
+        /**
+         * Whether [it] can go on [e] with the labels already there. [strict] (an optional label): only where they all want to be, as a column
+         * has always asked; otherwise (a mandatory one) wherever they can be without overlapping, also if that is away from their markers. A
+         * column must also leave the rows as they were: one that fitted must still fit, one that could be arranged must still be, and the new
+         * label must not land on the labels of a row that could not (a mandatory label forced there).
+         */
+        fun fits(it: Item, e: Edge, strict: Boolean): Boolean {
+            if (e.isRow) {
+                val cols = columnBoxes()
+                add(it, e)
+                val c = solve(e, cols).second
+                removeLast(e)
+                return if (strict) c.fits else c.valid
+            }
+            val rows = listOf(Edge.TOP, Edge.BOTTOM).filter { r -> members[r]?.isNotEmpty() == true }
+            val before = if (rows.isEmpty()) emptyList() else columnBoxes().let { cols -> rows.map { r -> solve(r, cols).second } }
+            add(it, e)
+            val (sorted, col) = solve(e, emptyList())
+            var ok = if (strict) col.fits else col.valid
+            if (ok && rows.isNotEmpty()) {
+                val i = sorted.indexOf(it)
+                val mine = boxOf(it, e == Edge.LEFT, edgeAt(e), col.tops[i])
+                val cols = columnBoxes()
+                rows.forEachIndexed { k, r ->
+                    val (rowSorted, now) = solve(r, cols)
+                    if (before[k].fits && !now.fits || before[k].valid && !now.valid) ok = false
+                    else if (!before[k].valid) rowSorted.forEachIndexed { j, s -> if (boxOf(s, r == Edge.TOP, edgeAt(r), now.tops[j]).swapped().intersects(mine)) ok = false }
+                }
+            }
+            removeLast(e)
+            return ok
+        }
+
+        /** Where the labels of both columns go now. */
+        private fun columnBoxes(): List<Box> {
+            val out = ArrayList<Box>()
+            for (e in listOf(Edge.LEFT, Edge.RIGHT)) {
+                val (sorted, col) = solve(e, emptyList())
+                sorted.forEachIndexed { i, it -> out += boxOf(it, e == Edge.LEFT, edgeAt(e), col.tops[i]) }
+            }
+            return out
+        }
+
+        private fun edgeAt(e: Edge) = when (e) { Edge.LEFT -> margin; Edge.RIGHT -> screenW - margin; Edge.TOP -> top; Edge.BOTTOM -> bottom }
+
+        /** The labels of [e] in the order along it (a row's with x and y swapped), and where they go; a row also clears [columns]. */
+        private fun solve(e: Edge, columns: List<Box>): Pair<List<Item>, Column> {
+            val list = members[e]
+            if (list.isNullOrEmpty()) return emptyList<Item>() to Column(FloatArray(0), true)
+            return if (e.isRow) {
+                val sorted = list.map { Item(it.id, it.y, it.x, it.r, it.h, it.w, it.priority) }.sortedBy { it.y }
+                val obstacles = ArrayList<Box>(forbidden.size + columns.size)
+                for (f in forbidden) obstacles += f.swapped()
+                for (c in columns) obstacles += c.swapped()
+                sorted to column(sorted, e == Edge.TOP, edgeAt(e), margin, screenW - margin, obstacles)
+            } else {
+                val sorted = list.sortedBy { it.y }
+                sorted to column(sorted, e == Edge.LEFT, edgeAt(e), top, bottom, forbidden)
+            }
+        }
+
+        fun results(): Map<String, Result> {
+            val out = HashMap<String, Result>()
+            val cols = columnBoxes()
+            for (e in Edge.entries) {
+                val (sorted, col) = solve(e, cols)
+                sorted.forEachIndexed { i, it ->
+                    val b = boxOf(it, e == Edge.LEFT || e == Edge.TOP, edgeAt(e), col.tops[i])
+                    out[it.id] = Result(if (e.isRow) b.swapped() else b, e)
+                }
+            }
+            return out
+        }
+    }
+
+    private fun Box.swapped() = Box(top, left, bottom, right)
+
+    /** [fits]: every label where it wants to be. [valid]: if not, moved along the edge to an arrangement with the normal gaps that covers nothing. */
+    private class Column(val tops: FloatArray, val fits: Boolean, val valid: Boolean = fits)
+
+    /** The column's label at [top]: against the edge at [edgeAt], on its far side if not [start] (the right column, or the bottom row). */
+    private fun boxOf(it: Item, start: Boolean, edgeAt: Float, top: Float): Box {
+        val x0 = if (start) edgeAt else edgeAt - it.w
         return Box(x0, top, x0 + it.w, top + it.h)
     }
 
-    /** Positions for labels already sorted by marker height: cluster merge, then a sweep past the forbidden rectangles. */
-    private fun column(list: List<Item>, leftSide: Boolean, screenW: Float, top: Float, bottom: Float, forbidden: List<Box>): Column {
+    /**
+     * Positions for labels already sorted by marker height, between [top] and [bottom] against the edge at [edgeAt] ([start] as in [boxOf]):
+     * cluster merge, then a sweep past the forbidden rectangles.
+     */
+    private fun column(list: List<Item>, start: Boolean, edgeAt: Float, top: Float, bottom: Float, forbidden: List<Box>): Column {
         val n = list.size
         if (n == 0) return Column(FloatArray(0), true)
         val want = FloatArray(n) { list[it].y - list[it].h / 2 }
@@ -102,7 +268,7 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
         // forward sweep: nothing above the previous label, and past any forbidden rectangle in the label's way
         var prevBottom = top - gap
         for (i in 0 until n) {
-            val t = clearBelow(list[i], leftSide, screenW, maxOf(tops[i], prevBottom + gap), forbidden, gap)
+            val t = clearBelow(list[i], start, edgeAt, maxOf(tops[i], prevBottom + gap), forbidden, gap)
             tops[i] = t
             prevBottom = t + list[i].h
         }
@@ -111,15 +277,15 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
         // The column does not fit where the labels want to be. Mandatory labels are kept anyway, so find the nearest arrangement that is still
         // valid: first with the normal gap, then with the labels touching, and only if even that is impossible, a fan that overlaps evenly.
         val wanted = tops.copyOf()
-        if (settle(list, tops, wanted, leftSide, screenW, top, bottom, forbidden, gap)) return Column(tops, false)
-        if (settle(list, tops, wanted, leftSide, screenW, top, bottom, forbidden, 0f)) return Column(tops, false)
+        if (settle(list, tops, wanted, start, edgeAt, top, bottom, forbidden, gap)) return Column(tops, fits = false, valid = true)
+        if (settle(list, tops, wanted, start, edgeAt, top, bottom, forbidden, 0f)) return Column(tops, false)
         fan(list, tops, top, bottom)
         return Column(tops, false)
     }
 
     /** The first top at or below [from] where [it] clears every forbidden rectangle in its column by [clearance]. Each rectangle can push at most once. */
-    private fun clearBelow(it: Item, leftSide: Boolean, screenW: Float, from: Float, forbidden: List<Box>, clearance: Float): Float {
-        val x0 = if (leftSide) margin else screenW - margin - it.w
+    private fun clearBelow(it: Item, start: Boolean, edgeAt: Float, from: Float, forbidden: List<Box>, clearance: Float): Float {
+        val x0 = if (start) edgeAt else edgeAt - it.w
         val x1 = x0 + it.w
         var t = from
         for (pass in 0..forbidden.size) {
@@ -133,8 +299,8 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
     }
 
     /** The last top at or above [from] where [it] clears every forbidden rectangle in its column by [clearance]. */
-    private fun clearAbove(it: Item, leftSide: Boolean, screenW: Float, from: Float, forbidden: List<Box>, clearance: Float): Float {
-        val x0 = if (leftSide) margin else screenW - margin - it.w
+    private fun clearAbove(it: Item, start: Boolean, edgeAt: Float, from: Float, forbidden: List<Box>, clearance: Float): Float {
+        val x0 = if (start) edgeAt else edgeAt - it.w
         val x1 = x0 + it.w
         var t = from
         for (pass in 0..forbidden.size) {
@@ -153,12 +319,12 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
      * the earliest one, which a sweep from the top would find. Returns false (and leaves a useless [tops]) if the first label would end up above [top].
      */
     private fun settle(
-        list: List<Item>, tops: FloatArray, wanted: FloatArray, leftSide: Boolean, screenW: Float, top: Float, bottom: Float, forbidden: List<Box>, g: Float,
+        list: List<Item>, tops: FloatArray, wanted: FloatArray, start: Boolean, edgeAt: Float, top: Float, bottom: Float, forbidden: List<Box>, g: Float,
     ): Boolean {
         var limit = bottom
         for (i in list.indices.reversed()) {
             val it = list[i]
-            val t = clearAbove(it, leftSide, screenW, minOf(wanted[i], limit - it.h), forbidden, g)
+            val t = clearAbove(it, start, edgeAt, minOf(wanted[i], limit - it.h), forbidden, g)
             tops[i] = t
             limit = t - g
         }
@@ -174,14 +340,24 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
     }
 
     /**
-     * When the next label that is waiting to come back has fitted for [SHOW_AFTER_MS], in the clock of `nowMs`, or [Long.MAX_VALUE] if none is
-     * waiting. Until then the layout would only repeat itself, so a caller that replays a cached picture must lay out again at this time.
+     * When the next label that is waiting (to come back, or to go back to its first choice) has fitted for [SHOW_AFTER_MS], in the clock of
+     * `nowMs`, or [Long.MAX_VALUE] if none is waiting. Until then the layout would only repeat itself, so a caller that replays a cached picture
+     * must lay out again at this time.
      */
     fun nextDeadlineMs(): Long {
         var d = Long.MAX_VALUE
-        for (st in states.values) if (st.hidden && st.fitSince != 0L) d = minOf(d, st.fitSince + SHOW_AFTER_MS)
+        for (st in states.values) {
+            if (st.hidden && st.fitSince != 0L) d = minOf(d, st.fitSince + SHOW_AFTER_MS)
+            if (st.backSince != 0L) d = minOf(d, st.backSince + SHOW_AFTER_MS)
+        }
         return d
     }
+
+    /**
+     * The widest a label may be on a screen [screenW] wide, if [wanted] would be its width otherwise: never so wide that a label in each column
+     * and the three margins do not fit side by side (N12: in a very narrow window the two columns were drawn over each other).
+     */
+    fun maxLabelWidth(screenW: Float, wanted: Float): Float = minOf(wanted, (screenW - 3 * margin) / 2)
 
     companion object {
         const val SHOW_AFTER_MS = 400L

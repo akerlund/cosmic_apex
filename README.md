@@ -139,7 +139,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/space/LightTrail.kt`, `LightTrailPainter.kt` | The arrows' light trails: geometry and timing; drawing | no / yes |
 | `ui/space/ArrowWindow.kt` | The arrows' time window T from frame to frame: a ladder step at rest, following the zoom during a flight, easing to the new step after it | no |
 | `ui/space/CameraFlight.kt`, `ArrowGeometry.kt`, `ArrowLabelAnchor.kt`, `GalaxyLayer.kt` | The path of a camera flight (focus and distance driven by one progress value); where an arrow is on the screen, cut at the camera's near plane and then at the screen; whether an arrow turns too fast for a label at its tip; the galaxy field published together with its drawing buffers | no |
-| `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills in two columns along the screen edges with leader lines; side with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
+| `ui/labels/EdgePills.kt`, `GutterLayout.kt`, `Box.kt`, `HitTargets.kt`, `PillCache.kt` | Label pills along the screen edges with leader lines: two columns and, as the setting allows, a row along the top and the bottom; side, row and nearest edge with hysteresis, stacking, steering clear of markers; what a tap hits (pills, markers, arrows); when the recorded pills may be played again | yes / no / no / no / no |
 | `ui/cmb/CmbLayer.kt`, `CmbMesh.kt`, `CmbVisibility.kt` | The CMB map as 18 × 9 tile meshes; the mesh geometry; when the map is drawn | yes / no / no |
 | `ui/menu/` | The bottom menu bar, the rows and controls of the two menus, their colours, `PanelState` (which panel is open), the top-bar button, the wordmark (`WordmarkView`) | mostly yes |
 | `ui/panels/` | The About page and its text, the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
@@ -281,9 +281,10 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   the arc is the one in the plane through the apex and the direction you are looking, so it always shows on screen. It is a symbol for
   "from here to there", not a path that anything travels along.
 - **Labels** are pills: a rounded box with a colour dot, the name in white and the second line in the colour, and a thin leader line
-  to the marker. They are spread apart, centred on their markers, and never cover a marker or an edge arrow. When a column is too full the
-  optional ones (landmarks, planets) are dropped; the mandatory ones are kept and moved to the nearest arrangement that overlaps nothing (with
-  the gaps closed if need be), and only if even that is impossible are they spread evenly over the column, overlapping (`GutterLayout`). They glide vertically with a time constant of 90 ms when the
+  to the marker. They are spread apart, centred on their markers, and never cover a marker or an edge arrow. When an edge is too full the
+  optional ones (landmarks, planets) are dropped; the mandatory ones try the other edges that the setting allows, are moved along an edge
+  to an arrangement that overlaps nothing (with the gaps closed if need be), and only if even that is impossible are they spread evenly
+  along their first edge, overlapping (`GutterLayout`). They glide vertically with a time constant of 90 ms when the
   place changes. Horizontally they follow the marker directly.
 - **The Sun's path today** is drawn across the sky: the Sun's real way for your place and for the whole local day, from the same Sun position
   as the marker (not the yearly path along the ecliptic). It is bright from the Sun onwards, with an arrowhead a little ahead of the Sun
@@ -360,14 +361,26 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   screen, or nothing, when the line is off the screen; looking straight up or down is the same test on `forward.z`). It needs no near-plane clipping and no seams.
   It replaced 181 polygons in one path, which the graphics card could not draw directly and the processor therefore filled on every frame. A test checks it
   against the directions themselves, for 400 random camera orientations. See `docs/PERFORMANCE.md`.
-- **Labels along the screen edges** (`GutterLayout.kt`, the default). Every label is a pill that lives in a column against the left or the
-  right edge of the screen, never in the middle, so that the crosshair and the middle of the sky stay free. A marker's label goes to the
-  side its marker is on, and changes side only when the marker has passed 40 px beyond the middle of the screen (hysteresis), so it does
-  not flap back and forth. Within a column the pills are stacked from the marker's height: neighbouring ones are merged into a centred
-  stack, then pushed apart, and a pill is pushed past any marker or edge arrow it would cover. The pill is at most a third of the screen
-  wide (long names and second lines wrap to two lines), and sits 8 dp from the edge, clear of Android's back gesture. The selected vector
-  comes first, then the other vectors; landmark labels are optional and are hidden, not piled up, when the column is full (they return
-  after 0.4 s of free room). A thin leader line joins each pill to its orb. The pill glides to its place (also across the screen when it
+- **Labels along the screen edges** (`GutterLayout.kt`). Every label is a pill against an edge of the screen, never in the middle, so that
+  the crosshair and the middle of the sky stay free. Where they go is a choice in the settings panel ("Where the labels go", saved, the
+  same in the Sky and the Space view):
+  - **Sides**: in a column against the left or the right edge, the side its marker is on.
+  - **Sides first** (the default): the same, and when a column is full, along the top or the bottom edge, the one nearer the marker,
+    instead of being dropped. While every column has room it looks exactly like Sides.
+  - **Nearest edge**: at the edge nearest the marker, left, right, top or bottom, and at the next nearest when that one is full. A marker
+    above or below the label area (under an open panel) has its label placed as with Sides first, since the row on that side would
+    otherwise be nearest for all of them, fill up and take the columns' corners.
+
+  A label changes side, row or nearest edge only when its marker has passed 40 px beyond the boundary (hysteresis), and one that had to take
+  a later choice goes back only after 0.4 s of room, so it does not flap back and forth. Within a column the pills are stacked from the
+  marker's height: neighbouring ones are merged into a centred stack, then pushed apart, and a pill is pushed past any marker or edge arrow
+  it would cover. A row is the same along the other axis, each pill over or under its marker, and it keeps clear of the columns' pills, so
+  in a corner the column's pill stays and the row's moves along. The pill is at most a third of the screen wide (long names and second
+  lines wrap to two lines), never so wide that a pill in each column does not fit side by side (in a very narrow window), and sits 8 dp
+  from the edge, clear of Android's back gesture. The selected vector comes first, then the other vectors; landmark labels are optional and
+  are hidden, not piled up, when there is no room (they return after 0.4 s of free room). The label area ends above the info box at the
+  crosshair, so no pill slides under it. The switch "Labels" above that choice hides all labels in both views (saved); the markers and
+  arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place (also across the screen when it
   changes side) and fades in. Stars, planets and the Sun keep their plain text next to the dot.
 
 ### 10. The object in the crosshair (the info box)
@@ -569,10 +582,10 @@ Attractor, Shapley and 3C 273 use the same correction, so their markers sit amon
 and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOURCES.md](docs/SOURCES.md), section 4.
 
 **Tapping.** A tap on a body, galaxy, star, planet or arrow opens the same card as in the Sky view (the Earth too: its distance from the Sun and its speed round it, from the same orbital elements as the other planets; a pill is tapped anywhere inside its frame, and a marker wins over an arrow that starts at it); "Aim there" becomes "Fly there".
-**Labels** are pills in two columns along the screen edges, as in the Sky view, with a thin leader line to each marker (`EdgePills`, which uses
-the same `GutterLayout`): the vectors' pills have the name and the speed with its unit, and point at the arrow's tip. An arrow that turns more
+**Labels** are pills along the screen edges, as in the Sky view and placed by the same setting, with a thin leader line to each marker
+(`EdgePills`, which uses the same `GutterLayout`): the vectors' pills have the name and the speed with its unit, and point at the arrow's tip. An arrow that turns more
 than half a turn a second in a time-lapse (Earth's rotation, at a day a second and faster) has its pill at its start instead, where the body
-is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). When a column is full, the labels that do not fit are
+is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). When the edges are full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
 labels of planets, stars and galaxies are pills too. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
@@ -641,7 +654,7 @@ With nothing open it leaves the app as usual.
 
 **Opening it from the command line** (used for screenshots without touching the screen; the extras are read in debug builds only, see `DebugIntent.kt`):
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
-`--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. The Sky view can be aimed in the same way, in manual mode:
+`--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
 `--ef az 137 --ef alt 26 --ef fov 70`.
 
 ### 13. The cosmic microwave background layer
@@ -753,7 +766,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 627 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 645 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

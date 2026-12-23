@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.22" stroke-linecap="round" stroke-linejoin="round">
+  <title>Labels</title>
+  <path d="M6 4H11A3.5 3.5 0 0 1 11 11H6A3.5 3.5 0 0 1 6 4Z"/>
+  <path d="M8.6 7.5H11.4"/>
+  <path d="M13.5 10.5L17.62 15.59"/>
+  <circle cx="19" cy="17.3" r="2.2"/>
+  <circle cx="6.2" cy="7.5" r="1.05" fill="#E4EDFF" stroke="none"/>
+</svg>

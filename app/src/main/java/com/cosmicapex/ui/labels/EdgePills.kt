@@ -14,8 +14,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Labels as pills (a colour dot, a name and a second line) in two columns along the left and right screen edges, with a thin leader line to
- * the marker: the same look and the same placement ([GutterLayout]) as in the Sky view, for the views that do not have their own copy of
+ * Labels as pills (a colour dot, a name and a second line) along the screen edges, with a thin leader line to the marker: the same look and
+ * the same placement ([GutterLayout]) as in the Sky view, for the views that do not have their own copy of
  * that code. Used by the Space view. Collect the labels of a frame with [add], then call [flush] once.
  *
  * Text is measured once per label and cached, and positions glide with the time constant of [flush]'s `animK`, so nothing jumps.
@@ -38,6 +38,7 @@ class EdgePills(private val dp: Float) {
     private val pic = Picture()
     private var recorded = false
     private var lastW = 0; private var lastH = 0; private var lastTop = 0f; private var lastBottom = 0f
+    private var lastPlacement: GutterLayout.Placement? = null
     private val lastQueue = ArrayList<Req>()
     private val rects = HitTargets()                // where the pills of the recorded picture are, kept with it
     private var deadlineMs = Long.MAX_VALUE         // when a hidden label has fitted long enough to come back: the picture is not valid after that
@@ -59,6 +60,12 @@ class EdgePills(private val dp: Float) {
      * [Long.MAX_VALUE] if there is no such time. A view that has gone idle asks for a frame then.
      */
     val nextDeadlineMs: Long get() = deadlineMs
+
+    /** Where the labels may go (the settings panel's choice). */
+    var placement = GutterLayout.Placement.SIDES_FIRST
+
+    /** False: no labels at all (the settings panel's switch); the markers can still be touched. */
+    var shown = true
 
     /** True while a pill is still gliding or fading in: the view should ask for another frame. */
     var animating = false
@@ -86,14 +93,22 @@ class EdgePills(private val dp: Float) {
      * Places and draws the queued labels between [areaTop] and [areaBottom]. The markers themselves are kept clear automatically. [hits] receives the rectangle of each tappable pill (see [HitTargets]).
      */
     fun flush(c: Canvas, width: Int, height: Int, areaTop: Float, areaBottom: Float, animK: Float, hits: HitTargets) {
+        if (!shown) {
+            // nothing is drawn, nothing waits, and a label that comes back when they are turned on again is simply there
+            queue.clear(); recorded = false; animating = false; deadlineMs = Long.MAX_VALUE
+            top.clear(); left.clear(); alpha.clear()
+            return
+        }
         val nowMs = System.nanoTime() / 1_000_000L
-        if (PillCache.canReplay(recorded, animating, nowMs, deadlineMs, width == lastW && height == lastH && areaTop == lastTop && areaBottom == lastBottom && sameAsLast())) {
+        val same = width == lastW && height == lastH && areaTop == lastTop && areaBottom == lastBottom && placement == lastPlacement && sameAsLast()
+        if (PillCache.canReplay(recorded, animating, nowMs, deadlineMs, same)) {
             c.drawPicture(pic); hits.addAll(rects); queue.clear()
             return
         }
         seen.clear()
         animating = false
-        val maxInner = (width * MAX_FRACTION - 2 * padX - dot).toInt().coerceAtLeast((60 * dp).toInt())
+        val chrome = 2 * padX + dot
+        val maxInner = (gutter.maxLabelWidth(width.toFloat(), max(width * MAX_FRACTION, 60 * dp + chrome)) - chrome).toInt().coerceAtLeast((24 * dp).toInt())
         val texts = HashMap<String, PillText>()
         val items = ArrayList<GutterLayout.Item>(queue.size)
         val forbidden = ArrayList<Box>(queue.size)
@@ -104,7 +119,7 @@ class EdgePills(private val dp: Float) {
             val k = q.r + 4 * dp
             forbidden += Box(q.x - k, q.y - k, q.x + k, q.y + k)
         }
-        val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs)
+        val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs, placement)
         // the selected label is drawn last, so that nothing covers it
         rects.clear()
         val rc = pic.beginRecording(width, height)
@@ -116,7 +131,7 @@ class EdgePills(private val dp: Float) {
         c.drawPicture(pic)
         hits.addAll(rects)
         deadlineMs = gutter.nextDeadlineMs()
-        lastW = width; lastH = height; lastTop = areaTop; lastBottom = areaBottom
+        lastW = width; lastH = height; lastTop = areaTop; lastBottom = areaBottom; lastPlacement = placement
         lastQueue.clear(); lastQueue.addAll(queue)
         recorded = true
         top.keys.retainAll(seen); left.keys.retainAll(seen); alpha.keys.retainAll(seen)

@@ -1,6 +1,7 @@
 package com.cosmicapex
 
 import android.content.Intent
+import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.menu.Panel
 import com.cosmicapex.ui.panels.About
 import com.cosmicapex.ui.sky.CameraLimits
@@ -21,6 +22,7 @@ import kotlin.math.log10
  *   permission nor listens for real fixes while it is set.
  * - Panels: `--es panel vectors|settings|none`, `--ez explain true` unfolds the note, `--ez about true` shows the About page.
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
+ * - Labels: `--es labels off|sides|sides_first|nearest_edge` hides them or chooses where they go, in both views (not saved).
  *
  * To check a re-creation (the saved session), start with `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER` as well: a
  * start with `-n` alone makes a task of its own, and the launcher icon then opens a new, empty one instead of bringing it back.
@@ -53,6 +55,13 @@ class DebugIntent(
         if (lat != null && lon != null) setPlace(lat.toDouble().coerceIn(-90.0, 90.0), lon.toDouble().coerceIn(-180.0, 180.0))
         intent.getStringExtra("panel")?.let { name -> openPanel(Panel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }) }
         if (intent.getBooleanExtra("explain", false)) unfoldExplain()
+        intent.getStringExtra("labels")?.let { name ->
+            val placement = GutterLayout.Placement.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            if (placement != null || name.equals("off", ignoreCase = true)) {
+                sky.showLabels = placement != null; space.showLabels = placement != null
+                placement?.let { sky.labelPlacement = it; space.labelPlacement = it }
+            }
+        }
         if (intent.getStringExtra("mode") == "space") {
             setMode(true)
             val stop = intent.getIntExtra("stop", -1).takeIf { it in SpaceStops.all.indices }?.let { SpaceStops.all[it] }

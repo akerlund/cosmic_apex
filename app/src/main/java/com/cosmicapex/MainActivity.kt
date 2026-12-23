@@ -36,6 +36,7 @@ import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.menu.CappedScrollView
 import com.cosmicapex.ui.menu.ChoiceRow
 import com.cosmicapex.ui.menu.CollapsibleRow
@@ -146,6 +147,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showAimBox = settings.showAimBox
         sky.showSunPath = settings.showSunPath
         sky.showPlanetPaths = settings.showPlanetPaths
+        sky.showLabels = settings.showLabels; sky.labelPlacement = settings.labelPlacement
 
         val root = FrameLayout(this)
         // Do not draw under the status bar, the camera cutout or the navigation bar.
@@ -162,6 +164,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             latDeg = sky.latDeg; lonDeg = sky.lonDeg; speedUnit = unit; visibility = View.GONE
             enabledIds = { sky.enabled }; selectedId = { sky.selected }
             onSelect = { select(it) }
+            showLabels = sky.showLabels; labelPlacement = sky.labelPlacement
         }
         root.addView(space, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         cmbChoice = settings.cmbChoice
@@ -598,6 +601,14 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             this, R.drawable.ic_zoom_planets, "Planets\u2019 paths", "Today\u2019s arcs in Sky view and a light pulse along each orbit", sky.showPlanetPaths,
             iconTint = 0xFFE4EDFF.toInt(),
         ) { on -> sky.showPlanetPaths = on; settings.showPlanetPaths = on; sky.invalidate() })
+        box.addView(SettingRow(this, R.drawable.ic_menu_labels, "Labels", "Names and speeds at the screen\u2019s edges, in Sky and Space", sky.showLabels) { on ->
+            sky.showLabels = on; space.showLabels = on; settings.showLabels = on; sky.invalidate()
+        })
+        box.addView(ChoiceRow(
+            this, R.drawable.ic_menu_labels, "Where the labels go", GutterLayout.Placement.entries, sky.labelPlacement, ::placementLabel, ::placementHelp,
+        ) { p ->
+            sky.labelPlacement = p; space.labelPlacement = p; settings.labelPlacement = p; sky.invalidate()
+        })
         box.addView(ChoiceRow(
             this, R.drawable.ic_menu_cmb, "Cosmic microwave background (Planck 2018 map)", CmbChoice.entries, cmbChoice, { it.label }, { it.help },
         ) { choice ->
@@ -621,6 +632,18 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         vectorsPanel = vectors; settingsPanel = settings
         applyPanels()
         return sheet
+    }
+
+    private fun placementLabel(p: GutterLayout.Placement) = when (p) {
+        GutterLayout.Placement.SIDES -> "Sides"
+        GutterLayout.Placement.SIDES_FIRST -> "Sides first"
+        GutterLayout.Placement.NEAREST_EDGE -> "Nearest edge"
+    }
+
+    private fun placementHelp(p: GutterLayout.Placement) = when (p) {
+        GutterLayout.Placement.SIDES -> "In columns at the left and right edges. When a column is full, the landmarks\u2019 labels wait for room."
+        GutterLayout.Placement.SIDES_FIRST -> "In the side columns, and along the top or bottom edge when a column is full."
+        GutterLayout.Placement.NEAREST_EDGE -> "At the edge nearest each marker: left, right, top or bottom."
     }
 
     /** Gives the choice to both views and makes sure that the map is loaded when it can be seen (it is read once, on a background thread). */

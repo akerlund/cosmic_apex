@@ -44,6 +44,7 @@ import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextWrap
 import com.cosmicapex.ui.common.ViewDescription
 import com.cosmicapex.ui.labels.EdgePills
+import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.labels.HitTargets
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
@@ -110,6 +111,14 @@ class SpaceView(context: Context) : View(context) {
     private val hint = HintTimer(7_000_000_000L)      // starts when the view is first drawn, not when it is made
     private val picks = HitTargets()
     private val pills = EdgePills(dp)
+
+    /** The labels: shown or not, and where they may go (the settings panel's choices, saved). */
+    var showLabels: Boolean
+        get() = pills.shown
+        set(v) { pills.shown = v; invalidate() }
+    var labelPlacement: GutterLayout.Placement
+        get() = pills.placement
+        set(v) { pills.placement = v; invalidate() }
     private val trails = LightTrailPainter(dp)
 
     // the points of light on the arrows run on one clock that never goes back: seconds since the view was made

@@ -141,8 +141,8 @@ field of 41,637 real galaxies from three catalogues. The Milky Way's disc and th
 up and down through the disc is a sine through measured values, drawn 20 times taller for one cycle, and its card says what it leaves
 out. Everything with a number has its source in [SOURCES.md](SOURCES.md), section 4.
 
-**Labels and scale.** Labels are pills in two columns along the screen edges (the same placement as in the Sky view); a full column drops
-the labels that do not fit. A logarithmic axis at the bottom shows how wide the screen is. The view is redrawn only when something changes.
+**Labels and scale.** Labels are pills along the screen edges, placed by the same setting as in the Sky view; when the edges are full,
+the labels that do not fit are dropped. A logarithmic axis at the bottom shows how wide the screen is. The view is redrawn only when something changes.
 
 **The About page** (the logo, or the bottom of the list) carries the sources and the caveats inside the app; a test keeps it consistent with SOURCES.md.
 
@@ -243,10 +243,12 @@ The layers are drawn in this order:
 4. The Andromeda Galaxy, the landmarks, the planets' orbits and planets, the Moon
 5. Compass points, the zenith and the Sun
 6. Vector markers (a glowing orb in the vector's colour, never a crosshair) with a pill-shaped label (name and speed). The labels do not
-   sit next to their markers but in two columns along the left and right screen edges, never in the middle (`ui/labels/GutterLayout.kt`):
-   the side follows the marker with a 40 px hysteresis, pills are stacked from the marker's height and pushed past markers and edge
-   arrows, at most a third of the screen wide, and a thin leader line joins each pill to its marker. Optional labels (landmarks) are
-   hidden, not piled up, when there is no room. The selected vector gets a locking ring and a faint arc from "where we come
+   sit next to their markers but along the screen edges, never in the middle (`ui/labels/GutterLayout.kt`): in two columns along the
+   left and right edges and, as the setting "Where the labels go" allows (Sides, Sides first, the default, or Nearest edge), in a row
+   along the top and the bottom. The side, row or nearest edge follows the marker with a 40 px hysteresis, pills are stacked from the
+   marker's height and pushed past markers and edge arrows, at most a third of the screen wide, and a thin leader line joins each pill
+   to its marker. Optional labels (landmarks) are hidden, not piled up, when there is no room; mandatory ones try every edge the setting
+   allows before any overlap. A switch hides all labels. The selected vector gets a locking ring and a faint arc from "where we come
    from" to the marker (`ui/sky/TravelArc.kt`, a symbol, not a path)
 7. Arrows at the screen edge for vectors outside the picture (a small orb with a chevron), kept below the top bar and above the list
 8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass

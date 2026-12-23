@@ -34,7 +34,8 @@ object About {
             "Near the solar system and among the stars an arrow is the body's speed times a time window T, which is picked from the zoom and written on the screen. It is a straight line, not an orbit: over a long T the straight arrow overstates where the body goes. " +
                 "Arrows that would be too short to see are drawn as a short stub with a break mark across it and marked \"not to scale\". " +
                 "From the Galaxy level outwards the arrows only show directions, all of one length; the speeds are in the labels.",
-            "The axis at the bottom is logarithmic: every tick is ten times the one before. The marker shows how wide the screen is now. Labels sit in two columns along the screen edges.",
+            "The axis at the bottom is logarithmic: every tick is ten times the one before. The marker shows how wide the screen is now. " +
+                "Labels sit along the screen's edges, never in the middle: in Settings they can be turned off, or set to the side columns only, the side columns first and then the top and bottom edges, or the edge nearest each marker.",
         )),
         Section("Sources", listOf(
             "CMB dipole (369.82 km/s towards l = 264.021°, b = 48.253°): Planck 2018 results I, arXiv:1807.06205. Cosmology for distances from redshift (H0 = 67.66, Ωm = 0.3111): Planck 2018 results VI, arXiv:1807.06209. Redshifts are moved from the Sun's frame to the CMB's as Carr & Davis 2021 show, arXiv:2102.06874.",

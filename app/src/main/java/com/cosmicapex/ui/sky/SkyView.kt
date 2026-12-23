@@ -19,6 +19,7 @@ import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.common.ViewDescription
+import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.labels.HitTargets
 import kotlin.math.cos
 import kotlin.math.exp
@@ -64,6 +65,14 @@ class SkyView(context: Context) : View(context) {
 
     /** The info box for the object in the crosshair can be switched off (a switch in the settings panel). */
     var showAimBox = true
+
+    /** The labels: shown or not, and where they may go (the settings panel's choices, saved). */
+    var showLabels: Boolean
+        get() = labels.shown
+        set(v) { labels.shown = v }
+    var labelPlacement: GutterLayout.Placement
+        get() = labels.placement
+        set(v) { labels.placement = v }
 
     /** MainActivity says whether a vector's info card is open at the top, so that the box does not go there. */
     var isCardOpen: () -> Boolean = { false }
@@ -236,6 +245,7 @@ class SkyView(context: Context) : View(context) {
     private fun drawVectors(c: Canvas, ctx: Ctx) {
         hits.clear()
         labels.clearQueue()
+        labels.keepOut = aim.lastBox()
         val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
         landmarks.draw(c, ctx, selected, frameMs)
         if (showMilkyWay) deepSky.drawGalacticCentre(c, ctx, selected)

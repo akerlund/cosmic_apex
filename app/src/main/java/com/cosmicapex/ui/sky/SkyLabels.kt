@@ -15,8 +15,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * The labels of the Sky view: pills (a colour dot, a name and a second line) in two columns along the screen edges, each with a leader line
- * to its marker. The layers [queue] their labels while they draw the markers, and [flush] places and draws them all at the end of the frame,
+ * The labels of the Sky view: pills (a colour dot, a name and a second line) along the screen edges, each with a leader line to its marker. The layers [queue] their labels while they draw the markers, and [flush] places and draws them all at the end of the frame,
  * so that a label can be pushed past every marker and edge arrow. The placement itself is [GutterLayout] (pure maths, unit tested); this class
  * measures the text once per label, glides the pills to their places and draws them.
  */
@@ -46,6 +45,18 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
     private val tpPillName = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL); isFakeBoldText = true }
     private val tpPillSub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
 
+    /** Where the labels may go (the settings panel's choice). */
+    var placement = GutterLayout.Placement.SIDES_FIRST
+
+    /** False: no labels at all (the settings panel's switch); the markers can still be touched. */
+    var shown = true
+
+    /**
+     * The info box for the object in the crosshair as it was drawn last, or null: it covers the full width at the top or the bottom, so the
+     * labels end before it rather than slide under it. It is drawn after the labels, so this is the last frame's box.
+     */
+    var keepOut: Box? = null
+
     fun clearQueue() = labelQueue.clear()
 
     /**
@@ -74,16 +85,22 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
     }
 
     /**
-     * Labels in two columns along the left and right screen edges, never in the middle. [GutterLayout] decides the side, the order and the
-     * vertical position; the markers and the edge arrows are obstacles that a pill is pushed past. A leader line joins each pill to its marker.
+     * Labels along the screen edges, never in the middle. [GutterLayout] decides the edge, the order and the position along it, as [placement]
+     * says; the markers and the edge arrows are obstacles that a pill is pushed past. A leader line joins each pill to its marker.
      */
     fun flush(
         c: Canvas, width: Int, height: Int, safeTop: Float, safeBottom: Float, obstacles: List<Box>, animK: Float,
         hits: HitTargets,
     ) {
+        if (!shown) {
+            // nothing is drawn, and a label that comes back when they are turned on again is simply there, as on its first appearance
+            labelQueue.clear(); labelAlpha.clear(); labelTop.clear(); labelLeft.clear()
+            return
+        }
         val nowMs = System.nanoTime() / 1_000_000L
         seenLabels.clear()
-        val maxInner = (width * PILL_MAX_FRACTION - 2 * PILL_PAD_X - PILL_DOT).toInt().coerceAtLeast((60 * dp).toInt())
+        val chrome = 2 * PILL_PAD_X + PILL_DOT
+        val maxInner = (gutter.maxLabelWidth(width.toFloat(), max(width * PILL_MAX_FRACTION, 60 * dp + chrome)) - chrome).toInt().coerceAtLeast((24 * dp).toInt())
         val reqs = HashMap<String, LabelReq>()
         val texts = HashMap<String, PillText>()
         val items = ArrayList<GutterLayout.Item>(labelQueue.size)
@@ -96,7 +113,10 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
             forbidden += Box(q.p[0] - k, q.p[1] - k, q.p[0] + k, q.p[1] + k)
         }
         forbidden += obstacles
-        val placed = gutter.layout(items, width.toFloat(), safeTop + 4 * dp, height - safeBottom - 4 * dp, forbidden, nowMs)
+        var areaTop = safeTop + 4 * dp
+        var areaBottom = height - safeBottom - 4 * dp
+        keepOut?.let { b -> if (b.top + b.bottom > areaTop + areaBottom) areaBottom = minOf(areaBottom, b.top - 4 * dp) else areaTop = maxOf(areaTop, b.bottom + 4 * dp) }
+        val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs, placement)
 
         // the selected label is drawn last, so that nothing covers it
         for (q in labelQueue.sortedBy { if (it.sel) 1 else 0 }) {

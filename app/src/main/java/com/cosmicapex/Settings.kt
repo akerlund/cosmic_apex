@@ -3,6 +3,7 @@ package com.cosmicapex
 import android.content.Context
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.labels.GutterLayout
 
 /**
  * What the app remembers between runs, in one place: the last known position and the choices in the settings panel. The keys are the ones
@@ -39,6 +40,16 @@ class Settings(context: Context) {
     var showPlanetPaths: Boolean
         get() = prefs.getBoolean("planet_paths", true)
         set(v) { prefs.edit().putBoolean("planet_paths", v).apply() }
+
+    /** The labels at the screen's edges in Sky and Space. */
+    var showLabels: Boolean
+        get() = prefs.getBoolean("labels", true)
+        set(v) { prefs.edit().putBoolean("labels", v).apply() }
+
+    /** Where the labels may go; the side columns first, then the top and bottom rows, until chosen otherwise. */
+    var labelPlacement: GutterLayout.Placement
+        get() = runCatching { GutterLayout.Placement.valueOf(prefs.getString("label_placement", null) ?: "") }.getOrDefault(GutterLayout.Placement.SIDES_FIRST)
+        set(v) { prefs.edit().putString("label_placement", v.name).apply() }
 
     var cmbChoice: CmbChoice
         get() = CmbChoice.parse(runCatching { prefs.getString("cmb", null) }.getOrNull())

@@ -155,8 +155,7 @@ class SegmentedControl<T>(
         segments = options.map { u ->
             TextView(context).apply {
                 text = label(u); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.3f); gravity = Gravity.CENTER; includeFontPadding = false
-                minWidth = (59 * dp).toInt(); minHeight = (48 * dp).toInt()
-                setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0)
+                minWidth = (59 * dp).toInt(); minHeight = (48 * dp).toInt()   // the side padding is set in style()
                 isClickable = true; isFocusable = true
                 contentDescription = spoken(u)
                 setOnClickListener { pick(u) }
@@ -175,6 +174,8 @@ class SegmentedControl<T>(
             val on = options[k] == chosen
             tv.background = if (on) InsetDrawable(GradientDrawable().apply { cornerRadius = 13 * dp; setColor(MenuStyle.SEGMENT_ON) },
                 (2 * dp).toInt(), (11 * dp).toInt(), (2 * dp).toInt(), (11 * dp).toInt()) else null
+            // A background with insets takes them over as the view's padding, which a label wider than minWidth then shows.
+            tv.setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0)
             tv.setTextColor(if (on) MenuStyle.SEGMENT_ON_TEXT else MenuStyle.HELP)
             tv.setTypeface(if (on) MenuStyle.semiBold() else Typeface.DEFAULT)
             tv.isSelected = on

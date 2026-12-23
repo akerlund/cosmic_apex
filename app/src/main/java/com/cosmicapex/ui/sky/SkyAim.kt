@@ -8,6 +8,7 @@ import android.text.TextPaint
 import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.AimInfo
 import com.cosmicapex.astro.Ctx
+import com.cosmicapex.ui.labels.Box
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -195,6 +196,9 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
     fun clearPin() { pinRef = null; pinCache.clear() }
 
     fun boxContains(x: Float, y: Float) = boxShown && TapPick.inside(boxRect, x, y)
+
+    /** The info box as it was drawn last, or null if there was none. */
+    fun lastBox(): Box? = if (boxShown) Box(boxRect[0], boxRect[1], boxRect[2], boxRect[3]) else null
 
     companion object {
         /** Tappable objects per frame: the stars, the planets and the Sun. More are dropped without a sound, so a test keeps the catalogue under it. */

@@ -11,6 +11,23 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Labels along every edge, and a switch for them
+
+- **Added:** where the labels go is a choice in the settings panel, saved and the same in both views (asked for by the owner: along the
+  top and bottom too, never in the middle). **Sides** is the columns as before; **Sides first**, the default, is the same until a column
+  is full, and then the top or bottom edge nearer the marker instead of dropping the label; **Nearest edge** puts each label at the edge
+  nearest its marker, and a marker under an open panel as with Sides first. A label that had to take a later choice goes back after
+  0.4 s of room, and edges change with the same 40 px hysteresis as sides (`GutterLayout`, 18 new tests).
+- **Added:** a switch, "Labels", hides all labels in both views (saved); markers and arrows can still be tapped.
+- **Fixed:** with rows allowed, a mandatory label whose edges were full where its marker is (an edge arrow in its column, say) was
+  kept at its first edge and overlapped; it now takes another edge where it fits without overlapping, and an optional label never goes
+  into a column's corner on a row that had to overlap. Found in the emulator with the settings panel open, and kept as a test.
+- **Fixed (N12):** in a window narrower than about 198 dp the two columns' labels were drawn over each other (at 140 and 152 dp, the
+  Great Attractor's and the Virgo Cluster's at the Cosmos stop); a label is now never wider than half of what the margins leave.
+- **Fixed:** in the Sky view the labels slid under the info box at the crosshair; the label area now ends at it.
+- **Fixed:** in a three-way choice of the settings panel, the selected option lost its side padding when its label was wider than the
+  smallest segment (a background with insets takes them over as padding); only the new choice's labels were that wide.
+
 ### The Sun among the stars
 
 - **Fixed:** the Sun was drawn with the rest of the solar system, which fades out between 300 and 3,000 AU, so at the Stars stop and
