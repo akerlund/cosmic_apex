@@ -27,6 +27,8 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Fixed:** in the Sky view the labels slid under the info box at the crosshair; the label area now ends at it.
 - **Fixed:** in a three-way choice of the settings panel, the selected option lost its side padding when its label was wider than the
   smallest segment (a background with insets takes them over as padding); only the new choice's labels were that wide.
+- **Added:** the planets' labels in the Space view and their cards, the Earth's too, say how fast the equator turns, from the radius
+  and sidereal rotation period in NASA's planetary fact sheets (`PlanetSpin`, 4 new tests).
 
 ### The Sun among the stars
 

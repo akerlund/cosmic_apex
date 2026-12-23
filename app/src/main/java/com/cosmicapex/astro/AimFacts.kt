@@ -48,16 +48,27 @@ object AimFacts {
         val rows = listOf(
             "Distance from the Sun" to "${f(au, 3)} AU · ${f(au * LIGHT_MINUTES_PER_AU, 1)} light-minutes",
             "Speed round the Sun" to ctx.orbitKmS.length.let { "${f(it, 1)} km/s · ${f(it * 3600, 0)} km/h" },
-        )
-        val src = "Orbital elements: JPL (Standish), see docs/SOURCES.md. They give the Earth–Moon barycentre, which lies inside the Earth."
+        ) + listOfNotNull(spin(Planets.earth))
+        val src = "Orbital elements: JPL (Standish), see docs/SOURCES.md. They give the Earth–Moon barycentre, which lies inside the Earth. $SPIN_SOURCE"
         return AimInfo("Earth", "Planet · where you are", rows, src, Planets.earth.color)
     }
 
     fun planet(pl: Planet, ctx: Ctx): AimInfo {
         val au = Planets.distanceAu(pl, ctx.epochMillis)
-        val rows = listOf("Distance now" to "${f(au, 2)} AU · ${f(au * LIGHT_MINUTES_PER_AU, 1)} light-minutes (${f(au * SpaceUnits.KM_PER_AU / 1e6, 0)} million km)")
-        return AimInfo(pl.name, "Planet", rows, "Orbital elements: JPL (Standish), see docs/SOURCES.md.", pl.color)
+        val rows = listOf("Distance now" to "${f(au, 2)} AU · ${f(au * LIGHT_MINUTES_PER_AU, 1)} light-minutes (${f(au * SpaceUnits.KM_PER_AU / 1e6, 0)} million km)") +
+            listOfNotNull(spin(pl))
+        return AimInfo(pl.name, "Planet", rows, "Orbital elements: JPL (Standish), see docs/SOURCES.md. $SPIN_SOURCE", pl.color)
     }
+
+    /** How fast the equator of [pl] goes round as it turns, and how long one turn takes ([PlanetSpin]). */
+    private fun spin(pl: Planet): Pair<String, String>? {
+        val v = PlanetSpin.equatorKmS(pl) ?: return null
+        val h = PlanetSpin.periodHours(pl) ?: return null
+        val turn = if (abs(h) >= 48) "${f(abs(h) / 24, 1)} days" else "${f(abs(h), 1)} hours"
+        return "Equator turns at" to "${f(v, if (v < 1) 3 else 1)} km/s · ${f(v * 3600, 0)} km/h · once in $turn" + if (h < 0) ", backwards" else ""
+    }
+
+    private const val SPIN_SOURCE = "Size and rotation: NASA planetary fact sheets."
 
     fun sun(ctx: Ctx, zone: ZoneId = ZoneId.systemDefault()): AimInfo {
         val au = Planets.sunGeocentricEcliptic(ctx.epochMillis).length

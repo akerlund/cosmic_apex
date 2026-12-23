@@ -120,6 +120,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `astro/Astro.kt` | `Vec3`, Julian date, sidereal time, the Sun's longitude, coordinate conversions, `LocalFrame`, the tangent basis | no |
 | `astro/Vectors.kt`, `BodyVectors.kt` | The motions with their sources (`Motions.all`), the total, `Ctx` (time + place); which body each vector belongs to | no |
 | `astro/Planets.kt`, `Moon.kt`, `SunTimes.kt` | Mercury–Neptune (JPL Keplerian elements), the Moon (Schlyter's series, parallax, phase), rise, noon and set | no |
+| `astro/PlanetSpin.kt` | How fast each planet's equator turns: its equatorial radius and sidereal rotation period from NASA's planetary fact sheets | no |
 | `astro/Stars.kt`, `StarFacts.kt` | 103 bright stars, constellation lines, nearest-star search; distance and mass of each star with the publication | no |
 | `astro/Landmarks.kt`, `Probes.kt`, `Andromeda.kt`, `Galaxy.kt` | The landmarks and the space probes, the Andromeda Galaxy (position, size, tilt), the galactic centre and the Milky Way band | no |
 | `astro/SolarOscillation.kt` | The Sun's up and down through the galaxy's disc: a sine through its height, vertical speed and period, and the curve the Space view draws | no |
@@ -325,7 +326,9 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
 - **The planets** (Mercury–Neptune) are drawn as coloured points with names, without vectors. The position is computed from
   JPL's Keplerian elements (Standish, Table 1, valid 1800–2050): mean anomaly → Kepler's equation → orbit → ecliptic J2000 →
   geocentric (minus Earth's position) → equatorial J2000, that is the same frame as the stars. The size follows a typical
-  magnitude (no phase). They are always on and are not in the list. During time-lapse the header shows the date.
+  magnitude (no phase). They are always on and are not in the list. During time-lapse the header shows the date. Their cards (and the
+  Earth's) also say how fast the equator turns and how often: 2π times the equatorial radius over the sidereal rotation period, both from
+  NASA's planetary fact sheets (`PlanetSpin`; Venus and Uranus turn backwards).
 - **Model limits** apply to Sky and Space. At 1 January 2050 00:00 UTC the simulation stops and the time button
   says **Limit**. Tap it to return to now. The lower limit is 1 January 1800 00:00 UTC. Planet day paths require
   the full local day to fit. [Model coverage](docs/SOURCES.md#clock-and-model-coverage) varies by object.
@@ -587,7 +590,8 @@ and the catalogues cover the sky unevenly, so a gap is not a void. See [docs/SOU
 than half a turn a second in a time-lapse (Earth's rotation, at a day a second and faster) has its pill at its start instead, where the body
 is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). When the edges are full, the labels that do not fit are
 dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
-labels of planets, stars and galaxies are pills too. Single stars are named only up to 30,000 light-years out (fully up to 3,000):
+labels of planets, stars and galaxies are pills too; a planet's has its distance from the Sun, its speed round it and, on a line of its
+own, how fast its equator turns (`PlanetSpin`). Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
 
 **The zoom row** (`ZoomRow.kt`, `ZoomScale.kt`) sits under the top bar in the Space view, one column per level of `SpaceStops.all`: an icon
@@ -766,7 +770,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 645 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 649 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

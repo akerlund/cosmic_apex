@@ -26,6 +26,7 @@ import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Galaxy
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planet
+import com.cosmicapex.astro.PlanetSpin
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SolarOscillation
 import com.cosmicapex.astro.SpaceBody
@@ -227,7 +228,8 @@ class SpaceView(context: Context) : View(context) {
         bodyStates = (Planets.all + Planets.earth).map { pl ->
             val world = SpaceScene.planet(pl, simMillis)
             val vel = if (pl === Planets.earth) ctx.orbitKmS else Planets.heliocentricVelocityKmS(pl, simMillis)
-            BodyState(pl, world, vel, pl.id == "earth", "${Format.num(world.length / SpaceUnits.LY_PER_AU, 1)} AU · ${Format.speed(vel.length, speedUnit)} ${speedUnit.label}")
+            val spin = PlanetSpin.equatorKmS(pl)?.let { "\nequator ${Format.speed(it, speedUnit)} ${speedUnit.label}" } ?: ""
+            BodyState(pl, world, vel, pl.id == "earth", "${Format.num(world.length / SpaceUnits.LY_PER_AU, 1)} AU · ${Format.speed(vel.length, speedUnit)} ${speedUnit.label}$spin")
         }
         vectorList = BodyVectors.all(ctx)
         vectorsLater = BodyVectors.all(Ctx(simMillis + ArrowLabelAnchor.PROBE_MS, latDeg, lonDeg)).associate { it.motion.id to it.velocityKmS }
