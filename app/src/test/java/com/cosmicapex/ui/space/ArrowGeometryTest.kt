@@ -144,12 +144,29 @@ class ArrowGeometryTest {
         assertEquals(0.0, cross, 1e-6 * front.length * cut.length)
     }
 
-    @Test fun anArrowPointingStraightAtTheCameraIsStillAStub() {
-        // the tail is on the axis, the head 0.0001 ly nearer: its projection is a point, so there is no direction on the screen; it is drawn upwards
+    @Test fun aShortArrowStraightAtTheCameraIsAStubSeenEndOn() {
+        // the tail is on the axis at the depth 50, the head 0.0001 ly nearer: 0.002 px seen from the side, so a stub, which runs along the
+        // arrow in the world for 26 · 50 / focal = 1.21 ly; seen along its length it is a point at the tail
         val g = place(eye + fwd * 50.0, eye + fwd * 49.9999)!!
         assertTrue(g.exaggerated)
-        assertEquals(stub, g.length, 1e-6)
         assertEquals(500.0, g.x0, 1e-6); assertEquals(1000.0, g.y0, 1e-6)
+        assertEquals(0.0, g.length, 1e-6)
+    }
+
+    @Test fun aStubSeenNearlyEndOnIsForeshortenedAndKeepsItsDirection() {
+        // the same tail, the head 0.0001 ly nearer and 1e-6 ly to the right: the stub is 1.21 ly along that line, so it ends 1.21 · 0.01 ly to
+        // the right at the depth 50 - 1.21 · 0.99995, a tenth of a pixel to the right; side-on (B 1e-6 ly to the right only) it would be 26 px
+        val a = eye + fwd * 50.0
+        val n = Math.sqrt(1e-8 + 1e-12)
+        val l = stub * 50.0 / focal
+        val g = place(a, a + fwd * -1e-4 + right * 1e-6)!!
+        assertTrue(g.exaggerated)
+        assertEquals(500.0 + focal * (l * 1e-6 / n) / (50.0 - l * 1e-4 / n), g.x1, 1e-6)      // 500.1; the eye is 100 ly out, so 1e-9 px is rounding
+        assertEquals(1000.0, g.y1, 1e-6)
+        assertTrue(g.x1 > g.x0 && g.length < 1.0)
+        val side = place(a, a + right * 1e-6)!!
+        assertTrue(side.exaggerated)
+        assertEquals(stub, side.length, 1e-6)
     }
 
     @Test fun anArrowPointingAtTheCameraKeepsItsSideOfTheScreen() {
@@ -167,56 +184,62 @@ class ArrowGeometryTest {
         assertEquals(540.5 + 540.5 / Math.tan(Math.toRadians(25.0)) * 5 / 100, g.x1, 1e-6)     // the 50° field of view spans the shorter side, 1081 px
     }
 
-    // ---- R02: a stub keeps the screen direction of the real arrow whenever that direction can be seen at all
+    // ---- R02, and arrows seen end-on: what is drawn runs along the real arrow in the world, so its direction on the screen is the real one
 
     /** Logarithmic distance 0 is 1 ly from the focus; the near plane is then 0.001 ly in front of the eye, and the focus is in the middle of 1000 × 1800 px. */
     private val close = SpaceCamera().also { it.focus = Vec3(0.0, 0.0, 0.0); it.logDist = 0.0; it.setViewport(1000, 1800) }
     private val closeFocal = 500.0 / Math.tan(Math.toRadians(25.0))
 
-    /** The arrow from the focus to a point 0.005 ly in front of the eye, [side] to the right and [rise] above the axis there, with a 10 px stub. */
-    private fun closeStub(side: Double, rise: Double): ArrowGeometry.Placed {
+    /**
+     * The arrow from the focus to a point 0.005 ly in front of the eye, [side] to the right and [rise] above the axis there, with a 10 px stub.
+     * It is almost 1 ly long, 1,072 px seen from the side, so it is no stub: seen along its length from the eye it is drawn to scale, from
+     * (500, 900) to 900 - rise · focal / 0.005 and 500 + side · focal / 0.005.
+     */
+    private fun closeArrow(side: Double, rise: Double): ArrowGeometry.Placed {
         val r = Vec3(close.rX, close.rY, close.rZ); val f = Vec3(close.fX, close.fY, close.fZ); val u = Vec3(close.uX, close.uY, close.uZ)
         val e = Vec3(close.eyeX, close.eyeY, close.eyeZ)
         val b = e + f * 0.005 + r * side + u * rise
         return ArrowGeometry.place(close, 0.0, 0.0, 0.0, b.x, b.y, b.z, 10.0)!!
     }
 
-    @Test fun aStubFollowsTheProjectedDirectionEvenWhenTheFurtherPointProjectsToAlmostTheSameSpot() {
-        // the reported case: B is 0.005 ly in front of the eye and 0.00001 ly to the right, so on the screen A (500, 900) → B (502.1445, 900)
-        assertEquals(500.0 + closeFocal * 0.00001 / 0.005, 502.1445, 1e-3)
-        val g = closeStub(0.00001, 0.0)
-        assertTrue(g.exaggerated)
+    private fun onScreen(ly: Double) = closeFocal * ly / 0.005
+
+    @Test fun aLongArrowSeenAlmostEndOnIsDrawnToScaleInTheDirectionItProjectsTo() {
+        // the reported case: on the screen A (500, 900) → B (502.1445, 900); it was a stub, and before that a stub drawn upwards
+        assertEquals(502.1445, 500.0 + onScreen(0.00001), 1e-3)
+        val g = closeArrow(0.00001, 0.0)
+        assertFalse(g.exaggerated)
         assertEquals(500.0, g.x0, 1e-9); assertEquals(900.0, g.y0, 1e-9)
-        assertEquals(510.0, g.x1, 1e-6); assertEquals("not upwards", 900.0, g.y1, 1e-6)
+        assertEquals(500.0 + onScreen(0.00001), g.x1, 1e-6); assertEquals("not upwards", 900.0, g.y1, 1e-6)
     }
 
-    @Test fun aStubPointsDownWhenTheRealArrowDoes() {
-        val g = closeStub(0.0, -0.00001)                    // below the axis at the eye: the screen's y grows downwards
-        assertTrue(g.exaggerated)
-        assertEquals(500.0, g.x1, 1e-6); assertEquals(910.0, g.y1, 1e-6)
+    @Test fun anArrowSeenAlmostEndOnPointsDownWhenTheRealArrowDoes() {
+        val g = closeArrow(0.0, -0.00001)                   // below the axis at the eye: the screen's y grows downwards
+        assertEquals(500.0, g.x1, 1e-6); assertEquals(900.0 + onScreen(0.00001), g.y1, 1e-6)
     }
 
-    @Test fun aStubPointsAlongADiagonal() {
-        val g = closeStub(0.00001, 0.00001)                 // to the right and up: x grows, y falls
-        val d = 10.0 / Math.sqrt(2.0)
-        assertEquals(500.0 + d, g.x1, 1e-6); assertEquals(900.0 - d, g.y1, 1e-6)
-        val h = closeStub(-0.00001, 0.00001)                // to the left and up
-        assertEquals(500.0 - d, h.x1, 1e-6); assertEquals(900.0 - d, h.y1, 1e-6)
+    @Test fun anArrowSeenAlmostEndOnPointsAlongADiagonal() {
+        val q = onScreen(0.00001)
+        val g = closeArrow(0.00001, 0.00001)                // to the right and up: x grows, y falls
+        assertEquals(500.0 + q, g.x1, 1e-6); assertEquals(900.0 - q, g.y1, 1e-6)
+        val h = closeArrow(-0.00001, 0.00001)               // to the left and up
+        assertEquals(500.0 - q, h.x1, 1e-6); assertEquals(900.0 - q, h.y1, 1e-6)
     }
 
-    @Test fun aStubKeepsAProjectedDirectionThatIsOnlyAFewMicropixelsLong() {
-        // 1e-9 ly sideways at 0.005 ly: the projected segment is 2.1e-4 px long, far below a pixel but still a direction
-        val g = closeStub(1e-9, 0.0)
-        assertEquals(510.0, g.x1, 1e-6); assertEquals(900.0, g.y1, 1e-6)
+    @Test fun anArrowSeenEndOnWithinMicropixelsKeepsItsProjectedDirection() {
+        // 1e-9 ly sideways at 0.005 ly: the projected segment is 2.1e-4 px long, far below a pixel but still to the right
+        val g = closeArrow(1e-9, 0.0)
+        assertEquals(500.0 + onScreen(1e-9), g.x1, 1e-9); assertEquals(900.0, g.y1, 1e-9)
     }
 
-    @Test fun anArrowOnTheLineOfSightHasNoDirectionAndIsDrawnUpwards() {
-        val g = closeStub(0.0, 0.0)
-        assertTrue(g.exaggerated)
-        assertEquals(500.0, g.x1, 1e-9); assertEquals(890.0, g.y1, 1e-9)
-        // 1e-12 ly sideways projects to 2e-7 px: below what a direction can be taken from
-        val h = closeStub(1e-12, 0.0)
-        assertEquals(500.0, h.x1, 1e-9); assertEquals(890.0, h.y1, 1e-9)
+    @Test fun anArrowExactlyOnTheLineOfSightIsAPointAtItsStart() {
+        val g = closeArrow(0.0, 0.0)
+        assertFalse(g.exaggerated)
+        assertEquals(500.0, g.x1, 1e-9); assertEquals(900.0, g.y1, 1e-9)
+        assertEquals(0.0, g.length, 1e-9)
+        // 1e-12 ly sideways is 2e-7 px: still a point to the eye, and no longer drawn upwards
+        val h = closeArrow(1e-12, 0.0)
+        assertEquals(500.0 + onScreen(1e-12), h.x1, 1e-9); assertEquals(900.0, h.y1, 1e-9)
     }
 
     // ---- a direction only

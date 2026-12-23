@@ -21,6 +21,12 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   slant, 83 px instead of 147. Which arrows are drawn that far out is decided by the length seen from the side as well: the Sun's arrow
   round the Milky Way, seen from behind at the Galaxy stop, was short on the screen and taken for a motion too small for the scene, so it
   went whenever the view looked along it.
+- **Fixed:** the same for the stubs nearer the Sun (from the Earth to the Stars stop). An arrow under 10 dp on the screen was replaced by a
+  10 dp stub in the direction it had there, so a stub seen from behind swung round too, and one seen exactly end-on was drawn upwards; a
+  long arrow seen from behind, short on the screen, was taken for a stub as well. A stub is now an arrow under 10 dp seen from the side,
+  10 dp long seen from the side along the arrow in the world, and a long arrow seen end-on is drawn to scale (`ArrowGeometry`, 1 new
+  test). The six tests of the old stubs expected the stub on the screen and now expect this, among them the case of review R02, a long
+  arrow seen nearly end-on, which is now drawn to scale 2.1 px to the right instead of as a 10 px stub.
 - **Fixed:** on a phone on its side, a card that was open when the screen was first laid out (a start that opens it, or the activity made
   anew with it open, as when the phone is turned) was as wide as the screen instead of keeping to the left of the middle. Its new width was
   set while the views were laid out, and the card, laid out after the view that set it, dropped the request for a new layout.

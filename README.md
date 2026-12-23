@@ -542,10 +542,12 @@ Local Group's motions and the parts of the Local Sheet's. Its length for that is
 looks along, short on the screen but not small, stays in. Near the solar system that has three consequences you should know:
 
 - The lengths are proportional to the speeds and in the world's scale, so the Earth's orbital velocity is a long arrow next to the
-  Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp is replaced by a
-  stub of 10 dp in the same direction, marked "not to scale" in its label and crossed by a short break mark, so that it is recognisable even when its label
-  is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). A long arrow that is only cut by
-  the screen edge or the camera is not a stub: it gets no head where it is cut, and no break mark.
+  Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp seen from the side is replaced by a
+  stub 10 dp long seen from the side, along the arrow, marked "not to scale" in its label and crossed by a short break mark, so that it is recognisable even when its label
+  is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). A stub runs along the
+  arrow in the world, so that seen along its length it is shorter, like everything in the scene, and keeps its direction as the view turns.
+  A long arrow that is only cut by the screen edge or the camera, or short on the screen because the view looks along it, is not a stub:
+  it gets no head where it is cut, and no break mark.
 - An arrow is velocity × T, **not a path**. Orbits curve, so over a long T the straight arrow overstates where a body goes.
 - Andromeda's arrow points from Andromeda to the Sun, because the velocity (−301 km/s) is the approach. In the Sky view the marker is
   the direction *to* Andromeda.
@@ -865,7 +867,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 751 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 752 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

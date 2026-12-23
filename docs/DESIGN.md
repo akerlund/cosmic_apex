@@ -108,7 +108,8 @@ stops passes many steps, so during one T follows the zoom and the arrows keep th
 afterwards. The alternatives
 considered were a fixed screen length (readable but says nothing about scale) and a logarithmic length (every arrow visible, but
 it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
-curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,
+curvature of an orbit is lost, and the view says so. An arrow under 10 dp seen from the side is replaced by a stub 10 dp long seen from the side, along the
+arrow in the world (so that seen end-on it is foreshortened and keeps its direction),
 marked "not to scale" in its label and crossed by a short break mark that stays when the label is dropped; a legend line under the scale axis explains it.
 From the Galaxy stop outwards the arrows only show directions (the owner's choice): every arrow is 56 dp seen from the side
 (`ArrowTime.DIRECTION_DP`; seen along its length it is foreshortened like any line in the scene, so that it keeps its direction), the

@@ -775,19 +775,16 @@ class SpaceView(context: Context) : View(context) {
         val end = b.position + v * (SpaceUnits.travelLy(speed, years) / speed)
         val stubPx = ArrowTime.STUB_DP * dp
         val scaled = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx) ?: return null
-        // Which arrows are drawn is decided to scale, also when they only show directions: a motion too small for the scene stays out. Where the
-        // arrows go over to directions, its length is the one seen from the side, so that an arrow seen end-on (short on the screen, but not
-        // small) stays in rather than going whenever the view looks along it.
-        val sideOn = if (w <= 0.0) Double.NaN else ArrowGeometry.sideOnPx(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z)
-        val small = if (w <= 0.0) scaled.exaggerated else sideOn < stubPx
-        if (small && !ArrowTime.drawsStub(b.anchor.largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
+        // Which arrows are drawn is decided to scale, also when they only show directions: a motion too small for the scene, a stub, stays out.
+        // A stub is short seen from the side, so an arrow the view looks along (short on the screen, but not small) stays in.
+        if (scaled.exaggerated && !ArrowTime.drawsStub(b.anchor.largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
         val g = if (w <= 0.0) scaled else {
             // both lengths are as seen from the side, so that the arrow is foreshortened once, by the projection, however far the blend has gone
-            val toScale = if (small) stubPx else sideOn
+            val toScale = if (scaled.exaggerated) stubPx else ArrowGeometry.sideOnPx(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z)
             val px = ArrowTime.lengthPx(if (toScale.isFinite()) toScale else ArrowTime.DIRECTION_DP * dp, ArrowTime.DIRECTION_DP * dp, w)
             ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx, px) ?: return null
         }
-        val stub = small && w < 0.5
+        val stub = scaled.exaggerated && w < 0.5
         val id = b.motion.id
         // an arrow that turns fast has its label at its start, if the start is on the screen
         val turns = vectorsLater[id]?.let { ArrowLabelAnchor.turnsPerSecond(v, it, skySecondsPerSecond) } ?: 0.0
