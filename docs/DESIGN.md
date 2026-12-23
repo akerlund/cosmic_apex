@@ -248,10 +248,11 @@ The layers are drawn in this order:
 6. Vector markers (a glowing orb in the vector's colour, never a crosshair) with a pill-shaped label (name and speed). The labels do not
    sit next to their markers but along the screen edges, never in the middle (`ui/labels/GutterLayout.kt`): in two columns along the
    left and right edges and, as the setting "Where the labels go" allows (Sides, Sides first, the default, or Nearest edge), in a row
-   along the top and the bottom. The side, row or nearest edge follows the marker with a 40 px hysteresis, pills are stacked from the
+   along the top and the bottom. The side, row or nearest edge follows the marker with a 40 dp hysteresis, pills are stacked from the
    marker's height and pushed past markers and edge arrows, at most a third of the screen wide, and a thin leader line joins each pill
-   to its marker. Optional labels (landmarks) are hidden, not piled up, when there is no room; mandatory ones try every edge the setting
-   allows before any overlap. A switch hides all labels. The selected vector gets a locking ring and a faint arc from "where we come
+   to its marker. A label that goes to another edge fades out and in, so it is never drawn in the middle. Optional labels (landmarks)
+   are hidden, not piled up, when there is no room; mandatory ones try every edge the setting allows, with the gaps closed if need be,
+   before any overlap, and the selected one chooses first. A switch hides all labels. The selected vector gets a locking ring and a faint arc from "where we come
    from" to the marker (`ui/sky/TravelArc.kt`, a symbol, not a path)
 7. Arrows at the screen edge for vectors outside the picture (a small orb with a chevron), kept below the top bar and above the list
 8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass

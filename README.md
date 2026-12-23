@@ -286,8 +286,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   to the marker. They are spread apart, centred on their markers, and never cover a marker or an edge arrow. When an edge is too full the
   optional ones (landmarks, planets) are dropped; the mandatory ones try the other edges that the setting allows, are moved along an edge
   to an arrangement that overlaps nothing (with the gaps closed if need be), and only if even that is impossible are they spread evenly
-  along their first edge, overlapping (`GutterLayout`). They glide vertically with a time constant of 90 ms when the
-  place changes. Horizontally they follow the marker directly.
+  along their first edge, overlapping (`GutterLayout`). Along their edge they glide to a new place with a time constant of 90 ms; to
+  another edge they fade out where they are and in at the new place, so they never cross the middle of the screen (`LabelMotion`).
 - **The Sun's path today** is drawn across the sky: the Sun's real way for your place and for the whole local day, from the same Sun position
   as the marker (not the yearly path along the ecliptic). It is bright from the Sun onwards, with an arrowhead a little ahead of the Sun
   that points the way it goes, dimmer behind it and faint below the horizon. When the Sun is the object in the crosshair or the one you
@@ -375,17 +375,19 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
     above or below the label area (under an open panel) has its label placed as with Sides first, since the row on that side would
     otherwise be nearest for all of them, fill up and take the columns' corners.
 
-  A label changes side, row or nearest edge only when its marker has passed 40 px beyond the boundary (hysteresis), and one that had to take
-  a later choice goes back only after 0.4 s of room, so it does not flap back and forth. Within a column the pills are stacked from the
+  A label changes side, row or nearest edge only when its marker has passed 40 dp beyond the boundary (hysteresis), and so does its second
+  choice. A label goes to another edge for room, or back to an earlier choice, only once that edge has had room for 0.4 s; until then it
+  stays where it is, as long as it has room there, so it does not flap back and forth. The selected vector's label chooses first, then the other mandatory
+  ones, then the optional ones, which go only where they fit as they are and leave every other edge as it was. Within a column the pills are stacked from the
   marker's height: neighbouring ones are merged into a centred stack, then pushed apart, and a pill is pushed past any marker or edge arrow
   it would cover. A row is the same along the other axis, each pill over or under its marker, and it keeps clear of the columns' pills, so
   in a corner the column's pill stays and the row's moves along. The pill is at most a third of the screen wide (long names and second
-  lines wrap to two lines), never so wide that a pill in each column does not fit side by side (in a very narrow window), and sits 8 dp
-  from the edge, clear of Android's back gesture. The selected vector comes first, then the other vectors; landmark labels are optional and
+  lines wrap to two lines), never so wide that a pill in each column does not fit side by side (in a very narrow window; under about
+  126 dp there is no room for two readable pills and no labels are drawn), and sits 8 dp from the edge, clear of Android's back gesture. The selected vector comes first, then the other vectors; landmark labels are optional and
   are hidden, not piled up, when there is no room (they return after 0.4 s of free room). The label area ends above the info box at the
-  crosshair, so no pill slides under it. The switch "Labels" above that choice hides all labels in both views (saved); the markers and
-  arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place (also across the screen when it
-  changes side) and fades in. Stars, planets and the Sun keep their plain text next to the dot.
+  crosshair, from the frame the box appears in, so no pill slides under it. The switch "Labels" above that choice hides all labels in both views (saved); the markers and
+  arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place along its edge, fades out
+  and in when it goes to another edge, and fades in when it appears; what is drawn is what can be tapped. Stars, planets and the Sun keep their plain text next to the dot.
 
 ### 10. The object in the crosshair (the info box)
 
@@ -592,7 +594,7 @@ than half a turn a second in a time-lapse (Earth's rotation, at a day a second a
 is, as one at a tip going round would change places with its neighbours many times a second (`ArrowLabelAnchor`). While the gesture hint
 shows at the top, the labels start under it. Where the area is too short for a label against its top and one against its bottom (a phone
 on its side with a panel open), the bottom row's labels keep clear of the top row's. When the edges are full, the labels that do not fit are
-dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector is always labelled. The
+dropped, not piled over the list: the vector list below carries the same colours and names. Only the selected vector and the Earth are always labelled. The
 labels of planets, stars and galaxies are pills too; a planet's has its distance from the Sun, its speed round it and, on a line of its
 own, how fast its equator turns (`PlanetSpin`). Single stars are named only up to 30,000 light-years out (fully up to 3,000):
 further out they all sit on the Sun, so from the Galaxy stop outwards their names would only fill the columns (`SpaceLod.starNames`).
@@ -778,7 +780,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 650 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 678 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

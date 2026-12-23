@@ -21,11 +21,36 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   readout at the bottom steps aside when it would leave less than a row of labels above it.
 - **Fixed:** where the label area is too short for a label against its top and one against its bottom (a phone on its side with a panel
   open), labels of the two rows were drawn over each other; the bottom row now keeps clear of the top row's labels, as both rows keep
-  clear of the columns'. In 2,000 random short areas, the scenes with labels over each other went from 775 to 95 with Sides first and
-  from 1,362 to 106 with Nearest edge; most of those left have more mandatory labels than room (1 new test).
+  clear of the columns' (1 new test).
 - **Fixed:** in the Space view a label could cover the gesture hint at the top, upright too; while the hint shows, the labels start under it.
 - **Known:** turning the phone re-creates the activity. The session is kept, but the galaxy field and the CMB map are loaded again, and
   the gesture hint shows again. A phone on its side has room for fewer labels, and the rows sit closer to the middle of the screen.
+
+### Labels: an independent review of the edges
+
+An independent review of the labels along every edge, the planets' equator speeds and the link in About found these; each scene of
+the review is now a test (`GutterLayoutConflictTest`, `LabelMotionTest`, 28 new tests).
+
+- **Fixed:** a label that went to another edge glided straight across the screen, over the crosshair (from the top row to the bottom
+  row, or from one side to the other), and so did its tap target. It now fades out where it is and in at its new place, and glides
+  only along its edge (`LabelMotion`, shared by both views); what is drawn is what can be tapped.
+- **Fixed:** in the Sky view a label could be drawn over an info box for the frames after the box appeared, as the label area was that
+  of the last frame's box and a label glided out of it. The box of this frame is now decided first, and a label is inside the area at once.
+- **Fixed:** with its first edge full, a label whose marker shook by a pixel across the middle of the screen changed side every frame;
+  its second choice now has the same 40 dp hysteresis as its first.
+- **Fixed:** an optional label could move a mandatory one to another edge, over a third; it now goes only where it fits as it is and
+  leaves every other edge as it was.
+- **Fixed:** a mandatory label tried the other edges only with the gaps between labels kept, and overlapped where closing them would
+  have made room; it now closes the gaps on any edge before it overlaps.
+- **Fixed:** the 0.4 s wait before a label moves carried over from one edge to another, so a label could go to an edge that had had
+  room for a frame; it now starts again for each edge, and the next redraw of a cached Space picture is at its end.
+- **Fixed:** the selected vector's label now chooses its place first, as the README said; it had the same turn as the other mandatory
+  labels.
+- **Fixed:** turning the labels off and on again kept their old places and waits; they are now forgotten, as on a first start.
+- **Fixed (N12):** under about 126 dp the text of a label kept a floor of 24 dp, so the two columns were drawn over each other again; a
+  window that narrow now shows no labels.
+- **Changed:** a layout with 20 labels allocated 130–160 KB with the rows allowed (about 6 times as much as before them); it now
+  allocates about 1 KB, and takes a fifth of the time.
 
 ### Labels along every edge, and a switch for them
 
@@ -33,7 +58,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
   top and bottom too, never in the middle). **Sides** is the columns as before; **Sides first**, the default, is the same until a column
   is full, and then the top or bottom edge nearer the marker instead of dropping the label; **Nearest edge** puts each label at the edge
   nearest its marker, and a marker under an open panel as with Sides first. A label that had to take a later choice goes back after
-  0.4 s of room, and edges change with the same 40 px hysteresis as sides (`GutterLayout`, 18 new tests).
+  0.4 s of room, and edges change with the same 40 dp hysteresis as sides (`GutterLayout`, 18 new tests).
 - **Added:** a switch, "Labels", hides all labels in both views (saved); markers and arrows can still be tapped.
 - **Fixed:** with rows allowed, a mandatory label whose edges were full where its marker is (an edge arrow in its column, say) was
   kept at its first edge and overlapped; it now takes another edge where it fits without overlapping, and an optional label never goes
@@ -392,7 +417,7 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - `app/lint.xml` ignores the `VectorPath` warning for two icons only (`ic_zoom_galaxy.xml`, `ic_zoom_group.xml`): their spiral arms are
   the designer's single long paths, and splitting them would change the artwork. The reason is written in the file.
 - Labels now sit in two columns along the left and right screen edges, never in the middle, with a leader line to each marker. The side
-  follows the marker with a 40 px hysteresis, pills are pushed past markers and edge arrows, and a pill is at most a third of the screen
+  follows the marker with a 40 dp hysteresis, pills are pushed past markers and edge arrows, and a pill is at most a third of the screen
   wide.
 
 - Vector markers are glowing orbs instead of crosshair rings, so they no longer look like the aim ring and no longer pile up when several

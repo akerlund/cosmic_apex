@@ -10,14 +10,15 @@ import com.cosmicapex.ui.common.Colors
 import com.cosmicapex.ui.labels.Box
 import com.cosmicapex.ui.labels.HitTargets
 import com.cosmicapex.ui.labels.GutterLayout
-import kotlin.math.abs
+import com.cosmicapex.ui.labels.LabelMotion
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The labels of the Sky view: pills (a colour dot, a name and a second line) along the screen edges, each with a leader line to its marker. The layers [queue] their labels while they draw the markers, and [flush] places and draws them all at the end of the frame,
- * so that a label can be pushed past every marker and edge arrow. The placement itself is [GutterLayout] (pure maths, unit tested); this class
- * measures the text once per label, glides the pills to their places and draws them.
+ * so that a label can be pushed past every marker and edge arrow. The placement itself is [GutterLayout] and the way there [LabelMotion] (pure
+ * maths, unit tested); this class measures the text once per label and draws the pills.
  */
 class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
 
@@ -27,11 +28,10 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         val color: Int, val sel: Boolean, val tappable: Boolean, val optional: Boolean,
     )
     private val labelQueue = ArrayList<LabelReq>()
-    private val seenLabels = HashSet<String>()
-    private val labelAlpha = HashMap<String, Float>()
 
-    // Edge labels (see GutterLayout): pill text is measured once per label and cached, positions glide in both directions
+    // Edge labels (see GutterLayout): pill text is measured once per label and cached; LabelMotion takes each pill to its place
     private val gutter = GutterLayout(gap = 4 * dp, margin = 8 * dp, hysteresis = 40 * dp)
+    private val motion = LabelMotion()
     private val PILL_PAD_X = 8 * dp
     private val PILL_PAD_Y = 5 * dp
     private val PILL_DOT = 11 * dp
@@ -40,8 +40,6 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         val name: String, val line2: String, val maxInner: Int, val nameL: StaticLayout, val subL: StaticLayout, val w: Float, val h: Float,
     )
     private val pillCache = HashMap<String, PillText>()
-    private val labelTop = HashMap<String, Float>()
-    private val labelLeft = HashMap<String, Float>()
     private val tpPillName = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL); isFakeBoldText = true }
     private val tpPillSub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
 
@@ -52,8 +50,8 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
     var shown = true
 
     /**
-     * The info box for the object in the crosshair as it was drawn last, or null: it covers the full width at the top or the bottom, so the
-     * labels end before it rather than slide under it. It is drawn after the labels, so this is the last frame's box.
+     * The info box for the object in the crosshair in this frame, or null: it covers the full width at the top or the bottom, so the labels end
+     * before it rather than slide under it. It is drawn after the labels, but decided before them.
      */
     var keepOut: Box? = null
 
@@ -79,7 +77,8 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         val nl = build(q.name, tpPillName)
         val sl = build(q.line2, tpPillSub)
         fun widest(l: StaticLayout): Float { var m = 0f; for (i in 0 until l.lineCount) m = max(m, l.getLineWidth(i)); return m }
-        val w = 2 * PILL_PAD_X + PILL_DOT + max(widest(nl), widest(sl))
+        // never wider than the text was allowed to be, so the two columns stay apart in a narrow window
+        val w = 2 * PILL_PAD_X + PILL_DOT + min(max(widest(nl), widest(sl)), maxInner.toFloat())
         val h = 2 * PILL_PAD_Y + nl.height + sl.height + 1 * dp
         return PillText(q.name, q.line2, maxInner, nl, sl, w, h).also { pillCache[q.id] = it }
     }
@@ -92,15 +91,16 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         c: Canvas, width: Int, height: Int, safeTop: Float, safeBottom: Float, obstacles: List<Box>, animK: Float,
         hits: HitTargets,
     ) {
-        if (!shown) {
-            // nothing is drawn, and a label that comes back when they are turned on again is simply there, as on its first appearance
-            labelQueue.clear(); labelAlpha.clear(); labelTop.clear(); labelLeft.clear()
+        val chrome = 2 * PILL_PAD_X + PILL_DOT
+        val text = gutter.textWidth(width.toFloat(), max(width * PILL_MAX_FRACTION, 60 * dp + chrome), chrome, 24 * dp)
+        if (!shown || text == null) {
+            // Nothing is drawn, also in a window too narrow for two readable columns side by side. Nothing is remembered either, so a label
+            // that comes back when they are turned on again is simply there, as on its first appearance.
+            labelQueue.clear(); motion.clear(); gutter.reset()
             return
         }
         val nowMs = System.nanoTime() / 1_000_000L
-        seenLabels.clear()
-        val chrome = 2 * PILL_PAD_X + PILL_DOT
-        val maxInner = (gutter.maxLabelWidth(width.toFloat(), max(width * PILL_MAX_FRACTION, 60 * dp + chrome)) - chrome).toInt().coerceAtLeast((24 * dp).toInt())
+        val maxInner = text.toInt()
         val reqs = HashMap<String, LabelReq>()
         val texts = HashMap<String, PillText>()
         val items = ArrayList<GutterLayout.Item>(labelQueue.size)
@@ -119,27 +119,22 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs, placement)
 
         // the selected label is drawn last, so that nothing covers it
+        motion.begin()
         for (q in labelQueue.sortedBy { if (it.sel) 1 else 0 }) {
             val res = placed[q.id] ?: continue
-            drawPill(c, q, texts.getValue(q.id), res, animK, hits)
+            val t = texts.getValue(q.id)
+            motion.step(q.id, res.box, res.edge, t.h, areaTop, areaBottom, animK)
+            drawPill(c, q, t, motion.left, motion.top, motion.alpha, hits)
         }
-        labelAlpha.keys.retainAll(seenLabels)
-        labelTop.keys.retainAll(seenLabels); labelLeft.keys.retainAll(seenLabels); pillCache.keys.retainAll(reqs.keys)
+        motion.end()
+        pillCache.keys.retainAll(reqs.keys)
         labelQueue.clear()
     }
 
-    private fun drawPill(c: Canvas, q: LabelReq, t: PillText, res: GutterLayout.Result, animK: Float, hits: HitTargets) {
+    /** The pill of [q] with its left and top edges at [cl] and [ct], as [LabelMotion] has it this frame, and its leader line. */
+    private fun drawPill(c: Canvas, q: LabelReq, t: PillText, cl: Float, ct: Float, alpha: Float, hits: HitTargets) {
         val id = q.id; val p = q.p
-        seenLabels += id
-        // glide to the target (the first time it appears it is simply there); crossing the screen when the side changes is a glide too
-        val tt = res.box.top; val tl = res.box.left
-        val pt = labelTop[id]; val pl = labelLeft[id]
-        val ct = if (pt == null) tt else pt + (tt - pt) * animK
-        val cl = if (pl == null) tl else pl + (tl - pl) * animK
-        labelTop[id] = if (abs(tt - ct) < 0.3f) tt else ct
-        labelLeft[id] = if (abs(tl - cl) < 0.3f) tl else cl
         val cRight = cl + t.w; val cb = ct + t.h
-        val alpha = (labelAlpha[id] ?: 0f).let { it + (1f - it) * max(animK, 0.15f) }.also { labelAlpha[id] = it }
         val col = q.color or 0xFF000000.toInt()
 
         // leader: from inside the pill (which covers its start) to the edge of the orb
@@ -168,6 +163,6 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         tpPillSub.color = Colors.withAlpha(col, alpha)
         c.save(); c.translate(tx, ty + t.nameL.height + 1 * dp); t.subL.draw(c); c.restore()
 
-        if (q.tappable) hits.addRect(cl, ct, cRight, cb, id)   // the pill as drawn this frame, wherever it is gliding to
+        if (q.tappable) hits.addRect(cl, ct, cRight, cb, id)   // the pill as drawn this frame, also while it glides or fades
     }
 }

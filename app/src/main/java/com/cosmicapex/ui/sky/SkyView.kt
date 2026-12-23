@@ -229,27 +229,32 @@ class SkyView(context: Context) : View(context) {
         backdrop.drawCompass(c)
         backdrop.drawSun(c, ctx)
 
-        drawVectors(c, ctx)
+        drawVectors(c, ctx, now / 1_000_000L)
 
-        if (showAimBox) aim.resolveAim(ctx, now / 1_000_000L) else aim.clearAim()
-        aim.releaseDismissed()
-        aim.resolvePin(ctx, now / 1_000_000L)
         aim.drawReticle(c, proj.cx, proj.cy, showAimBox, useSensors)
         aim.drawPinRing(c)
-        aim.drawAimBox(c, width, height, proj.cy, safeTop, safeBottom, isCardOpen())
+        aim.drawAimBox(c)
         lastDrawMs = SystemClock.uptimeMillis()
         ambientIntervalMs = if (pulseSeen) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
     }
 
-    /** Everything that is drawn in the vector phase: the markers, then the landmarks (their labels share the queue), then the arrows and the labels. */
-    private fun drawVectors(c: Canvas, ctx: Ctx) {
+    /**
+     * Everything that is drawn in the vector phase: the markers, then the landmarks (their labels share the queue), then the arrows and the
+     * labels. Between the two, every object the crosshair can pick has been drawn, so the info box of this frame is decided there, and the labels
+     * end before it from its first frame on.
+     */
+    private fun drawVectors(c: Canvas, ctx: Ctx, nowMs: Long) {
         hits.clear()
         labels.clearQueue()
-        labels.keepOut = aim.lastBox()
         val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
         landmarks.draw(c, ctx, selected, frameMs)
         if (showMilkyWay) deepSky.drawGalacticCentre(c, ctx, selected)
         deepSky.queueM31Label("m31" in enabled)
+        if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()
+        aim.releaseDismissed()
+        aim.resolvePin(ctx, nowMs)
+        aim.layoutAimBox(width, height, proj.cy, safeTop, safeBottom, isCardOpen())
+        labels.keepOut = aim.box()
         vectors.drawEdgeArrows(c, offscreen, selected, safeTop, safeBottom, animK)
     }
 

@@ -8,17 +8,18 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import com.cosmicapex.ui.common.Colors
-import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Labels as pills (a colour dot, a name and a second line) along the screen edges, with a thin leader line to the marker: the same look and
  * the same placement ([GutterLayout]) as in the Sky view, for the views that do not have their own copy of
  * that code. Used by the Space view. Collect the labels of a frame with [add], then call [flush] once.
  *
- * Text is measured once per label and cached, and positions glide with the time constant of [flush]'s `animK`, so nothing jumps.
+ * Text is measured once per label and cached, and [LabelMotion] takes each pill to its place with the time constant of [flush]'s `animK`:
+ * a glide along its edge, a fade out and in to another edge, so nothing jumps and nothing crosses the middle of the screen.
  */
 class EdgePills(private val dp: Float) {
     private class Req(
@@ -50,10 +51,7 @@ class EdgePills(private val dp: Float) {
     }
     private val gutter = GutterLayout(gap = 4 * dp, margin = 8 * dp, hysteresis = 40 * dp)
     private val cache = HashMap<String, PillText>()
-    private val top = HashMap<String, Float>()
-    private val left = HashMap<String, Float>()
-    private val alpha = HashMap<String, Float>()
-    private val seen = HashSet<String>()
+    private val motion = LabelMotion()
 
     /**
      * When the pills must be laid out again although nothing has changed (a hidden label's delay runs out), in the clock of [System.nanoTime] / 1,000,000;
@@ -93,10 +91,13 @@ class EdgePills(private val dp: Float) {
      * Places and draws the queued labels between [areaTop] and [areaBottom]. The markers themselves are kept clear automatically. [hits] receives the rectangle of each tappable pill (see [HitTargets]).
      */
     fun flush(c: Canvas, width: Int, height: Int, areaTop: Float, areaBottom: Float, animK: Float, hits: HitTargets) {
-        if (!shown) {
-            // nothing is drawn, nothing waits, and a label that comes back when they are turned on again is simply there
+        val chrome = 2 * padX + dot
+        val text = gutter.textWidth(width.toFloat(), max(width * MAX_FRACTION, 60 * dp + chrome), chrome, 24 * dp)
+        if (!shown || text == null) {
+            // Nothing is drawn, also in a window too narrow for two readable columns side by side, and nothing waits. Nothing is remembered
+            // either, so a label that comes back when they are turned on again is simply there, as on its first appearance.
             queue.clear(); recorded = false; animating = false; deadlineMs = Long.MAX_VALUE
-            top.clear(); left.clear(); alpha.clear()
+            motion.clear(); gutter.reset()
             return
         }
         val nowMs = System.nanoTime() / 1_000_000L
@@ -105,10 +106,7 @@ class EdgePills(private val dp: Float) {
             c.drawPicture(pic); hits.addAll(rects); queue.clear()
             return
         }
-        seen.clear()
-        animating = false
-        val chrome = 2 * padX + dot
-        val maxInner = (gutter.maxLabelWidth(width.toFloat(), max(width * MAX_FRACTION, 60 * dp + chrome)) - chrome).toInt().coerceAtLeast((24 * dp).toInt())
+        val maxInner = text.toInt()
         val texts = HashMap<String, PillText>()
         val items = ArrayList<GutterLayout.Item>(queue.size)
         val forbidden = ArrayList<Box>(queue.size)
@@ -123,10 +121,15 @@ class EdgePills(private val dp: Float) {
         // the selected label is drawn last, so that nothing covers it
         rects.clear()
         val rc = pic.beginRecording(width, height)
+        motion.begin()
         for (q in queue.sortedBy { if (it.selected) 1 else 0 }) {
             val res = placed[q.id] ?: continue
-            draw(rc, q, texts.getValue(q.id), res, animK)
+            val t = texts.getValue(q.id)
+            motion.step(q.id, res.box, res.edge, t.h, areaTop, areaBottom, animK)
+            draw(rc, q, t, motion.left, motion.top, motion.alpha)
         }
+        motion.end()
+        animating = motion.moving
         pic.endRecording()
         c.drawPicture(pic)
         hits.addAll(rects)
@@ -134,7 +137,6 @@ class EdgePills(private val dp: Float) {
         lastW = width; lastH = height; lastTop = areaTop; lastBottom = areaBottom; lastPlacement = placement
         lastQueue.clear(); lastQueue.addAll(queue)
         recorded = true
-        top.keys.retainAll(seen); left.keys.retainAll(seen); alpha.keys.retainAll(seen)
         cache.keys.retainAll(texts.keys)
         queue.clear()
     }
@@ -147,25 +149,16 @@ class EdgePills(private val dp: Float) {
         val nl = build(q.name, tpName)
         val sl = build(q.line2, tpSub)
         fun widest(l: StaticLayout): Float { var m = 0f; for (i in 0 until l.lineCount) m = max(m, l.getLineWidth(i)); return m }
-        val w = 2 * padX + dot + max(widest(nl), widest(sl))
+        // never wider than the text was allowed to be, so the two columns stay apart in a narrow window
+        val w = 2 * padX + dot + min(max(widest(nl), widest(sl)), maxInner.toFloat())
         val h = 2 * padY + nl.height + sl.height + 1 * dp
         return PillText(q.name, q.line2, maxInner, nl, sl, w, h).also { cache[q.id] = it }
     }
 
-    private fun draw(c: Canvas, q: Req, t: PillText, res: GutterLayout.Result, animK: Float) {
+    /** The pill of [q] with its left and top edges at [cl] and [ct] and opacity [a], as [LabelMotion] has it this frame, and its leader line. */
+    private fun draw(c: Canvas, q: Req, t: PillText, cl: Float, ct: Float, a: Float) {
         val id = q.id
-        seen += id
-        // glide to the target; the first time a pill appears it is simply there, and a change of side is a glide across the screen
-        val tt = res.box.top; val tl = res.box.left
-        val pt = top[id]; val pl = left[id]
-        val ct = if (pt == null) tt else pt + (tt - pt) * animK
-        val cl = if (pl == null) tl else pl + (tl - pl) * animK
-        top[id] = if (abs(tt - ct) < 0.3f) tt else ct
-        left[id] = if (abs(tl - cl) < 0.3f) tl else cl
-        if (abs(tt - ct) >= 0.3f || abs(tl - cl) >= 0.3f) animating = true
         val cr = cl + t.w; val cb = ct + t.h
-        val a = (alpha[id] ?: 0f).let { it + (1f - it) * max(animK, 0.15f) }.also { alpha[id] = it }
-        if (a < 0.98f) animating = true
         val col = q.color or 0xFF000000.toInt()
 
         // the leader runs from inside the pill (which covers its start) to the edge of the marker

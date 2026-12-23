@@ -14,8 +14,8 @@ import kotlin.math.max
 
 /**
  * The object in the crosshair and the info box for it. Stars, planets, the Sun and the Moon are candidates: each frame the layers call
- * [considerAim] (nearest to the centre wins) and [addPick] (can be tapped); at the end of the frame [resolveAim] picks the object, and
- * [drawAimBox] shows its facts above the list. A tap on a candidate pins its box ([pinAt]); a tap on the box closes it ([dismissBox]).
+ * [considerAim] (nearest to the centre wins) and [addPick] (can be tapped); once they all have, [resolveAim] picks the object and
+ * [layoutAimBox] places the box for it, before the labels, which end before it; [drawAimBox] then shows its facts above the list. A tap on a candidate pins its box ([pinAt]); a tap on the box closes it ([dismissBox]).
  */
 class SkyAim(private val dp: Float, private val paints: SkyPaints) {
 
@@ -32,6 +32,7 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
     private var dismissedD = Float.MAX_VALUE
     private val boxRect = floatArrayOf(0f, 0f, 0f, 0f)
     private var boxShown = false
+    private var boxLabelW = 0                   // the width of the rows' labels in the box of this frame
 
     // ---- the object in the crosshair (the dot in the middle of the screen), with an info box at the bottom
     private var aimBestD = Float.MAX_VALUE      // nearest candidate this frame
@@ -131,8 +132,12 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
     private fun layoutOf(text: String, paint: TextPaint, widthPx: Int): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, widthPx).build()
 
-    /** The info box at the bottom: name, distance and mass (for stars), and where the numbers come from. Sits above the list. */
-    fun drawAimBox(c: Canvas, width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardOpen: Boolean) {
+    /**
+     * Decides the info box of this frame (name, distance and mass for stars, and where the numbers come from) and where it goes: above the list,
+     * unless that covers the crosshair, then under the top bar (see [AimBoxLayout]). Called before the labels are placed, so that they end
+     * before this frame's box, not the last one's; [drawAimBox] draws it.
+     */
+    fun layoutAimBox(width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardOpen: Boolean) {
         boxShown = false
         val info = pinInfo ?: aimInfo ?: return
         val panelW = AimBoxLayout.panelWidth(width.toFloat(), dp) ?: return   // a window too narrow for the box has none
@@ -155,15 +160,25 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
         for ((l, v) in aimRows) h += max(l.height, v.height) + gap
         aimSrc?.let { h += it.height + gap }
         val left = (width - panelW) / 2
-        // Above the list, unless that covers the crosshair; then under the top bar (see AimBoxLayout).
         val top = AimBoxLayout.top(height.toFloat(), safeTop, safeBottom, h, cy, 24 * dp, 10 * dp, cardOpen) ?: return
-        boxShown = true
+        boxShown = true; boxLabelW = labelW
         boxRect[0] = left; boxRect[1] = top; boxRect[2] = left + panelW; boxRect[3] = top + h
+    }
 
+    /** Draws the info box where [layoutAimBox] put it this frame, if there is one. */
+    fun drawAimBox(c: Canvas) {
+        if (!boxShown) return
+        val info = aimLayoutsFor ?: return
+        val title = checkNotNull(aimTitle) { "laid out in layoutAimBox" }
+        val sub = checkNotNull(aimSub) { "laid out in layoutAimBox" }
+        val left = boxRect[0]; val top = boxRect[1]; val right = boxRect[2]; val bottom = boxRect[3]
+        val pad = 12 * dp
+        val gap = 4 * dp
+        val labelW = boxLabelW
         paints.fill.shader = null; paints.fill.color = 0xEB0A1026.toInt()
-        c.drawRoundRect(left, top, left + panelW, top + h, 14 * dp, 14 * dp, paints.fill)
+        c.drawRoundRect(left, top, right, bottom, 14 * dp, 14 * dp, paints.fill)
         paints.line.color = (info.color and 0x00FFFFFF) or 0x99000000.toInt(); paints.line.strokeWidth = 1.2f * dp; paints.line.pathEffect = null
-        c.drawRoundRect(left, top, left + panelW, top + h, 14 * dp, 14 * dp, paints.line)
+        c.drawRoundRect(left, top, right, bottom, 14 * dp, 14 * dp, paints.line)
 
         c.save(); c.translate(left + pad, top + pad)
         title.draw(c); c.translate(0f, title.height.toFloat())
@@ -197,8 +212,8 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
 
     fun boxContains(x: Float, y: Float) = boxShown && TapPick.inside(boxRect, x, y)
 
-    /** The info box as it was drawn last, or null if there was none. */
-    fun lastBox(): Box? = if (boxShown) Box(boxRect[0], boxRect[1], boxRect[2], boxRect[3]) else null
+    /** The info box of this frame, as [layoutAimBox] placed it, or null if there is none. */
+    fun box(): Box? = if (boxShown) Box(boxRect[0], boxRect[1], boxRect[2], boxRect[3]) else null
 
     companion object {
         /** Tappable objects per frame: the stars, the planets and the Sun. More are dropped without a sound, so a test keeps the catalogue under it. */
