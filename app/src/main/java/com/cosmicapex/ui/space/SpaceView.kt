@@ -47,7 +47,6 @@ import com.cosmicapex.ui.common.ViewDescription
 import com.cosmicapex.ui.labels.EdgePills
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.labels.HitTargets
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -85,10 +84,10 @@ class SpaceView(context: Context) : View(context) {
     var onSelect: ((String) -> Unit)? = null
 
     private val dp = resources.displayMetrics.density
-    // The galaxy field is read once, on a background thread, and published together with its screen buffers (see [GalaxyLayer]); until then, and
-    // for good if the resource is missing or damaged, the view simply has no field. It is not read again after a failure.
-    @Volatile private var galaxy: GalaxyLayer? = null
-    private val galaxyLoading = AtomicBoolean(false)
+    // The galaxy field is read once for the whole process, on a background thread, and published together with its screen buffers (see
+    // [GalaxyLayer]); until then, and for good if the resource is missing or damaged, the view simply has no field. It is not read again after a
+    // failure, nor when the phone is turned and a new view takes over.
+    private val galaxy: GalaxyLayer? get() = GalaxyLayer.shared.result
 
     private val bg = 0xFF050816.toInt()
     var cmb: CmbLayer? = null
@@ -261,12 +260,12 @@ class SpaceView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         readReducedMotion()
-        if (galaxyLoading.compareAndSet(false, true)) {
-            Thread({
-                galaxy = GalaxyLayer.read { resources.openRawResource(R.raw.galaxy_field) }
-                postInvalidate()          // a no-op if the view has gone; the next view loads its own copy
-            }, "galaxy-field").apply { isDaemon = true }.start()
-        }
+        val res = resources
+        GalaxyLayer.shared.start(
+            { requireNotNull(GalaxyLayer.read { res.openRawResource(R.raw.galaxy_field) }) { "not a galaxy field" } },
+            onReady = { postInvalidate() },
+            onFailed = {},
+        )
     }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) { super.onWindowFocusChanged(hasWindowFocus); if (hasWindowFocus) readReducedMotion() }

@@ -11,6 +11,11 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The data files kept when the phone is turned
+
+- **Fixed:** turning the phone read the CMB map (1 MB) and the galaxy field (0.5 MB) again and rebuilt the map's bitmaps. Both are now
+  kept for the whole process, and a view made while one is still being read is told when it is there (`OneShotLoad`, 3 new tests).
+
 ### Object info for the vectors and Andromeda
 
 - **Added:** the info box at the crosshair (*Object info*) also shows a vector's marker: its speed in km/s and km/h, what it is relative to

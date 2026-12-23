@@ -22,18 +22,19 @@ import java.io.InputStream
  * vertices, so there is no gap and no double coverage; the only seam is that the picture is sampled with its edge texel repeated at a tile's
  * border, a difference of half a texel.
  *
- * The map is read and turned into bitmaps on a background thread, once. If that fails the layer stays empty and is not read again.
+ * The map is read and turned into bitmaps on a background thread, once for the whole process: the activity and this layer are made anew when
+ * the phone is turned, and the new layer takes up the bitmaps that are there. If the reading fails the layer stays empty and is not read again.
  */
 class CmbLayer {
     companion object {
         /** How opaque the map is when it is fully shown: dark enough for the stars and the labels to stay readable. */
         const val OPACITY = 0.62f
+
+        private val loader = OneShotLoad<Loaded> { Thread(it, "cmb-map").apply { isDaemon = true }.start() }
     }
 
     /** The map and one bitmap per tile, row by row from the north pole, [CmbMesh.TILES_X] to a row. */
     private class Loaded(val map: CmbMap, val tiles: Array<Bitmap>)
-
-    private val loader = OneShotLoad<Loaded> { Thread(it, "cmb-map").apply { isDaemon = true }.start() }
 
     val map: CmbMap? get() = loader.result?.map
     val ready: Boolean get() = loader.result != null
@@ -46,7 +47,8 @@ class CmbLayer {
     /**
      * Reads the map from the stream that [open] gives and builds the tile bitmaps, once, on a background thread. [onReady] is called from that
      * thread when the picture can be drawn. If the resource cannot be read or the bitmaps cannot be made, [onFailed] is called instead, once,
-     * and the map stays unavailable: a failure no longer ends the app, and a later call does not read the resource again.
+     * and the map stays unavailable: a failure no longer ends the app, and a later call does not read the resource again. A call after the map
+     * is there is told nothing ([OneShotLoad]): the caller draws it at once.
      */
     fun load(open: () -> InputStream, onReady: () -> Unit, onFailed: () -> Unit) = loader.start({ build(open) }, onReady, onFailed)
 

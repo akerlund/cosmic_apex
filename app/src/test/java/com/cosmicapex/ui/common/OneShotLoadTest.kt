@@ -10,7 +10,8 @@ import org.junit.Test
 
 /**
  * N08: the CMB map was read on a thread with no catch, so a bad resource or a failed bitmap ended the app. The load now goes through
- * [OneShotLoad]. These tests run the work on the calling thread.
+ * [OneShotLoad]. It is also kept for the whole process, so that turning the phone does not read the map and the galaxy field again; the
+ * tests of the callers that come later are for that. These tests run the work on the calling thread.
  */
 class OneShotLoadTest {
     private var ready = 0
@@ -56,6 +57,38 @@ class OneShotLoadTest {
         assertEquals(1, runs)
         pending!!.run()
         assertEquals("map", l.result); assertEquals(1, ready)
+    }
+
+    // Turning the phone makes a new activity while the map is still being read: the new one must be told when it is there (or it may not be
+    // drawn until the next touch), and the one that has gone must not be.
+    @Test fun aCallerWhileTheWorkRunsIsToldInsteadOfTheOneBefore() {
+        var pending: Runnable? = null
+        val l = OneShotLoad<String> { runs++; pending = it }
+        var first = 0; var second = 0
+        l.start({ "map" }, onReady = { first++ }, onFailed = { first-- })
+        l.start({ "other" }, onReady = { second++ }, onFailed = { second-- })
+        pending!!.run()
+        assertEquals(1, runs); assertEquals("map", l.result)
+        assertEquals(0, first); assertEquals(1, second)
+    }
+
+    @Test fun aFailureWhileASecondCallerWaitsIsReportedToThatCaller() {
+        var pending: Runnable? = null
+        val l = OneShotLoad<String> { pending = it }
+        var firstFailed = 0; var secondFailed = 0
+        l.start({ error("not a CMB1 file") }, onReady = {}, onFailed = { firstFailed++ })
+        l.start({ "map" }, onReady = {}, onFailed = { secondFailed++ })
+        pending!!.run()
+        assertTrue(l.failed); assertEquals(0, firstFailed); assertEquals(1, secondFailed)
+    }
+
+    // The new activity after the map was read: it finds the map, the file is not read again, and nobody is told twice.
+    @Test fun aCallerAfterTheResultIsThereFindsItAndIsToldNothing() {
+        val l = load()
+        l.go { "map" }
+        var told = 0; var readAgain = false
+        l.start({ readAgain = true; "other" }, onReady = { told++ }, onFailed = { told++ })
+        assertFalse(readAgain); assertEquals(1, runs); assertEquals(0, told); assertEquals("map", l.result)
     }
 
     @Test fun otherErrorsAreBugsAndAreNotHidden() {

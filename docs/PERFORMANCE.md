@@ -76,6 +76,7 @@ rate is unchanged, about 28 frames a second (see "Open" for why that is not 60).
 | Lines are cut to the near plane and the screen, and projected, in one pass that allocates nothing | `ScreenPolyline.kt` (tested line for line against the code it replaced) |
 | A label that was dropped is reconsidered when its 400 ms delay ends even if nothing moves: the layout reports the earliest such deadline and the view shortens its idle interval to it (once, not by polling); a recorded picture is not replayed past it | `GutterLayout.nextDeadlineMs`, `PillCache`, `SpaceView.onDraw` |
 | The galaxy field (a 0.5 MB resource and its buffers) is read on a background thread when the view is attached, and published as one object; there is no retry after a failure | `GalaxyLayer`, `SpaceView.onAttachedToWindow` |
+| The CMB map's bitmaps and the galaxy field are kept for the whole process, so turning the phone (which makes a new activity and new views) does not read the two files again. On an emulator they took 129 ms and 17 ms of a background thread at each turn before | `CmbLayer`, `GalaxyLayer.shared`, `OneShotLoad` |
 | An arrow's geometry is cut at the camera's near plane in 3D before it is projected, then at the screen; the hit target is the visible shaft | `ArrowGeometry` |
 
 Measurements after the Space view's review fixes (SP01–SP15), 10 s each on the same phone and debug build as above, Space still: Earth level 54 % of a core (63 frames a second, pulses on),
