@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -103,7 +104,9 @@ class ArrowTimeTest {
     /**
      * At the Virgo stop (2e8 ly from the Sun, a 1,008 px wide view, 2.625 px per dp) the Local Group's 620 km/s over a billion years is 2.07 million
      * light-years: about 11 px, too short to see, so it would be a stub, which the Local Group's arrow is allowed to be. As a direction it is
-     * drawn 56 dp = 147 px long, in the same direction as the stub, and it is not a stub.
+     * 56 dp = 147 px long seen from the side, that is 147 · depth / focal in the world from its start along its own direction; this view sees
+     * it at a slant, so on the screen it is as long as that segment projects, shorter than 147 px. It is in the same direction as the stub,
+     * and it is not a stub.
      */
     @Test fun atTheVirgoStopTheLocalGroupsArrowIsDrawnAsADirection() {
         val cam = SpaceCamera().also { it.focus = Vec3(0.0, 0.0, 0.0); it.logDist = log10(2e8); it.setViewport(1008, 2244) }
@@ -120,7 +123,13 @@ class ArrowTimeTest {
         assertEquals(147.0, px, 1e-9)
         val g = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, stub, px)!!
         assertFalse(g.exaggerated)
-        assertEquals(147.0, g.length, 1e-6)
+        val eye = Vec3(cam.eyeX, cam.eyeY, cam.eyeZ); val f = Vec3(cam.fX, cam.fY, cam.fZ)
+        val r = Vec3(cam.rX, cam.rY, cam.rZ); val u = Vec3(cam.uX, cam.uY, cam.uZ)
+        fun sx(p: Vec3) = cam.centreX + cam.focal * ((p - eye) dot r) / ((p - eye) dot f)
+        fun sy(p: Vec3) = cam.centreY - cam.focal * ((p - eye) dot u) / ((p - eye) dot f)
+        val tip = lg.position + (end - lg.position).normalized() * (147.0 * ((lg.position - eye) dot f) / cam.focal)
+        assertEquals(hypot(sx(tip) - sx(lg.position), sy(tip) - sy(lg.position)), g.length, 1e-6)
+        assertTrue(g.length < 147.0)
         val dirStub = Vec3(scaled.x1 - scaled.x0, scaled.y1 - scaled.y0, 0.0).normalized()
         val dirArrow = Vec3(g.x1 - g.x0, g.y1 - g.y0, 0.0).normalized()
         assertEquals(1.0, dirStub dot dirArrow, 1e-12)

@@ -110,13 +110,14 @@ considered were a fixed screen length (readable but says nothing about scale) an
 it needs an explanation, and the logarithmic bars in the list already confused). A straight arrow is not a path: over a long T the
 curvature of an orbit is lost, and the view says so. An arrow under 10 dp is replaced by a stub of 10 dp in the same direction,
 marked "not to scale" in its label and crossed by a short break mark that stays when the label is dropped; a legend line under the scale axis explains it.
-From the Galaxy stop outwards the arrows only show directions (the owner's choice): every arrow is 56 dp (`ArrowTime.DIRECTION_DP`), the
+From the Galaxy stop outwards the arrows only show directions (the owner's choice): every arrow is 56 dp seen from the side
+(`ArrowTime.DIRECTION_DP`; seen along its length it is foreshortened like any line in the scene, so that it keeps its direction), the
 speeds are in the labels, and the readout says "Arrows show directions only" instead of T. To scale, the Sun's motions are dots next to the
 Milky Way, and beyond the Local Group T would have to be longer than the age of the universe. The lengths go over between 3,000 and 30,000
 light-years, evenly on the log scale (`SpaceLod.directionOnly`, `ArrowTime.lengthPx`); in that blend the readout says "Arrows are not to
 scale here" (`ArrowTime.notToScaleNote`), since no arrow there is speed × T. Which arrows are drawn is still decided to scale:
 a motion that would be a stub is left out that far out unless it is selected, or is the Milky Way's, the Local Group's or a part of the
-Local Sheet's.
+Local Sheet's; its length for that is the one seen from the side, so that an arrow seen end-on is not taken for a small one.
 
 **Light trails.** The arrows are drawn in style 02 (`ui/space/LightTrail.kt` for the geometry and the timing, pure Kotlin and unit tested;
 `ui/space/LightTrailPainter.kt` for the drawing): a thin glowing line, small points of light that run from the origin to a double open arrowhead

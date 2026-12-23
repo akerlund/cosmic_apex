@@ -60,9 +60,9 @@ object ArrowTime {
     const val STUB_DP = 10.0
 
     /**
-     * From the Galaxy stop outwards an arrow only shows a direction, and this is its length. To scale the arrows there would mean nothing: the
-     * Sun's motions next to the Milky Way are dots, and beyond the Local Group T would have to be longer than the age of the universe. The
-     * speeds are in the labels.
+     * From the Galaxy stop outwards an arrow only shows a direction, and this is its length seen from the side (seen along it, it is shorter, as
+     * a line in the scene is; see [ArrowGeometry.place]). To scale the arrows there would mean nothing: the Sun's motions next to the Milky Way
+     * are dots, and beyond the Local Group T would have to be longer than the age of the universe. The speeds are in the labels.
      */
     const val DIRECTION_DP = 56.0
 

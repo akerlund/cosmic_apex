@@ -11,6 +11,23 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Arrows seen from behind, and the card's width when the phone is turned
+
+- **Fixed:** from the Galaxy stop outwards an arrow that only shows a direction was drawn 56 dp long on the screen in whatever direction it
+  had there. Seen from behind that direction is almost nothing, so the slightest turn of the view swung the arrow round its start. It is
+  now 56 dp long seen from the side and foreshortened like any line in the scene: seen along its length it is short and points to or from
+  the middle, and it turns with the view (`ArrowGeometry`, 2 new tests). Two tests expected the old lengths and now expect the
+  foreshortened ones: an arrow straight at the camera, drawn 80 px long before, and the Local Group's arrow at the Virgo stop, seen at a
+  slant, 83 px instead of 147. Which arrows are drawn that far out is decided by the length seen from the side as well: the Sun's arrow
+  round the Milky Way, seen from behind at the Galaxy stop, was short on the screen and taken for a motion too small for the scene, so it
+  went whenever the view looked along it.
+- **Fixed:** on a phone on its side, a card that was open when the screen was first laid out (a start that opens it, or the activity made
+  anew with it open, as when the phone is turned) was as wide as the screen instead of keeping to the left of the middle. Its new width was
+  set while the views were laid out, and the card, laid out after the view that set it, dropped the request for a new layout.
+- Checked on an emulator (Android 15): the Galaxy and Group stops looking along the Sun's and the Milky Way's arrows and 1.5° and 3° to
+  either side, and the card at a start on its side and after a turn with it open, against the build before the fix, which showed both
+  faults.
+
 ### How to use
 
 - **Added:** How to use, a short tour of the screen in eleven steps (ten without a rotation sensor): a box with a few words beside a ring

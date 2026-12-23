@@ -239,15 +239,49 @@ class ArrowGeometryTest {
         assertEquals(100.0, g.length, 1e-6)
     }
 
-    /** The end behind the camera does not cut a direction: it is drawn whole, towards where the arrow goes on the screen, and gets its head. */
-    @Test fun aDirectionWhoseEndIsBehindTheCameraIsDrawnWhole() {
+    /**
+     * An arrow straight at the camera, whose end is behind it, as a direction 80 px long: it is 80 · 100 / focal = 7.46 ly long in the world, so
+     * it ends in front of the camera at the depth 100 - 7.46 and keeps its head. Seen along its length it is short on the screen: from x 10 ly
+     * at the depth 100 to the same x at that depth, running away from the middle, to the right.
+     */
+    @Test fun aDirectionStraightAtTheCameraIsShortenedInTheWorldAndForeshortened() {
         val a = right * 10.0
-        val g = direction(a, a + fwd * -200.0 + right * 0.0, 80.0)!!
-        assertFalse(g.endCut)
-        assertEquals(80.0, g.length, 1e-6)
-        // the arrow comes towards the camera from a point right of the middle, so on the screen it runs away from the middle, to the right
-        assertTrue(g.x1 > g.x0)
-        assertEquals(g.y0, g.y1, 1e-6)
+        val g = direction(a, a + fwd * -200.0, 80.0)!!
+        assertFalse(g.endCut); assertFalse(g.exaggerated)
+        val depth = 100.0 - 80.0 * 100.0 / focal
+        assertEquals(screenX(10.0, 100.0), g.x0, 1e-6)
+        assertEquals(screenX(10.0, depth), g.x1, 1e-6)
+        assertEquals(1000.0, g.y0, 1e-6); assertEquals(1000.0, g.y1, 1e-6)
+        assertEquals(g.x1, g.tipX, 1e-6)
+        assertTrue(g.length < 10.0)
+    }
+
+    /**
+     * An arrow at the focus seen nearly from behind, 1° off the line of sight, as a direction 100 px long (9.33 ly): its end is 9.33 · sin 1° to
+     * the side at the depth 100 + 9.33 · cos 1°, so it is 1.6 px long and points the way it leans. Leaning to the right or up, it is as long and
+     * its tip is as close to its start: turning the camera a little moves the tip by a pixel or two. (Drawn 100 px on the screen in the
+     * direction it happened to project to, it swung right round its start.)
+     */
+    @Test fun aDirectionSeenNearlyFromBehindIsShortAndDoesNotSwingRoundItsStart() {
+        val tilt = Math.toRadians(1.0)
+        val l = 100.0 * 100.0 / focal
+        val side = focal * l * Math.sin(tilt) / (100.0 + l * Math.cos(tilt))
+        val toRight = direction(Vec3(0.0, 0.0, 0.0), fwd * Math.cos(tilt) + right * Math.sin(tilt), 100.0)!!
+        assertEquals(500.0, toRight.x0, 1e-6); assertEquals(1000.0, toRight.y0, 1e-6)
+        assertEquals(500.0 + side, toRight.x1, 1e-6); assertEquals(1000.0, toRight.y1, 1e-6)
+        val upwards = direction(Vec3(0.0, 0.0, 0.0), fwd * Math.cos(tilt) + up * Math.sin(tilt), 100.0)!!
+        assertEquals(500.0, upwards.x1, 1e-6); assertEquals(1000.0 - side, upwards.y1, 1e-6)
+        assertEquals(1.6, side, 0.05)
+        assertTrue(hypot(toRight.x1 - upwards.x1, toRight.y1 - upwards.y1) < 3.0)
+    }
+
+    /** The length seen from the side is the length in the world times focal over the start's depth, whichever way the arrow points. */
+    @Test fun theLengthSeenFromTheSideDoesNotDependOnTheArrowsDirection() {
+        fun sideOn(a: Vec3, b: Vec3) = ArrowGeometry.sideOnPx(cam, a.x, a.y, a.z, b.x, b.y, b.z)
+        assertEquals(focal * 2.0 / 100.0, sideOn(Vec3(0.0, 0.0, 0.0), right * 2.0), 1e-9)
+        assertEquals(focal * 2.0 / 100.0, sideOn(Vec3(0.0, 0.0, 0.0), fwd * -2.0), 1e-9)
+        assertEquals(focal * 2.0 / 50.0, sideOn(fwd * -50.0, fwd * -50.0 + up * 2.0), 1e-9)   // at half the depth, twice as long
+        assertTrue(sideOn(eye + fwd * -5.0, Vec3(0.0, 0.0, 0.0)).isNaN())
     }
 
     /** With its start behind the camera an arrow has no start on the screen to be drawn from, so there is no direction to show. */

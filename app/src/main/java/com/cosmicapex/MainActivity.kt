@@ -417,8 +417,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // middle, so that the crosshair (Sky) or the focus (Space) stays in view, and they are never wider than reads well.
         val below = if (topBar.visibility == View.VISIBLE) topBar.bottom - (topBar.parent as View).paddingTop + 2.dp() else 8.dp()
         val wide = if (shown.width > shown.height) min(shown.width / 2 - 36.dp(), 560.dp()) else MATCH_PARENT
+        // This runs while the views are laid out. A layout asked for now would be lost for the card, which is laid out after the view that
+        // changed and clears the request as it is, keeping the width it was measured with: a card open at the first layout (a start that opens
+        // it, or the activity made anew with it open, as when the phone is turned) stayed as wide as the screen. So it is asked for afterwards.
         for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let {
-            if (it.topMargin != below || it.width != wide) { it.topMargin = below; it.width = wide; v.layoutParams = it }
+            if (it.topMargin != below || it.width != wide) { it.topMargin = below; it.width = wide; v.post { v.requestLayout() } }
         }
     }
 

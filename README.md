@@ -530,13 +530,16 @@ unknown card id leaves the card open and says so in a toast.
 is picked so that the fastest arrow in view is about a fifth of the screen's short side (the ladder `ArrowTime` runs from 1 day to 1
 billion years). T is written in the view ("Arrows = speed × 10 years of travel"). During a camera flight T follows the zoom instead, so
 every arrow keeps its length on the screen and the figure is not shown; after the flight T eases in 300 ms to the step for the new view
-(`ArrowWindow`). From the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long, the speeds are in the labels,
-and the view says so ("Arrows show directions only"). To scale the Sun's motions would be dots next to the Milky Way, and beyond the
+(`ArrowWindow`). From the Galaxy stop outwards the arrows only show directions: every arrow is 56 dp long seen from the side, the speeds
+are in the labels, and the view says so ("Arrows show directions only"). Seen along its length an arrow is shorter and points to or from
+the middle of the picture, as any line in the scene does, so that it keeps its direction as the view turns (drawn 56 dp on the screen
+whatever the view, an arrow seen from behind swung round its start). To scale the Sun's motions would be dots next to the Milky Way, and beyond the
 Local Group T would have to be longer than the age of the universe. Between 3,000 and 30,000 light-years the lengths go over from the
 one to the other, evenly on the log scale (`SpaceLod.directionOnly`); there no arrow is speed × T, and the view says "Arrows are not to
 scale here" instead of a figure. Which arrows are drawn is still decided to scale: a motion that
 would be a stub there (the Earth's rotation next to the Milky Way) stays out unless it is selected, except the Milky Way's and the
-Local Group's motions and the parts of the Local Sheet's. Near the solar system that has three consequences you should know:
+Local Group's motions and the parts of the Local Sheet's. Its length for that is the one seen from the side, so that an arrow the view
+looks along, short on the screen but not small, stays in. Near the solar system that has three consequences you should know:
 
 - The lengths are proportional to the speeds and in the world's scale, so the Earth's orbital velocity is a long arrow next to the
   Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp is replaced by a
@@ -862,7 +865,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 749 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 751 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.
