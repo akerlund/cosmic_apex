@@ -11,6 +11,12 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The Sun's day at the place itself (R15)
+
+- **Fixed:** the Sun's path and the planets' paths in the Sky view were kept while the place stayed within the same tenth of a degree
+  (about 11 km), so near a polar circle a move within that could keep a sunrise that the new place does not have. They are now worked
+  out again for any new place, which comes at most every 10 minutes (1 new test).
+
 ### No menus on a phone on its side
 
 - **Changed:** on a phone on its side the top bar (the buttons and the Space view's levels), the menu bar at the bottom (Vectors and

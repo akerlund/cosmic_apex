@@ -51,6 +51,22 @@ class DayPathTest {
         assertFalse(shifted.matches(Ctx(oneAm.epochMillis, 58.0, 11.89), east))
     }
 
+    // R15: 1 January 2026 at 18.96° E (Europe/Oslo). At 67.85° N the Sun rises and sets; at 67.949° N, in the same 0.1° band, it stays
+    // down. A day built at one place must not be kept at the other, or the path shows the old place's sunrise and sunset.
+    @Test fun aDayIsKeptOnlyAtTheExactPlaceItWasWorkedOutFor() {
+        val zone = ZoneId.of("Europe/Oslo")
+        val t = Instant.parse("2026-01-01T11:00:00Z").toEpochMilli()
+        val south = Ctx(t, 67.85, 18.96)
+        val north = Ctx(t, 67.949, 18.96)
+        assertNotNull(SunTimes.forDay(t, south.latDeg, south.lonDeg, zone).rise)
+        assertNull(SunTimes.forDay(t, north.latDeg, north.lonDeg, zone).rise)
+        val day = DayPath.Window(south, zone)
+        assertTrue(day.matches(south, zone))
+        assertTrue(day.matches(Ctx(t + 3_600_000L, 67.85, 18.96), zone))       // the same place later in the day keeps it
+        assertFalse(day.matches(north, zone))
+        assertFalse(day.matches(Ctx(t, 67.85, 18.9601), zone))
+    }
+
     @Test fun localDayIncludesTheNextMidnightSampleButExpiresAtMidnight() {
         val zone = ZoneId.of("Europe/Stockholm")
         fun checkDay(start: String, end: String, samples: Int) {

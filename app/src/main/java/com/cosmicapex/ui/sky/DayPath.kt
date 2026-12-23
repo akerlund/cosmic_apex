@@ -43,15 +43,17 @@ object DayPath {
         Span(date.atStartOfDay(zone).toInstant().toEpochMilli(), samplesInDay(date, zone), zone) {
         constructor(ctx: Ctx, zone: ZoneId) : this(ctx, zone, Instant.ofEpochMilli(ctx.epochMillis).atZone(zone).toLocalDate())
 
-        private val lat = Math.round(ctx.latDeg * 10)
-        private val lon = Math.round(ctx.lonDeg * 10)
+        // The exact place, as the samples and the times of rise and set are worked out for it: a place rounded to 0.1° kept a day near
+        // the polar circles with a sunrise at one edge of the band and none at the other (review finding R15). A new place comes at most
+        // every 10 minutes (LocationTracker), so this rebuilds the Sun's day and the planets' paths at most that often.
+        private val latDeg = ctx.latDeg
+        private val lonDeg = ctx.lonDeg
         private val endMs = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
 
         val supportsPlanetPaths get() = startMs >= Planets.interval.first && endMs <= Planets.interval.last
 
         fun matches(ctx: Ctx, currentZone: ZoneId): Boolean =
-            zone == currentZone && ctx.epochMillis >= startMs && ctx.epochMillis < endMs &&
-                lat == Math.round(ctx.latDeg * 10) && lon == Math.round(ctx.lonDeg * 10)
+            zone == currentZone && ctx.epochMillis >= startMs && ctx.epochMillis < endMs && latDeg == ctx.latDeg && lonDeg == ctx.lonDeg
     }
 
     private fun samplesInDay(date: LocalDate, zone: ZoneId): Int {
