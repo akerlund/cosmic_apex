@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * N02: Back used to leave the app whatever was open. It now closes the topmost layer: About (or the debug build's terminal), then the card, then
- * the panel, then Space.
+ * N02: Back used to leave the app whatever was open. It now closes the topmost layer: About (or the debug build's terminal), then How to use,
+ * then the card, then the panel, then Space.
  */
 class BackStepTest {
     @Test fun withNothingOpenInSkyBackLeavesTheApp() {
@@ -22,6 +22,7 @@ class BackStepTest {
             when (step) {
                 BackStep.CLOSE_ABOUT -> about = false
                 BackStep.CLOSE_TERMINAL -> error("no terminal in this test")
+                BackStep.CLOSE_HOW_TO -> error("no How to use in this test")
                 BackStep.CLOSE_CARD -> card = false
                 BackStep.CLOSE_PANEL -> panel = false
                 BackStep.STOP_GUIDE -> error("no guide in this test")
@@ -51,6 +52,17 @@ class BackStepTest {
         assertEquals(BackStep.CLOSE_TERMINAL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true))
         assertEquals(BackStep.CLOSE_ABOUT, BackStep.next(aboutOpen = true, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true))
         assertEquals(BackStep.CLOSE_CARD, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = true, terminalOpen = false))
+    }
+
+    @Test fun howToUseGoesAfterAboutAndTheTerminalAndBeforeTheCardItMayHaveOpened() {
+        // a step of the tour with its own card open in Space, over the panels: Back ends the tour (which closes that card) first
+        assertEquals(BackStep.CLOSE_HOW_TO, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = true, guiding = true, howToOpen = true))
+        assertEquals(BackStep.CLOSE_HOW_TO, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, howToOpen = true))
+        // About and the terminal are pages over it
+        assertEquals(BackStep.CLOSE_ABOUT, BackStep.next(aboutOpen = true, cardOpen = false, panelOpen = false, inSpace = false, howToOpen = true))
+        assertEquals(
+            BackStep.CLOSE_TERMINAL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true, howToOpen = true),
+        )
     }
 
     @Test fun theGuideArrowGoesAfterThePanelsAndBeforeTheAppIsLeft() {

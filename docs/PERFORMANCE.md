@@ -141,7 +141,8 @@ These are code-level observations. The device timings above predate these update
 1. Install the debug build, unlock the phone and leave it alone: a touch spoils the run.
 2. `tools/measure_cpu.sh --ef az 120 --ef alt 30 --ef fov 100` (Sky, aimed by hand) or `tools/measure_cpu.sh --es mode space --ei stop 0` (Space).
    It restarts the app, checks that it has the screen, and prints CPU per thread and frames a second. Set `ADB="adb -s <serial>"` if
-   several devices are connected.
+   several devices are connected. Run it with extras: a start without them, on an install that has not answered How to use, shows its
+   offer over the view.
 3. To compare two builds, keep both APKs and install them alternately (`adb install -r`), at least three runs each, and compare the pairs.
 4. For a profile of the app's own processes: `adb shell run-as com.cosmicapex /system/bin/simpleperf record -p <pid> --duration 8 -f 3000
    -e cpu-clock --call-graph fp -o /data/data/com.cosmicapex/cache/x.data`, then `simpleperf report` the same way (and delete the file).

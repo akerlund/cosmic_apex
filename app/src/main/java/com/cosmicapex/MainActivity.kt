@@ -38,7 +38,13 @@ import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.howto.HowToFrame
+import com.cosmicapex.ui.howto.HowToOffer
+import com.cosmicapex.ui.howto.HowToOverlay
+import com.cosmicapex.ui.howto.HowToStep
+import com.cosmicapex.ui.howto.HowToTour
 import com.cosmicapex.ui.intro.IntroView
+import com.cosmicapex.ui.labels.Box
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.menu.CappedScrollView
 import com.cosmicapex.ui.menu.ChoiceRow
@@ -91,6 +97,17 @@ private const val PANEL_MIN_DP = 72
 /** What an open panel leaves of the view under the top bar, at least: room for a row of labels. */
 private const val VIEW_STRIP_DP = 56
 
+/** How long the sky is shown on its own after the intro, before How to use is offered. */
+private const val OFFER_DELAY_MS = 400L
+
+/** The motion whose card the tour of How to use opens when it has pointed at none: the best known of them. */
+private const val TOUR_CARD = "cmb"
+
+/** How to use's rings: round the crosshair (its own ring is 14 dp) and round a motion's marker; and the zone round the crosshair its box keeps clear of. */
+private const val CROSSHAIR_RING_DP = 26f
+private const val MARKER_RING_DP = 18f
+private const val CROSSHAIR_CLEAR_DP = 48f
+
 // keys of the state saved with the activity (see MainActivity.onSaveInstanceState)
 private const val STATE_RATE = "rate"
 private const val STATE_MILLIS = "millis"
@@ -109,6 +126,9 @@ private const val STATE_ENABLED = "enabled"
 private const val STATE_DEBUG_PLACE = "debugPlace"
 private const val STATE_QUERY = "query"
 private const val STATE_GUIDE = "guide"
+private const val STATE_HOW_TO = "howTo"
+private const val STATE_HOW_TO_FROM_SPACE = "howToFromSpace"
+private const val STATE_HOW_TO_VECTOR = "howToVector"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -117,6 +137,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private lateinit var sheet: View
     private lateinit var aboutView: AboutPage
     private var terminalView: TerminalPage? = null          // the debug build's terminal; none in a release build
+    private lateinit var howToView: HowToOverlay           // How to use: its offer and the boxes of its tour, over everything but About and the terminal
     private val panels = PanelState()       // which panel of the bottom sheet is open: the vectors, the settings or none (never both)
     private lateinit var vectorsPanel: View
     private lateinit var settingsPanel: View
@@ -170,6 +191,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // the vectors switched on in this session, before the rows of the list are made from them (see onSaveInstanceState)
         savedInstanceState?.getStringArrayList(STATE_ENABLED)?.let { saved -> sky.enabled = saved.filter { id -> Motions.all.any { it.id == id } }.toMutableSet() }
         settings = Settings(this)
+        offered = settings.howToOffered
         sky.latDeg = settings.latitude
         sky.lonDeg = settings.longitude
         orient.updateLocation(sky.latDeg, sky.lonDeg)
@@ -232,6 +254,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             val margin = bottom - top + 8.dp()
             if (lp.bottomMargin != margin) info.post { lp.bottomMargin = margin; info.layoutParams = lp }
         }
+        howToView = HowToOverlay(this).apply { locate = ::locateHowTo }
+        root.addView(howToView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         aboutView = AboutPage(this).apply { onOpenChanged = { applyScene() } }
         root.addView(aboutView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         if (BuildConfig.DEBUG) terminalView = TerminalPage(this).also { root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
@@ -246,7 +270,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
                 sky, space,
                 setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
                 openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
-                select = ::select, showTerminal = { terminalView?.show() },
+                select = ::select, showTerminal = { terminalView?.show() }, showHowTo = ::debugHowTo,
             ).apply(intent)
             labelsRow.setChecked(sky.showLabels); placementRow.select(sky.labelPlacement)   // shown as chosen, but not saved
         }
@@ -256,9 +280,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
         // The intro, on a start of the app: not when the activity is made anew (the phone was turned), not for a start of the debug build that
         // sets up a screenshot, and not with a screen reader, for which it is only a picture in the way.
-        val setUp = BuildConfig.DEBUG && DebugIntent.leavesOutIntro(intent?.extras?.keySet().orEmpty(), intent?.getBooleanExtra("intro", false) == true)
+        // Such a start is not offered How to use either (see offerDue).
+        setUp = BuildConfig.DEBUG && DebugIntent.leavesOutIntro(intent?.extras?.keySet().orEmpty(), intent?.getBooleanExtra("intro", false) == true)
         if (savedInstanceState == null && !setUp && !accessibility.isTouchExplorationEnabled) {
-            IntroView.showOver(window.decorView as ViewGroup)
+            introShowing = true
+            IntroView.showOver(window.decorView as ViewGroup) { introShowing = false }
             // From Android 12 the system's splash screen would fade out over the intro, which begins with the same picture: it goes at once instead.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
         }
@@ -292,6 +318,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         out.putString(STATE_SELECTED, sky.selected)
         out.putBoolean(STATE_CARD_OPEN, info.visibility == View.VISIBLE)
         if (BuildConfig.DEBUG && debugPlace) out.putDoubleArray(STATE_DEBUG_PLACE, doubleArrayOf(sky.latDeg, sky.lonDeg))
+        // the step of How to use's tour that is shown; its offer is not kept, as it comes back by itself until it is answered
+        tour?.let { out.putString(STATE_HOW_TO, it.step.name); out.putBoolean(STATE_HOW_TO_FROM_SPACE, tourFromSpace); out.putString(STATE_HOW_TO_VECTOR, tourVector) }
     }
 
     private fun restoreState(b: Bundle) {
@@ -312,6 +340,13 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (b.getBoolean(STATE_TERMINAL)) terminalView?.show()
         // last, because changing the mode closes the card
         b.getString(STATE_SELECTED)?.let { id -> if (b.getBoolean(STATE_CARD_OPEN)) select(id) else if (cardFor(id) != null) sky.selected = id }
+        // the tour after that, as it sets up its own view and card
+        b.getString(STATE_HOW_TO)?.let { name -> HowToStep.entries.firstOrNull { it.name == name } }?.let { step ->
+            tourVector = b.getString(STATE_HOW_TO_VECTOR)
+            tourFromSpace = b.getBoolean(STATE_HOW_TO_FROM_SPACE)
+            tour = HowToTour(HowToStep.forPhone(orient.available), step)
+            showTourStep(animate = false)
+        }
     }
 
     /**
@@ -456,6 +491,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (!spaceMode) { if (clock.advancingFast) sky.markActive(); sky.redrawIfDue() }
         else if (due.drawSpace) space.invalidate()
         if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle(); describeView() }
+        if (howToView.isOpen) { if (tour?.step?.target == HowToStep.Target.VECTOR) howToView.track() }     // a label moves with the sky
+        else if (!offerPosted && offerDue()) { offerPosted = true; sky.postDelayed(offerRunnable, OFFER_DELAY_MS) }
         if (!isFinishing) sky.postOnAnimation(tickRunnable)
     }
 
@@ -474,18 +511,19 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     // ---------------------------------------------------------------- Back
     /**
-     * What Back does now: About or the terminal, then the card, then the open panel, then Space; with none of them open it leaves the app as
+     * What Back does now: About or the terminal, then How to use, then the card, then the open panel, then Space; with none of them open it leaves the app as
      * usual.
      */
     private fun backStep() = BackStep.next(
         aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null && sheet.visibility == View.VISIBLE, inSpace = spaceMode,
-        guiding = !spaceMode && sky.guiding, terminalOpen = terminalView?.isOpen == true,
+        guiding = !spaceMode && sky.guiding, terminalOpen = terminalView?.isOpen == true, howToOpen = howToView.isOpen,
     )
 
     private fun goBack(step: BackStep) {
         when (step) {
             BackStep.CLOSE_ABOUT -> aboutView.hide()
             BackStep.CLOSE_TERMINAL -> terminalView?.hide()
+            BackStep.CLOSE_HOW_TO -> if (tour != null) endTour() else declineOffer()
             BackStep.CLOSE_CARD -> closeCard()
             BackStep.CLOSE_PANEL -> { panels.open?.let { panels.toggle(it) }; applyPanels() }
             BackStep.STOP_GUIDE -> sky.stopGuide()
@@ -550,11 +588,15 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     /** Asks for the permission if it is missing. With it, [onResume] starts the updates (and [onPause] stops them). */
     private fun requestLocation() {
-        if (!location.hasPermission()) requestPermissions(LocationTracker.PERMISSIONS, 1)
+        if (!location.hasPermission()) { permissionPending = true; requestPermissions(LocationTracker.PERMISSIONS, 1) }
     }
+
+    /** The location permission has been asked for and not yet answered: How to use waits, as the system's question is over the app. */
+    private var permissionPending = false
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        permissionPending = false
         when (LocationTracker.outcome(res)) {
             LocationTracker.Companion.Outcome.GRANTED -> location.start()
             LocationTracker.Companion.Outcome.DENIED -> toast("Without location access the last saved position is used (default: Stockholm).")
@@ -752,6 +794,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             applyCmbChoice()
             if (choice == CmbChoice.ON) toast(About.CMB_NOTE)
         })
+        box.addView(LinkRow(this, R.drawable.ic_menu_how_to, "How to use") { startTour() })
         box.addView(LinkRow(this, R.drawable.ic_menu_info, "About & sources") { aboutView.show() })
         if (BuildConfig.DEBUG) box.addView(LinkRow(this, R.drawable.ic_menu_terminal, "Terminal") { terminalView?.show() })
         box.addView(TextView(this).apply {
@@ -866,10 +909,12 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         info.addView(ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER; addView(body) },
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
         val actions = ActionRow(this, lineInset = pad)
-        actions.add(if (spaceMode) "Fly there" else "Aim there", R.drawable.ic_aim_there, 28, MenuStyle.ACTIVE, MenuStyle.semiBold()) { aimCard(v) }
+        cardAction = actions.add(if (spaceMode) "Fly there" else "Aim there", R.drawable.ic_aim_there, 28, MenuStyle.ACTIVE, MenuStyle.semiBold()) { aimCard(v) }
         actions.add("Close", R.drawable.ic_close, 22, PanelStyle.CLOSE_INK, MenuStyle.medium()) { closeCard() }
         info.addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
+
+    private var cardAction: View? = null           // the card's Aim there or Fly there, which the tour of How to use points at
 
     private fun closeCard() { sky.selected = null; info.visibility = View.GONE }
 
@@ -942,6 +987,149 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (box.childCount > text.facts.size) box.removeViews(text.facts.size, box.childCount - text.facts.size)
         text.facts.forEachIndexed { i, (k, value) -> (box.getChildAt(i) as TextView).setIfChanged("$k:  $value") }
     }
+
+    // ---------------------------------------------------------------- How to use
+    private var tour: HowToTour? = null          // the tour, while one of its boxes is shown
+    private var tourFromSpace = false            // the view it was started in, which it goes back to
+    private var tourVector: String? = null       // the motion it pointed at, whose card it then opens
+    private var introShowing = false
+    private var setUp = false                    // a debug start that sets up a screenshot: no intro and no offer
+    private var offerForced = false              // a debug start asked for the offer
+    private var offered = false                  // the offer has been answered (Settings.howToOffered, read once: the frame loop asks every frame)
+    private var offerPosted = false
+    private val offerRunnable = Runnable { offerPosted = false; if (offerDue()) showOffer() }
+
+    /** Whether to offer How to use now ([HowToOffer.due]): once, after the intro, on a screen that nothing else covers. */
+    private fun offerDue() = HowToOffer.due(
+        offered = offered, setUp = setUp, forced = offerForced, introShowing = introShowing, permissionPending = permissionPending,
+        resumed = resumed, pageOpen = aboutView.isOpen || terminalView?.isOpen == true, shown = howToView.isOpen,
+    )
+
+    private fun showOffer() {
+        DebugLog.write("How to use offered")
+        howToView.showOffer(onYes = { answerOffer(); startTour() }, onNo = ::declineOffer)
+    }
+
+    /** The offer was answered: it does not come back. A debug start's offer leaves the saved answer as it was. */
+    private fun answerOffer() {
+        if (!offerForced) { offered = true; settings.howToOffered = true }
+        offerForced = false
+    }
+
+    private fun declineOffer() {
+        answerOffer()
+        howToView.hide()
+        toast(HowToOffer.NOTE)
+    }
+
+    /** `--es howto offer` or `--es howto 3`: the offer, or that step of the tour. */
+    private fun debugHowTo(value: String) {
+        if (value.equals("offer", ignoreCase = true)) offerForced = true
+        else HowToTour.numbered(value, HowToStep.forPhone(orient.available))?.let { startTour(it) }
+    }
+
+    /**
+     * Starts the tour (at [from], for a debug start): the open panel, the card and the way to a target are put away first, and a tour started
+     * in Space begins in the Sky view, where its first step is. The panel is closed as a tap on its button would close it, so that the tour's
+     * own switch to Space does not bring it back.
+     */
+    private fun startTour(from: HowToStep? = null) {
+        searchPanel.stopTyping()
+        panels.open?.let { panels.toggle(it) }; applyPanels()
+        sky.stopGuide()
+        if (info.visibility == View.VISIBLE) closeCard()
+        tourFromSpace = spaceMode
+        tourVector = null
+        tour = HowToTour(HowToStep.forPhone(orient.available), from)
+        DebugLog.write("How to use started")
+        showTourStep(animate = true)
+    }
+
+    /** Sets up the step's view and card, again on every step (so nothing changed under a box stays changed), and shows its box. */
+    private fun showTourStep(animate: Boolean) {
+        val t = tour ?: return
+        val s = t.step
+        if (spaceMode != s.inSpace) setMode(s.inSpace)
+        if (s.inSpace) space.endGestureHint()              // the levels' step says the same, where the hint would be
+        if (s.opensCard) {
+            val id = tourVector ?: TOUR_CARD
+            if (info.visibility != View.VISIBLE || sky.selected != id) select(id)
+        } else if (info.visibility == View.VISIBLE) closeCard()
+        val text = s.body(HowToStep.Situation(sensorsOn = sky.useSensors, objectInfo = sky.showAimBox, onItsSide = onItsSide()))
+        howToView.showStep(t, text, animate, onNext = ::nextTourStep, onEnd = ::endTour)
+    }
+
+    private fun nextTourStep() {
+        val t = tour ?: return
+        if (t.next()) showTourStep(animate = true) else endTour()
+    }
+
+    /** Ends the tour: the card it opened is closed, the view it was started in comes back, and a note says where to find it again. */
+    private fun endTour() {
+        val t = tour ?: return
+        DebugLog.write("How to use ended at step ${t.index + 1} of ${t.steps.size}")
+        tour = null
+        if (t.step.opensCard && info.visibility == View.VISIBLE) closeCard()
+        tourVector = null
+        howToView.hide()
+        if (spaceMode != tourFromSpace) setMode(tourFromSpace)
+        toast(HowToOffer.NOTE)
+    }
+
+    private val overlayAt = IntArray(2)
+    private val viewAt = IntArray(2)
+    private val targetAt = FloatArray(4)
+    private val tourVectors = listOf(TOUR_CARD) + Motions.all.map { it.id }   // the best known first
+
+    /**
+     * Where How to use's box may go and what its ring is round, in the overlay's coordinates ([HowToOverlay.locate]): the part of the screen
+     * between the bars, the step's target, and what the box must keep clear of (the crosshair and the info box at it, an open card).
+     */
+    private fun locateHowTo(f: HowToFrame) {
+        howToView.getLocationInWindow(overlayAt)
+        val top = if (topBar.isShown) yIn(topBar) + topBar.height else 0f
+        val bottom = if (sheet.isShown) yIn(sheet) else howToView.height.toFloat()
+        f.area = Box(0f, top, howToView.width.toFloat(), bottom)
+        val s = tour?.step ?: return                          // the offer: nothing to point at or keep clear of
+        val shown: View = if (spaceMode) space else sky
+        val cx = xIn(shown) + shown.width / 2f; val cy = yIn(shown) + shown.height / 2f
+        if (!spaceMode) {
+            // the crosshair, unless it is what the step points at: then its ring is what the box keeps clear of, and the box is just below it
+            val k = CROSSHAIR_CLEAR_DP * dp
+            if (s.target != HowToStep.Target.CROSSHAIR) f.keepOut += Box(cx - k, cy - k, cx + k, cy + k)
+            sky.aimBoxBounds()?.let { b -> f.keepOut += Box(b.left + xIn(sky), b.top + yIn(sky), b.right + xIn(sky), b.bottom + yIn(sky)) }
+        }
+        if (info.visibility == View.VISIBLE) f.keepOut += Box(xIn(info), yIn(info), xIn(info) + info.width, yIn(info) + info.height)
+        when (s.target) {
+            HowToStep.Target.NONE, HowToStep.Target.BACK_EDGE -> Unit
+            HowToStep.Target.CROSSHAIR -> { val r = CROSSHAIR_RING_DP * dp; f.ring(cx - r, cy - r, cx + r, cy + r, round = true) }
+            HowToStep.Target.SENSORS_BUTTON -> ringRound(f, btnSensors)
+            HowToStep.Target.TIME_BUTTON -> ringRound(f, btnRate)
+            HowToStep.Target.MODE_BUTTON -> ringRound(f, btnMode)
+            HowToStep.Target.MENU_BAR -> ringRound(f, menuBar)
+            HowToStep.Target.ZOOM_ROW -> ringRound(f, zoomRow)
+            HowToStep.Target.CARD_ACTION -> cardAction?.takeIf { info.visibility == View.VISIBLE }?.let { ringRound(f, it) }
+            HowToStep.Target.VECTOR -> {
+                // a label of a motion, the best known first, or else its marker
+                val id = tourVectors.firstOrNull { sky.targetBounds(it, targetAt) } ?: return
+                tourVector = id
+                val x = xIn(sky); val y = yIn(sky)
+                if (targetAt[0] == targetAt[2]) {
+                    val r = MARKER_RING_DP * dp
+                    f.ring(x + targetAt[0] - r, y + targetAt[1] - r, x + targetAt[0] + r, y + targetAt[1] + r, round = true)
+                } else f.ring(x + targetAt[0], y + targetAt[1], x + targetAt[2], y + targetAt[3], round = false)
+            }
+        }
+    }
+
+    /** A ring round a view on the screen; none for one that is not shown (the bars of a phone on its side). */
+    private fun ringRound(f: HowToFrame, v: View) {
+        if (!v.isShown || v.width == 0) return
+        f.ring(xIn(v), yIn(v), xIn(v) + v.width, yIn(v) + v.height, round = false)
+    }
+
+    private fun xIn(v: View): Float { v.getLocationInWindow(viewAt); return (viewAt[0] - overlayAt[0]).toFloat() }
+    private fun yIn(v: View): Float { v.getLocationInWindow(viewAt); return (viewAt[1] - overlayAt[1]).toFloat() }
 
     // ---------------------------------------------------------------- helpers
     private val hideMsg = Runnable { msg.visibility = View.GONE }

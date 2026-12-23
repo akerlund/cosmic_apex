@@ -24,7 +24,7 @@ import kotlin.math.min
  * animations off the picture stands still and goes after a moment.
  */
 @SuppressLint("ViewConstructor")   // built in code only
-class IntroView private constructor(context: Context) : View(context) {
+class IntroView private constructor(context: Context, private val onGone: () -> Unit) : View(context) {
     private val dp = resources.displayMetrics.density
     private val icon = requireNotNull(context.getDrawable(R.drawable.ic_launcher_foreground))
     private val wordmark = requireNotNull(context.getDrawable(R.drawable.wordmark))
@@ -120,7 +120,7 @@ class IntroView private constructor(context: Context) : View(context) {
     private fun remove() {
         if (leaving) return
         leaving = true
-        post { (parent as? ViewGroup)?.removeView(this) }   // not from within a draw
+        post { (parent as? ViewGroup)?.removeView(this); onGone() }   // not from within a draw
     }
 
     companion object {
@@ -139,9 +139,9 @@ class IntroView private constructor(context: Context) : View(context) {
         /** How far the words rise into their places as they come up. */
         private const val RISE_DP = 10f
 
-        /** Lays the intro over the whole [window] (the activity's decor view), on top of everything that is in it. */
-        fun showOver(window: ViewGroup) {
-            window.addView(IntroView(window.context), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        /** Lays the intro over the whole [window] (the activity's decor view), on top of everything that is in it. [onGone] is told when it has gone. */
+        fun showOver(window: ViewGroup, onGone: () -> Unit) {
+            window.addView(IntroView(window.context, onGone), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
     }
 }

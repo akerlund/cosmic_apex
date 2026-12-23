@@ -9,6 +9,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -41,10 +42,13 @@ class ActionRow(context: Context, private val lineInset: Int, private val endAli
         setWillNotDraw(false)
     }
 
-    /** Adds an action. [iconDp] is the icon's square size and [color] its text colour, which also tones the part while it is pressed. */
-    fun add(label: String, icon: Int, iconDp: Int, color: Int, typeface: Typeface, onClick: () -> Unit) {
+    /**
+     * Adds an action and gives back its view. [icon] is a drawable (null for a label alone), [iconDp] its square size and [color] the text
+     * colour, which also tones the part while it is pressed.
+     */
+    fun add(label: String, icon: Int?, iconDp: Int, color: Int, typeface: Typeface, onClick: () -> Unit): View {
         val params = if (endAligned) LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT) else LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
-        addView(Action(context, label, icon, iconDp, color, typeface).apply { setOnClickListener { onClick() } }, params)
+        return Action(context, label, icon, iconDp, color, typeface).apply { setOnClickListener { onClick() } }.also { addView(it, params) }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -84,7 +88,7 @@ class ActionRow(context: Context, private val lineInset: Int, private val endAli
      * state exactly; keyboard focus keeps the platform's own highlight, because the background has no focused state.
      */
     @SuppressLint("ViewConstructor")
-    private class Action(context: Context, label: String, icon: Int, iconDp: Int, color: Int, face: Typeface) : LinearLayout(context) {
+    private class Action(context: Context, label: String, icon: Int?, iconDp: Int, color: Int, face: Typeface) : LinearLayout(context) {
         init {
             val dp = resources.displayMetrics.density
             orientation = HORIZONTAL; gravity = Gravity.CENTER
@@ -94,13 +98,13 @@ class ActionRow(context: Context, private val lineInset: Int, private val endAli
             background = StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(color and 0x00FFFFFF or PRESS_ALPHA))
             }
-            addView(ImageView(context).apply {
+            if (icon != null) addView(ImageView(context).apply {
                 setImageResource(icon); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LayoutParams((iconDp * dp).toInt(), (iconDp * dp).toInt()))
             addView(TextView(context).apply {
                 text = label; setTextColor(color); typeface = face; setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP); includeFontPadding = false
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO        // the button itself carries the label
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (GAP_DP * dp).toInt() })
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { if (icon != null) marginStart = (GAP_DP * dp).toInt() })
         }
 
         override fun getAccessibilityClassName(): CharSequence = Button::class.java.name

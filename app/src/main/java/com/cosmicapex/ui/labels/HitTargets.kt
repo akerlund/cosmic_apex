@@ -42,6 +42,16 @@ class HitTargets {
     }
 
     /**
+     * Where [id] is in this frame, written into [out] (left, top, right, bottom): its pill as drawn (the one in front, if it has two), or else
+     * its marker, a point (left = right, top = bottom). False if it is not on the screen. How to use points at it.
+     */
+    fun boundsOf(id: String, out: FloatArray): Boolean {
+        for (i in n - 1 downTo 0) if (kinds[i] == RECT && ids[i] == id) { out[0] = xs[i]; out[1] = ys[i]; out[2] = rights[i]; out[3] = bottoms[i]; return true }
+        for (i in 0 until n) if (kinds[i] == POINT && ids[i] == id) { out[0] = xs[i]; out[1] = ys[i]; out[2] = xs[i]; out[3] = ys[i]; return true }
+        return false
+    }
+
+    /**
      * The id that a tap at ([x], [y]) means, or null if nothing is within [radius] of it. A marker is given a head start of [MARKER_BIAS] of the radius
      * over an arrow: many arrows start exactly at the marker of the body they belong to (Earth, the Sun), and a tap on the marker must mean the body.
      */

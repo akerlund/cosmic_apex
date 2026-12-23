@@ -62,6 +62,11 @@ class Settings(context: Context) {
         get() = runCatching { GutterLayout.Placement.valueOf(prefs.getString("label_placement", null) ?: "") }.getOrDefault(GutterLayout.Placement.SIDES_FIRST)
         set(v) { prefs.edit().putString("label_placement", v.name).apply() }
 
+    /** Whether the offer of How to use has been answered: it is offered once, and Settings has it after that. */
+    var howToOffered: Boolean
+        get() = prefs.getBoolean("how_to_offered", false)
+        set(v) { prefs.edit().putBoolean("how_to_offered", v).apply() }
+
     var cmbChoice: CmbChoice
         get() = CmbChoice.parse(runCatching { prefs.getString("cmb", null) }.getOrNull())
         set(v) { prefs.edit().putString("cmb", v.name.lowercase()).apply() }

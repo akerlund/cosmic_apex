@@ -11,6 +11,21 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### How to use
+
+- **Added:** How to use, a short tour of the screen in eleven steps (ten without a rotation sensor): a box with a few words beside a ring
+  round each thing, from the sky and the Sensors button to the zoom row, *Fly there* and Back. Every step goes on with *Next*; *End* or
+  Back stops it. It opens the card or switches to Space that a step is about, and puts it back at the end; sensors, zoom and settings are
+  left alone. Only its box takes a touch, a screen reader reads only the box, the steps about a button or a card dim the rest a little,
+  and on a phone on its side the steps about the bars say to turn it upright. A new install offers it once, after the intro and the
+  location question; after that it is in Settings (`HowTo`, 11 new tests; `HowToLayout`, 10 new tests; `BackStep`, `DebugIntent`,
+  `HitTargets` and the Space view's gesture hint, 1 new test each).
+- Checked on an emulator (Android 15): a new install with the offer after the location question, *Show me how* through all eleven steps
+  and *Finish*, *Not now* and no offer at the next start, a start from Settings in the Space view, Back with a card open, a turn on its
+  side and back in the middle of the tour, the animations off, and that a screen reader reaches only the box. On a Pixel 8 Pro lying on
+  its side: the offer, all eleven steps and *Finish*, and Back with a card open; there the box of the two card steps went over the card at
+  the left, and it now goes beside it.
+
 ### A start screen, a terminal for the debug build, and the data files kept when the phone is turned
 
 - **Added:** a start screen. While the app starts, Android shows its icon on the night sky (the splash screen from Android 12, the

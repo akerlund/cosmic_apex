@@ -28,15 +28,22 @@ class GalaxyLayer(val field: GalaxyField) {
     }
 }
 
-/** Shows a hint for [durationNs] from the first time it is asked about: that is the first frame the view is really drawn, not the time it was made. */
+/**
+ * Shows a hint for [durationNs] from the first time it is asked about: that is the first frame the view is really drawn, not the time it was
+ * made. [end] takes it away for good, also before it has begun.
+ */
 class HintTimer(private val durationNs: Long) {
     private var until = 0L
     private var started = false
+    private var ended = false
 
     fun visible(nowNs: Long): Boolean {
+        if (ended) return false
         if (!started) { started = true; until = nowNs + durationNs }
         return nowNs - until < 0
     }
+
+    fun end() { ended = true }
 }
 
 /** Where to put a text that is centred on [x] but must stay between [left] and [right]. */

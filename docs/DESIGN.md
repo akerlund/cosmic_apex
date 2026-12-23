@@ -78,6 +78,8 @@ Pro, but the pointing accuracy has not yet been measured in the field.
   fades into the sky that is already running under it; a tap skips it, and it is left out when the phone is turned
 - [x] In debug builds, a terminal (Settings → Terminal) with the process's CPU and memory and the lines the app writes, also readable with
   `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal`
+- [x] How to use: a short tour in eleven steps, a box and a ring round each thing on the screen, offered once to a new install and in
+  Settings after that; it only shows and goes on with Next
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
 **Later versions**

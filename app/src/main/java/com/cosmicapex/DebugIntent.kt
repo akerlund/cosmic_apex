@@ -24,6 +24,7 @@ import kotlin.math.log10
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
  * - Labels: `--es labels off|sides|sides_first|nearest_edge` hides them or chooses where they go, in both views (not saved).
  * - Terminal: `--ez terminal true` opens the debug build's terminal.
+ * - How to use: `--es howto offer` shows its offer (after the intro, if that is asked for too), `--es howto 3` its third step.
  * - Intro: a start with any of the extras above is for a screenshot or a measurement, so the intro is left out; `--ez intro true` shows it
  *   all the same ([leavesOutIntro]).
  *
@@ -41,6 +42,7 @@ class DebugIntent(
     private val setPlace: (Double, Double) -> Unit,
     private val select: (String) -> Unit,
     private val showTerminal: () -> Unit,
+    private val showHowTo: (String) -> Unit,
 ) {
     fun apply(intent: Intent?) {
         if (intent == null) return
@@ -79,6 +81,7 @@ class DebugIntent(
             )
         }
         intent.getStringExtra("select")?.let(select)                    // last, because changing the mode closes the card
+        intent.getStringExtra("howto")?.let(showHowTo)                  // after that: the tour sets up its own view and card
     }
 
     private fun float(intent: Intent, name: String): Float? = intent.getFloatExtra(name, Float.NaN).takeIf { !it.isNaN() }
@@ -86,7 +89,7 @@ class DebugIntent(
     companion object {
         /** Every extra that [apply] reads. */
         val EXTRAS = setOf(
-            "about", "terminal", "az", "alt", "fov", "lat", "lon", "panel", "explain", "labels", "mode", "stop", "dist_ly", "yaw", "pitch", "select",
+            "about", "terminal", "az", "alt", "fov", "lat", "lon", "panel", "explain", "labels", "mode", "stop", "dist_ly", "yaw", "pitch", "select", "howto",
         )
 
         /** Whether a start with these extras leaves out the intro: it does when it gives any of [EXTRAS], unless it asks for the intro. */

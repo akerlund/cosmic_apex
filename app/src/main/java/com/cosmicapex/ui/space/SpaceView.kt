@@ -113,6 +113,10 @@ class SpaceView(context: Context) : View(context) {
     private var lastNanos = 0L
     private val arrowWindow = ArrowWindow()           // the arrows' time window T: a ladder step at rest, following the zoom in a flight
     private val hint = HintTimer(7_000_000_000L)      // starts when the view is first drawn, not when it is made
+
+    /** Takes the gesture hint away for good: How to use shows the same where the hint would be, under the row of levels. */
+    fun endGestureHint() { hint.end(); invalidate() }
+
     private val picks = HitTargets()
     private val pills = EdgePills(dp)
 

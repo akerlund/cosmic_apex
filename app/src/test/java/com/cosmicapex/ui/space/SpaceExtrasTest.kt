@@ -54,6 +54,18 @@ class SpaceExtrasTest {
         assertFalse(h.visible(ten + 100_000_000_000L))            // and it does not come back
     }
 
+    @Test fun anEndedHintIsGoneForGoodAlsoBeforeItBegan() {
+        // How to use takes it away when its tour shows Space: before the view was first drawn, or while the hint shows
+        val ten = 10_000_000_000L; val seven = 7_000_000_000L
+        val before = HintTimer(seven)
+        before.end()
+        assertFalse(before.visible(ten)); assertFalse(before.visible(ten + 1))
+        val during = HintTimer(seven)
+        assertTrue(during.visible(ten))
+        during.end()
+        assertFalse(during.visible(ten + 1)); assertFalse(during.visible(ten + seven + 1))
+    }
+
     @Test fun theHintWorksWithAClockThatIsNegativeOrZero() {
         val h = HintTimer(5L)
         assertTrue(h.visible(-100L)); assertTrue(h.visible(-96L)); assertFalse(h.visible(-95L))

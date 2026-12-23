@@ -116,6 +116,12 @@ class SkyView(context: Context) : View(context) {
     fun guideTo(title: String, color: Int, enu: (Ctx) -> Vec3?) { guide.start(title, color, enu); markActive(); invalidate() }
     fun stopGuide() { guide.stop(); invalidate() }
     val guiding get() = guide.active
+
+    /** Where [id] was drawn in the last frame, its label or else its marker ([HitTargets.boundsOf]): How to use points at it. */
+    fun targetBounds(id: String, out: FloatArray) = hits.boundsOf(id, out)
+
+    /** The info box at the crosshair as last drawn, or null when none is shown: How to use keeps its own box clear of it. */
+    fun aimBoxBounds() = aim.box()
     private val dayPaths = SkyDayPaths(proj, paints, dp)
     private val deepSky = SkyDeepSky(proj, paints, dp, labels, aim)
     private val pulses = SkyPulses(proj, paints, dp)

@@ -1,7 +1,10 @@
 package com.cosmicapex.ui.labels
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HitTargetsTest {
@@ -28,6 +31,24 @@ class HitTargetsTest {
         assertEquals("marker", h.pick(400f + 62 * dp, 300f, radius))          // just outside the pill: the marker, not the pill
         assertEquals("pill", h.pick(400f + 59.9f * dp, 300f, radius))         // just inside: the pill, though the marker is nearer
         assertNull(withPill().pick(400f + 62 * dp, 300f, 1f))                // the pill alone has no touch radius of its own
+    }
+
+    @Test fun howToUseFindsAMotionsPillInFrontOrElseItsMarker() {
+        val h = HitTargets()
+        h.addPoint(120f, 80f, "cmb")                                       // its marker
+        h.addSegment(0f, 0f, 50f, 50f, "lg")                               // an arrow alone is not a place to point at
+        h.addRect(10f, 20f, 110f, 60f, "cmb")                               // its pill as it glides away, then where it is now, in front
+        h.addRect(200f, 300f, 330f, 340f, "cmb")
+        val out = FloatArray(4)
+        assertTrue(h.boundsOf("cmb", out))
+        assertArrayEquals(floatArrayOf(200f, 300f, 330f, 340f), out, 0f)
+        val markers = HitTargets().apply { addPoint(120f, 80f, "mw") }
+        assertTrue(markers.boundsOf("mw", out))
+        assertArrayEquals(floatArrayOf(120f, 80f, 120f, 80f), out, 0f)      // a point: left = right, top = bottom
+        assertFalse(h.boundsOf("lg", out))
+        assertFalse(h.boundsOf("rot", out))
+        h.clear()
+        assertFalse(h.boundsOf("cmb", out))                                 // nothing from an earlier frame
     }
 
     @Test fun aLabelInFrontBeatsAMarkerBehindIt() {
