@@ -73,7 +73,7 @@ class SettingRow(
 
     val checked get() = sw.checked
 
-    /** Follows a change that did not come from this row (the CMB switch shows what the current view shows). */
+    /** Follows a change that did not come from this row (the start intent of a debug build), without calling onChange. */
     fun setChecked(on: Boolean) { if (on != sw.checked) { sw.setChecked(on); announce() } }
 
     private fun announce() = sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED)

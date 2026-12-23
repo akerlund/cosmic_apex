@@ -113,6 +113,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private lateinit var explain: CollapsibleRow
     private val vectorRows = mutableMapOf<String, VectorRow>()
     private lateinit var unitControl: SegmentedControl<SpeedUnit>
+    private lateinit var labelsRow: SettingRow                              // in Settings, set again when the start intent changes the labels
+    private lateinit var placementRow: ChoiceRow<GutterLayout.Placement>
     private lateinit var zoomRow: ZoomRow   // the levels Earth to Cosmos with the marker, under the top bar in the Space view
     private lateinit var subtitle: TextView
     private lateinit var msg: TextView
@@ -212,12 +214,15 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.addOnLayoutChangeListener(safeAreas); space.addOnLayoutChangeListener(safeAreas)
         setContentView(root)
         if (savedInstanceState != null) restoreState(savedInstanceState)      // the start intent was for the first start, not for a re-creation
-        else if (BuildConfig.DEBUG) DebugIntent(
-            sky, space,
-            setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
-            openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
-            select = ::select,
-        ).apply(intent)
+        else if (BuildConfig.DEBUG) {
+            DebugIntent(
+                sky, space,
+                setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
+                openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
+                select = ::select,
+            ).apply(intent)
+            labelsRow.setChecked(sky.showLabels); placementRow.select(sky.labelPlacement)   // shown as chosen, but not saved
+        }
 
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
@@ -649,14 +654,16 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             this, R.drawable.ic_zoom_planets, "Planets\u2019 paths", "Today\u2019s arcs in Sky view and a light pulse along each orbit", sky.showPlanetPaths,
             iconTint = 0xFFE4EDFF.toInt(),
         ) { on -> sky.showPlanetPaths = on; settings.showPlanetPaths = on; sky.invalidate() })
-        box.addView(SettingRow(this, R.drawable.ic_menu_labels, "Labels", "Names and speeds at the screen\u2019s edges, in Sky and Space", sky.showLabels) { on ->
+        labelsRow = SettingRow(this, R.drawable.ic_menu_labels, "Labels", "Names and speeds at the screen\u2019s edges, in Sky and Space", sky.showLabels) { on ->
             sky.showLabels = on; space.showLabels = on; settings.showLabels = on; sky.invalidate()
-        })
-        box.addView(ChoiceRow(
+        }
+        box.addView(labelsRow)
+        placementRow = ChoiceRow(
             this, R.drawable.ic_menu_labels, "Where the labels go", GutterLayout.Placement.entries, sky.labelPlacement, ::placementLabel, ::placementHelp,
         ) { p ->
             sky.labelPlacement = p; space.labelPlacement = p; settings.labelPlacement = p; sky.invalidate()
-        })
+        }
+        box.addView(placementRow)
         box.addView(ChoiceRow(
             this, R.drawable.ic_menu_cmb, "Cosmic microwave background (Planck 2018 map)", CmbChoice.entries, cmbChoice, { it.label }, { it.help },
         ) { choice ->

@@ -306,8 +306,10 @@ Interaction:
   and a star marker under the button show which is open. *Vectors* is for the values: a segmented unit control (km/s | km/h) that stays
   while the list scrolls, and one row per vector with a colour dot, name, speed and a round mark; touching the row shows or hides the
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
-  of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each with a switch:
-  object info, the Sun's and the Moon's paths, the planets' paths, the CMB layer; then About and the version. Opening one panel closes the
+  of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each: switches for
+  object info, the Sun's and the Moon's paths, the planets' paths and the labels, and choices for where the labels go (Sides, Sides first or
+  Nearest edge) and the CMB layer (Auto, On or Off); then About and the version. A choice whose options do not fit side by side (a narrow
+  window, large text) shows them one under the other. Opening one panel closes the
   other. Both are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
   opened by hand in Sky stays.
 - The planets, the Moon, Andromeda's image, the Milky Way band and the landmarks are always on and cannot be switched off.

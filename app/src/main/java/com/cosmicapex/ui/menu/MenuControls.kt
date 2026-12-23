@@ -173,6 +173,25 @@ class SegmentedControl<T>(
 
     private fun pick(u: T) { if (u != chosen) { chosen = u; style(); onPick(u) } }
 
+    /**
+     * The options side by side when each fits on one line, else one under the other, the width of the widest: in a narrow window or with large
+     * text a row would squeeze the last option to nothing. A change of the arrangement lays the panel out once more.
+     */
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        var stack = false
+        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+            val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            var wanted = 0
+            for (s in segments) { s.measure(free, free); wanted += s.measuredWidth }
+            stack = wanted > MeasureSpec.getSize(widthSpec)
+        }
+        if (stack != (orientation == VERTICAL)) {
+            orientation = if (stack) VERTICAL else HORIZONTAL
+            for (s in segments) (s.layoutParams as LayoutParams).width = if (stack) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT
+        }
+        super.onMeasure(widthSpec, heightSpec)
+    }
+
     private fun style() {
         segments.forEachIndexed { k, tv ->
             val on = options[k] == chosen

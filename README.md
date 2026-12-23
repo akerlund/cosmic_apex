@@ -653,8 +653,8 @@ was old and it made the view jump). In the Sky view the finger that stays down c
 was lifted first. In both, a pinch is never a tap.
 
 **The About page** (tap the logo, or "About & sources" in the Settings panel) says in the app what the numbers are, where
-they come from and what to be careful about. Its text is `ui/About.kt`, and a test checks that every paper it names is in
-[docs/SOURCES.md](docs/SOURCES.md). Its last section, Contact, links to this repository on GitHub, where questions, mistakes and ideas are
+they come from and what to be careful about. Its text is `ui/panels/About.kt`, and a test checks that every paper it names is in
+[docs/SOURCES.md](docs/SOURCES.md). Its section Contact, before the version at the end, links to this repository on GitHub, where questions, mistakes and ideas are
 welcome as issues (only that address is a link). It covers the whole screen, so while it is open the rotation sensor, the clock and the drawing
 behind it stop, as they do when the app is in the background (`SceneGate`). It closes with Back or with *Close* at the bottom right,
 the same kind of action as the info card's, under a thin line where the text ends (`ActionRow` with `endAligned`).

@@ -53,6 +53,10 @@ the review is now a test (`GutterLayoutConflictTest`, `LabelMotionTest`, 28 new 
   360 and 412 dp); each of the two lines now wraps on its own, and a number stays with its unit.
 - **Fixed:** Mercury turns once in 58.7 days, not 58.6: the fact sheet's 1407.6 h are 58.65 days, which binary arithmetic
   rounded down (1 new test).
+- **Fixed:** in a narrow window or with large text, the last option of a choice in the settings panel could be squeezed to no width
+  (in the review, "Nearest edge" was 34 px wide at 240 dp and had no width at 200 dp); a choice whose options do not fit side by side
+  now shows them one under the other.
+- **Fixed:** in a debug build, a start intent that chose the labels did not show that choice in the settings panel.
 - **Changed:** a layout with 20 labels allocated 130–160 KB with the rows allowed (about 6 times as much as before them); it now
   allocates about 1 KB, and takes a fifth of the time.
 
@@ -74,7 +78,8 @@ the review is now a test (`GutterLayoutConflictTest`, `LabelMotionTest`, 28 new 
   smallest segment (a background with insets takes them over as padding); only the new choice's labels were that wide.
 - **Added:** the planets' labels in the Space view and their cards, the Earth's too, say how fast the equator turns, from the radius
   and sidereal rotation period in NASA's planetary fact sheets (`PlanetSpin`, 4 new tests).
-- **Added:** About ends with Contact, a link to the repository on GitHub, where questions, mistakes and ideas are welcome as issues.
+- **Added:** About has a section Contact, before the version at the end, with a link to the repository on GitHub, where questions,
+  mistakes and ideas are welcome as issues.
 
 ### The Sun among the stars
 
