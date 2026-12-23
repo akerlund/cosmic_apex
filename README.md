@@ -278,6 +278,12 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, landmarks
   diamonds and soft blobs, the ring is the aim. Nothing loops: when a vector is selected a thin ring locks on (0.25 s) and one ring
   fades outwards once (0.6 s).
+- **Stars by distance** (a switch in the settings panel, off at first, saved) colours each star by how far away it is, in one hue from
+  light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax. A key at the
+  lower left gives 4, 40, 400 and 4,000 ly, on a backdrop like the info box's so that a star under it does not run into its text, and the
+  labels and the info box keep above it. The nearest of the 103 stars is Rigil Kent (Alpha Centauri) at 4.4 light-years, the farthest Deneb at about
+  3,200. The colours are nine steps of a sequential blue scale; the darkest has a contrast of 4.06 : 1 on the night sky and 3.6 : 1 on
+  the ground below the horizon (`ui/sky/StarDistanceColour.kt`, unit tested).
 - **The selected vector's arc.** A faint arc runs from "where we come from" (a hollow orb, the opposite direction, `−e`) to the marker and
   grows brighter towards it (`ui/TravelArc.kt`, unit tested). The two points are opposite, so infinitely many half circles join them;
   the arc is the one in the plane through the apex and the direction you are looking, so it always shows on screen. It is a symbol for
@@ -634,7 +640,8 @@ not change with the unit. The folded row "How these speeds add up" holds the old
 a sentence about the long press and the lines. Total starts off, the others on, as before.
 
 *Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch: *Object info* (distance and
-mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Cosmic
+mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Stars
+by distance* (light blue near, dark blue far, in the Sky view), *Cosmic
 microwave background* (on in every view; off means only far out in Space).
 Then the link "About & sources" and the version ("Cosmic Apex v1.0.0 (debug build)"). Every choice is saved under the same key as before.
 (The list used to be called "list", and it held both the values and the settings.)
@@ -785,7 +792,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 683 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 689 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

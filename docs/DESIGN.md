@@ -70,6 +70,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The planets' paths across the sky for today (fainter; the selected one with hours, rise and set) and a light pulse along each planet's orbit (Sky view)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
+- [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a setting, off at first)
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
 
 **Later versions**
@@ -311,7 +312,7 @@ Interaction:
   while the list scrolls, and one row per vector with a colour dot, name, speed and a round mark; touching the row shows or hides the
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
   of the width). A folded row holds the explanation of the reference frames. *Settings* is for the choices, one row each: switches for
-  object info, the Sun's and the Moon's paths, the planets' paths and the labels, and choices for where the labels go (Sides, Sides first or
+  object info, the Sun's and the Moon's paths, the planets' paths, the stars' colours by distance and the labels, and choices for where the labels go (Sides, Sides first or
   Nearest edge) and the CMB layer (Auto, On or Off); then About and the version. A choice whose options do not fit side by side (a narrow
   window, large text) shows them one under the other. Opening one panel closes the
   other. Both are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel

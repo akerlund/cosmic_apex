@@ -66,6 +66,9 @@ class SkyView(context: Context) : View(context) {
     /** The info box for the object in the crosshair can be switched off (a switch in the settings panel). */
     var showAimBox = true
 
+    /** The stars in their colours by distance, with a key at the bottom (a switch in the settings panel, saved). */
+    var starsByDistance = false
+
     /** The labels: shown or not, and where they may go (the settings panel's choices, saved). */
     var showLabels: Boolean
         get() = labels.shown
@@ -85,6 +88,9 @@ class SkyView(context: Context) : View(context) {
     /** Areas at the top and bottom that MainActivity covers with the top bar and the list. Labels are placed outside them. */
     var safeTop = 0f
     var safeBottom = 0f
+
+    /** The bottom of what the labels, the info box and the edge arrows may use: above the list, and above the key when it is shown. */
+    private val contentBottom get() = safeBottom + if (starsByDistance) SkyBackdrop.KEY_DP * dp else 0f
 
     // ---------- camera for the current frame
     private val proj = SkyProjection()
@@ -223,7 +229,7 @@ class SkyView(context: Context) : View(context) {
             dayPaths.drawMoon(c, ctx, aim.shown === AimFacts.MOON || selected == AimFacts.MOON)
         }
         backdrop.drawConstellations(c, frame)
-        val zoom = backdrop.drawStars(c, frame, fovDeg)
+        val zoom = backdrop.drawStars(c, frame, fovDeg, starsByDistance)
 
         if (showPlanets && planets.draw(c, ctx, zoom, showPlanetPaths, tSec)) pulseSeen = true
         backdrop.drawCompass(c)
@@ -234,6 +240,7 @@ class SkyView(context: Context) : View(context) {
         aim.drawReticle(c, proj.cx, proj.cy, showAimBox, useSensors)
         aim.drawPinRing(c)
         aim.drawAimBox(c)
+        if (starsByDistance) backdrop.drawDistanceKey(c, height - safeBottom)
         lastDrawMs = SystemClock.uptimeMillis()
         ambientIntervalMs = if (pulseSeen) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
     }
@@ -253,9 +260,9 @@ class SkyView(context: Context) : View(context) {
         if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()
         aim.releaseDismissed()
         aim.resolvePin(ctx, nowMs)
-        aim.layoutAimBox(width, height, proj.cy, safeTop, safeBottom, cardBottom())
+        aim.layoutAimBox(width, height, proj.cy, safeTop, contentBottom, cardBottom())
         labels.keepOut = aim.box()
-        vectors.drawEdgeArrows(c, offscreen, selected, safeTop, safeBottom, animK)
+        vectors.drawEdgeArrows(c, offscreen, selected, safeTop, contentBottom, animK)
     }
 
     // ---------- touch handling

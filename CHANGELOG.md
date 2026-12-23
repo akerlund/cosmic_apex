@@ -11,6 +11,12 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Stars by distance
+
+- **Added:** a switch in the settings panel, *Stars by distance* (off at first, saved), colours the Sky view's stars by how far away they
+  are, from light blue at 4 light-years to dark blue at 4,000 on a logarithmic scale, from their Hipparcos parallaxes, with a key at the
+  lower left (`StarDistanceColour`, 6 new tests). Checked on an emulator and on a Pixel 8 Pro.
+
 ### The Sun's day at the place itself (R15)
 
 - **Fixed:** the Sun's path and the planets' paths in the Sky view were kept while the place stayed within the same tenth of a degree

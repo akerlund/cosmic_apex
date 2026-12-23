@@ -41,6 +41,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("planet_paths", true)
         set(v) { prefs.edit().putBoolean("planet_paths", v).apply() }
 
+    /** The stars of the Sky view in their colours by distance, with a key; off until chosen. */
+    var starsByDistance: Boolean
+        get() = prefs.getBoolean("stars_by_distance", false)
+        set(v) { prefs.edit().putBoolean("stars_by_distance", v).apply() }
+
     /** The labels at the screen's edges in Sky and Space. */
     var showLabels: Boolean
         get() = prefs.getBoolean("labels", true)

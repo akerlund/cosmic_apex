@@ -162,6 +162,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showAimBox = settings.showAimBox
         sky.showSunPath = settings.showSunPath
         sky.showPlanetPaths = settings.showPlanetPaths
+        sky.starsByDistance = settings.starsByDistance
         sky.showLabels = settings.showLabels; sky.labelPlacement = settings.labelPlacement
 
         val root = FrameLayout(this)
@@ -666,6 +667,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             this, R.drawable.ic_zoom_planets, "Planets\u2019 paths", "Today\u2019s arcs in Sky view and a light pulse along each orbit", sky.showPlanetPaths,
             iconTint = 0xFFE4EDFF.toInt(),
         ) { on -> sky.showPlanetPaths = on; settings.showPlanetPaths = on; sky.invalidate() })
+        box.addView(SettingRow(this, R.drawable.ic_menu_star, "Stars by distance", "Light blue near, dark blue far, in Sky view", sky.starsByDistance) { on ->
+            sky.starsByDistance = on; settings.starsByDistance = on; sky.invalidate()
+        })
         labelsRow = SettingRow(this, R.drawable.ic_menu_labels, "Labels", "Names and speeds at the screen\u2019s edges, in Sky and Space", sky.showLabels) { on ->
             sky.showLabels = on; space.showLabels = on; settings.showLabels = on; sky.invalidate()
         }

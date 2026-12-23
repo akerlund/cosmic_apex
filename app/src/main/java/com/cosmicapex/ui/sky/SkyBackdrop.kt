@@ -6,6 +6,8 @@ import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.LocalFrame
+import com.cosmicapex.astro.NumberText
+import com.cosmicapex.astro.StarFacts
 import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.common.EnuCache
@@ -29,6 +31,12 @@ class SkyBackdrop(
     private val zenithDir = Vec3(0.0, 0.0, 1.0)
 
     private val ground = GroundFill()
+
+    // Each star's colour by distance (StarDistanceColour), from its Hipparcos parallax; white for a star without one (none of today's list).
+    private val distanceColours = IntArray(Stars.all.size) { i ->
+        StarFacts.parallax(Stars.all[i].name)?.let { StarDistanceColour.argb(it.distanceLy) } ?: 0xFFFFFFFF.toInt()
+    }
+    private val keyTicks = (0..3).map { k -> NumberText.format(StarDistanceColour.NEAR_LY * Math.pow(10.0, k.toDouble()), 0) + if (k == 3) " ly" else "" }
 
     private fun line(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)
 
@@ -57,17 +65,24 @@ class SkyBackdrop(
 
     }
 
-    /** The stars; returns the zoom factor of the star size, which the planets use too. */
-    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double): Float {
+    /**
+     * The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. Returns
+     * the zoom factor of the star size, which the planets use too.
+     */
+    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean): Float {
         val zoom = max(1.0, 60.0 / fovDeg).let { Math.pow(it, 0.35) }.toFloat()
         paints.text.textSize = 11 * dp; paints.text.textAlign = Paint.Align.LEFT
-        for (s in Stars.all) {
+        for ((i, s) in Stars.all.withIndex()) {
             val e = frame.toEnu(s.dir)
             val p = proj.projectOnScreen(e, -5f) ?: continue
             aim.considerAim(s, p, proj.cx, proj.cy); aim.addPick(s, p)
             val r = max(0.8, 3.2 - s.mag * 0.55).toFloat() * zoom * dp * 0.9f
             paints.fill.shader = null
-            paints.fill.color = if (e.z < 0) 0x59C8D2FF else 0xFFFFFFFF.toInt()
+            paints.fill.color = when {
+                !byDistance -> if (e.z < 0) 0x59C8D2FF else 0xFFFFFFFF.toInt()
+                e.z < 0 -> (distanceColours[i] and 0xFFFFFF) or 0x59000000
+                else -> distanceColours[i]
+            }
             c.drawCircle(p[0], p[1], r, paints.fill)
             if (s.mag < 1.3 || fovDeg < 50) {
                 paints.text.color = 0x8CC8D2FF.toInt()
@@ -75,6 +90,34 @@ class SkyBackdrop(
             }
         }
         return zoom
+    }
+
+    /**
+     * The key to the stars' colours by distance, in a strip of [KEY_DP] at the bottom of the view, ending at [bottom]: a caption, the bar from
+     * near to far drawn in short steps, and its distances, one per decade.
+     */
+    fun drawDistanceKey(c: Canvas, bottom: Float) {
+        val left = 12 * dp
+        val w = minOf(180 * dp, proj.width - 24 * dp)
+        if (w < 60 * dp) return                                           // a window too narrow for a readable key has none
+        val barTop = bottom - 6 * dp - 11 * dp - 3 * dp - 5 * dp
+        // the info box's backdrop, so that a star or its name under the key does not run into its text
+        paints.fill.shader = null; paints.fill.color = 0xEB0A1026.toInt()
+        c.drawRoundRect(left - 8 * dp, bottom - (KEY_DP - 1) * dp, left + w + 8 * dp, bottom - 2 * dp, 10 * dp, 10 * dp, paints.fill)
+        paints.text.textSize = 11 * dp; paints.text.textAlign = Paint.Align.LEFT; paints.text.isFakeBoldText = false
+        paints.text.color = 0xCCC8D2FF.toInt()
+        c.drawText("Stars by distance", left, barTop - 5 * dp, paints.text)
+        val n = 48
+        for (k in 0 until n) {
+            paints.fill.color = StarDistanceColour.atFraction((k + 0.5) / n)
+            c.drawRect(left + w * k / n, barTop, left + w * (k + 1) / n + 0.5f, barTop + 5 * dp, paints.fill)
+        }
+        paints.text.color = 0x99C8D2FF.toInt(); paints.text.textSize = 10 * dp
+        for ((k, label) in keyTicks.withIndex()) {
+            paints.text.textAlign = when (k) { 0 -> Paint.Align.LEFT; keyTicks.size - 1 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
+            c.drawText(label, left + w * k / (keyTicks.size - 1), barTop + 5 * dp + 3 * dp + 10 * dp, paints.text)
+        }
+        paints.text.textAlign = Paint.Align.LEFT
     }
 
     fun drawCompass(c: Canvas) {
@@ -113,5 +156,10 @@ class SkyBackdrop(
                 c.restore()
             }
         }
+    }
+
+    companion object {
+        /** The height of the key to the stars' colours by distance, in dp: the labels and the info box keep above it. */
+        const val KEY_DP = 44f
     }
 }
