@@ -13,6 +13,7 @@ enum class HowToStep(val title: String, val inSpace: Boolean, val target: Target
     AIM("Aim with the ring", false, Target.CROSSHAIR, false, false),
     MOTIONS("Our motions", false, Target.VECTOR, false, false),
     AIM_THERE("Aim there", false, Target.CARD_ACTION, true, true),
+    SIDE_MENU("What is drawn", false, Target.SIDE_MENU, false, true),
     MENU("The menu", false, Target.MENU_BAR, false, true),
     VIEWS("Two views", false, Target.MODE_BUTTON, false, true),
     LEVELS("Zoom levels", true, Target.ZOOM_ROW, false, true),
@@ -21,12 +22,12 @@ enum class HowToStep(val title: String, val inSpace: Boolean, val target: Target
 
     /**
      * What a step points at. The buttons, the menu bar and the zoom row are in the bars, which a phone on its side leaves out; [VECTOR] is a
-     * label or marker of a motion in the Sky view, [CARD_ACTION] the card's Aim there or Fly there, and [BACK_EDGE] the left edge, where the
-     * back gesture starts.
+     * label or marker of a motion in the Sky view, [CARD_ACTION] the card's Aim there or Fly there, [SIDE_MENU] an icon of the Sky view's side
+     * menu (its step opens it, also on a phone on its side), and [BACK_EDGE] the left edge, where the back gesture starts.
      */
     enum class Target(val inBars: Boolean) {
         NONE(false), CROSSHAIR(false), SENSORS_BUTTON(true), TIME_BUTTON(true), VECTOR(false), CARD_ACTION(false), MENU_BAR(true),
-        MODE_BUTTON(true), ZOOM_ROW(true), BACK_EDGE(false),
+        MODE_BUTTON(true), ZOOM_ROW(true), BACK_EDGE(false), SIDE_MENU(false),
     }
 
     /** The box's text for this phone and moment. */
@@ -38,15 +39,16 @@ enum class HowToStep(val title: String, val inSpace: Boolean, val target: Target
             else "You steer with a finger now. Tap to let the view follow the phone, and tap again to steer by hand."
             TIME -> "Tap to run the sky faster, up to a week a second. Touch and hold to return to now."
             AIM -> if (c.objectInfo) "The ring picks the star, planet or motion you aim at, and the box tells how far away it is, how fast or how heavy."
-            else "Tap a star or planet to see how far away it is. With Object info on in Settings, the ring does it for what you aim at."
+            else "Tap a star or planet to see how far away it is. With Object info on in the side menu, the ring does it for what you aim at."
             MOTIONS -> "Each coloured orb is one way we move, from the Earth\u2019s spin to the Local Group. Tap it or its label for its card."
             AIM_THERE -> if (c.sensorsOn) "Each card tells what it is. Aim there shows the way: an arrow at the ring points where to turn the phone."
             else "Each card tells what it is. Aim there turns the view to it, and Close puts the card away."
-            MENU -> "Vectors: show or hide each motion. Search: find anything by name. Settings: what is drawn, How to use and About."
+            SIDE_MENU -> "Tap the open sky for what is drawn: stars, constellations, planets, the grid and more. Tap an icon to switch it or see more."
+            MENU -> "Vectors: show or hide each motion. Search: find anything by name. Settings: labels, How to use and About."
             VIEWS -> "Sky shows directions from where you stand; Space shows the same motions as arrows, seen from outside. Tap to switch."
             LEVELS -> "Tap a level to fly from the Earth out to the cosmos. Drag to turn, pinch to zoom."
             FLY_THERE -> "Labels at the edges name the arrows and bodies; tap one for its card. Fly there takes you to it."
-            BACK -> "Back closes what is on top, one layer at a time: a card, a panel, then Space. With nothing open, it leaves the app."
+            BACK -> "Back closes what is on top, one layer at a time: the side menu or a card, a panel, then Space. With nothing open, it leaves the app."
         }
         return if (target.inBars && c.onItsSide) "$text $UPRIGHT" else text
     }

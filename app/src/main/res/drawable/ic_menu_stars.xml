@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/menu/stars.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M9.5 5C10.35 10.65 11.1 11.4 16.5 13C11.1 14.6 10.35 15.35 9.5 21C8.65 15.35 7.9 14.6 2.5 13C7.9 11.4 8.65 10.65 9.5 5Z"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.2" />
+    <path
+        android:fillColor="#FFE4EDFF"
+        android:pathData="M17.25 5.4A1.35 1.35 0 1 0 19.95 5.4A1.35 1.35 0 1 0 17.25 5.4ZM19.05 17.6A0.95 0.95 0 1 0 20.95 17.6A0.95 0.95 0 1 0 19.05 17.6ZM3.8 4.4A0.8 0.8 0 1 0 5.4 4.4A0.8 0.8 0 1 0 3.8 4.4Z" />
+</vector>

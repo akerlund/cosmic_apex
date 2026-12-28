@@ -112,4 +112,15 @@ class AimBoxLayoutTest {
         assertTrue(l <= inner * 0.4f && inner - l > 0)
         assertEquals(1, AimBoxLayout.labelWidth(1, dp))
     }
+
+    @Test fun withTheSideMenuOpenTheBoxIsCentredInWhatTheMenuLeaves() {
+        // 1008 px wide with a 380 dp box (997 px is too wide: the box is as wide as the screen allows): the menu's 64 dp move it right
+        val dp = 2.625f
+        val w = 1008f - 64 * dp
+        val panel = AimBoxLayout.panelWidth(w, dp)!!
+        val left = AimBoxLayout.left(1008f, 64 * dp, panel)
+        assertTrue(left >= 64 * dp)
+        assertEquals(1008f, left + panel + (left - 64 * dp), 0.01f)           // as much room on either side of it
+        assertEquals((1008f - 400f) / 2, AimBoxLayout.left(1008f, 0f, 400f), 0f)  // without the menu, in the middle as before
+    }
 }

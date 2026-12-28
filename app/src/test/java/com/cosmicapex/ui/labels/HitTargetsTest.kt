@@ -202,4 +202,17 @@ class HitTargetsTest {
         assertEquals("marker", g.pick(103f, 100f, 34f))
         assertEquals("arrow", g.pick(160f, 100f, 34f))
     }
+
+    @Test fun aPassiveLabelOrGlowTakesATapButOpensNothing() {
+        // the Andromeda Galaxy's own label and the glow round Sgr A*: pick never returns them, occupied says something is there
+        val h = HitTargets().apply { addPassiveRect(100f, 100f, 200f, 140f); addPassivePoint(400f, 400f); addPoint(420f, 400f, "marker") }
+        assertNull(h.pick(150f, 120f, radius))
+        assertTrue(h.occupied(150f, 120f, 30 * dp))
+        assertTrue(h.occupied(400f + 10 * dp, 400f, 30 * dp))
+        assertFalse(h.occupied(400f + 31 * dp, 400f, 30 * dp))
+        assertFalse(h.occupied(300f, 120f, 30 * dp))
+        assertEquals("marker", h.pick(410f, 400f, radius))                // a real target nearby still wins the pick
+        val out = FloatArray(4)
+        assertFalse(h.boundsOf("", out))                                    // and How to use never points at one
+    }
 }

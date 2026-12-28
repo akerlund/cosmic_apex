@@ -60,6 +60,11 @@ import com.cosmicapex.ui.menu.SheetBackground
 import com.cosmicapex.ui.menu.TopBarButton
 import com.cosmicapex.ui.menu.VectorRow
 import com.cosmicapex.ui.menu.WordmarkView
+import com.cosmicapex.ui.sidemenu.SideMenu
+import com.cosmicapex.ui.sidemenu.SideMenuItem
+import com.cosmicapex.ui.sidemenu.SideMenuState
+import com.cosmicapex.ui.sidemenu.SkyMenuItems
+import com.cosmicapex.ui.sidemenu.SkyMenuModel
 import com.cosmicapex.ui.panels.About
 import com.cosmicapex.ui.panels.AboutPage
 import com.cosmicapex.ui.panels.ActionRow
@@ -71,6 +76,8 @@ import com.cosmicapex.ui.panels.TerminalPage
 import com.cosmicapex.ui.search.SearchEntry
 import com.cosmicapex.ui.search.SearchPanel
 import com.cosmicapex.ui.sky.CameraLimits
+import com.cosmicapex.ui.sky.SkyBackdrop
+import com.cosmicapex.ui.sky.SkyLayer
 import com.cosmicapex.ui.sky.SkyView
 import com.cosmicapex.ui.space.SpaceStops
 import com.cosmicapex.ui.space.SpaceView
@@ -103,6 +110,9 @@ private const val OFFER_DELAY_MS = 400L
 /** The motion whose card the tour of How to use opens when it has pointed at none: the best known of them. */
 private const val TOUR_CARD = "cmb"
 
+/** The icon of the side menu that How to use points at: a plain switch, the constellations. */
+private const val TOUR_ICON = "constellations"
+
 /** How to use's rings: round the crosshair (its own ring is 14 dp) and round a motion's marker; and the zone round the crosshair its box keeps clear of. */
 private const val CROSSHAIR_RING_DP = 26f
 private const val MARKER_RING_DP = 18f
@@ -129,6 +139,8 @@ private const val STATE_GUIDE = "guide"
 private const val STATE_HOW_TO = "howTo"
 private const val STATE_HOW_TO_FROM_SPACE = "howToFromSpace"
 private const val STATE_HOW_TO_VECTOR = "howToVector"
+private const val STATE_SIDE_MENU = "sideMenu"
+private const val STATE_SIDE_COLUMN = "sideColumn"
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -151,6 +163,10 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private lateinit var unitControl: SegmentedControl<SpeedUnit>
     private lateinit var labelsRow: SettingRow                              // in Settings, set again when the start intent changes the labels
     private lateinit var placementRow: ChoiceRow<GutterLayout.Placement>
+    private lateinit var cmbRow: ChoiceRow<CmbChoice>                       // in Settings, kept in step with the side menu's choice
+    private val sideState = SideMenuState()      // the Sky view's side menu: open or not, and its second column
+    private lateinit var sideItems: List<SideMenuItem>
+    private lateinit var sideMenu: SideMenu
     private lateinit var zoomRow: ZoomRow   // the levels Earth to Cosmos with the marker, under the top bar in the Space view
     private lateinit var subtitle: TextView
     private lateinit var msg: TextView
@@ -196,12 +212,18 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.lonDeg = settings.longitude
         orient.updateLocation(sky.latDeg, sky.lonDeg)
         sky.onSelect = { select(it) }
+        // a tap on the open sky opens or closes the side menu, and closes an open card first (the two are never shown together)
+        sky.onEmptyTap = { toggleSideMenu() }
+        sky.onCloseCard = { closeCard() }
+        sky.onMenuAction = { if (info.visibility == View.VISIBLE) closeCard(); toggleSideMenu() }
+        sky.menuOpen = { sideState.open }
         unit = settings.speedUnit
         sky.speedUnit = unit
         sky.showAimBox = settings.showAimBox
         sky.showSunPath = settings.showSunPath
         sky.showPlanetPaths = settings.showPlanetPaths
         sky.starsByDistance = settings.starsByDistance
+        for (l in SkyLayer.entries) sky.layers[l] = settings.layer(l)
         sky.fovDeg = settings.skyFovDeg
         sky.onZoomed = { settings.skyFovDeg = sky.fovDeg }
         sky.showLabels = settings.showLabels; sky.labelPlacement = settings.labelPlacement
@@ -227,18 +249,33 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         root.addView(space, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         cmbChoice = settings.cmbChoice
         applyCmbChoice()
-        topBar = buildTopBar()
+        topBar = buildTopBar().apply { isClickable = true }              // a touch on the bar, gaps too, never reaches the sky behind it
         root.addView(topBar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
+        sideItems = SkyMenuItems.build(skyMenu)
+        sideMenu = SideMenu(this, sideItems, sideState).apply {
+            // what the menu covers, in the sky's coordinates: no label is drawn under it (the two views lie on each other)
+            onBounds = { b ->
+                val dx = (left - sky.left).toFloat(); val dy = (top - sky.top).toFloat()
+                sky.sideMenuBox = b?.let { Box(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) }
+                if (howToView.isOpen) howToView.requestLayout()          // its box keeps clear of the menu, which is laid out after it
+            }
+            onChanged = { syncBack() }
+        }
+        root.addView(sideMenu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         msg = TextView(this).apply {
-            setTextColor(0xFFFFD98A.toInt()); textSize = 13f; visibility = View.GONE
+            setTextColor(0xFFFFD98A.toInt()); textSize = 13f; visibility = View.GONE; isClickable = true
             background = style.rounded(0xCC281C00.toInt(), 10); setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
         }
         // The card: a scrolling body over a row of actions that stays in view. The row runs from edge to edge, so the card clips it to its round corners.
         info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE; isClickable = true
             background = style.rounded(0xF00A1026.toInt(), 14); clipToOutline = true
         }
         sky.cardBottom = { if (info.visibility == View.VISIBLE) (info.bottom - sky.top).toFloat() else null }
+        sky.cardBox = {
+            if (info.visibility != View.VISIBLE) null
+            else Box((info.left - sky.left).toFloat(), (info.top - sky.top).toFloat(), (info.right - sky.left).toFloat(), (info.bottom - sky.top).toFloat())
+        }
         root.addView(info, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
         // The message box is added after the card so that it is drawn on top of it.
         root.addView(msg, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply { setMargins(12.dp(), 72.dp(), 12.dp(), 0) })
@@ -270,7 +307,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
                 sky, space,
                 setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
                 openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
-                select = ::select, showTerminal = { terminalView?.show() }, showHowTo = ::debugHowTo,
+                select = ::select, showTerminal = { terminalView?.show() }, showHowTo = ::debugHowTo, showSideMenu = ::debugSideMenu,
             ).apply(intent)
             labelsRow.setChecked(sky.showLabels); placementRow.select(sky.labelPlacement)   // shown as chosen, but not saved
         }
@@ -319,6 +356,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         out.putBoolean(STATE_CARD_OPEN, info.visibility == View.VISIBLE)
         if (BuildConfig.DEBUG && debugPlace) out.putDoubleArray(STATE_DEBUG_PLACE, doubleArrayOf(sky.latDeg, sky.lonDeg))
         // the step of How to use's tour that is shown; its offer is not kept, as it comes back by itself until it is answered
+        // the side menu as it is, in Sky; a step of the tour sets up its own
+        if (tour == null && !spaceMode && sideState.open) { out.putBoolean(STATE_SIDE_MENU, true); out.putString(STATE_SIDE_COLUMN, sideState.column) }
         tour?.let { out.putString(STATE_HOW_TO, it.step.name); out.putBoolean(STATE_HOW_TO_FROM_SPACE, tourFromSpace); out.putString(STATE_HOW_TO_VECTOR, tourVector) }
     }
 
@@ -338,6 +377,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         b.getString(STATE_PANEL)?.let { name -> panels.open = Panel.entries.firstOrNull { it.name == name }; applyPanels() }
         if (b.getBoolean(STATE_ABOUT)) aboutView.show()
         if (b.getBoolean(STATE_TERMINAL)) terminalView?.show()
+        if (!spaceMode && b.getBoolean(STATE_SIDE_MENU) && b.getString(STATE_HOW_TO) == null) {
+            sideState.restore(true, b.getString(STATE_SIDE_COLUMN), SkyMenuItems.columns(sideItems)); sideMenu.sync(animate = false)
+        }
         // last, because changing the mode closes the card
         b.getString(STATE_SELECTED)?.let { id -> if (b.getBoolean(STATE_CARD_OPEN)) select(id) else if (cardFor(id) != null) sky.selected = id }
         // the tour after that, as it sets up its own view and card
@@ -416,6 +458,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // side, which has no top bar. They are as wide as the screen less their margins, but in a landscape window they keep to the left of the
         // middle, so that the crosshair (Sky) or the focus (Space) stays in view, and they are never wider than reads well.
         val below = if (topBar.visibility == View.VISIBLE) topBar.bottom - (topBar.parent as View).paddingTop + 2.dp() else 8.dp()
+        updateMenuBand()
         val wide = if (shown.width > shown.height) min(shown.width / 2 - 36.dp(), 560.dp()) else MATCH_PARENT
         // This runs while the views are laid out. A layout asked for now would be lost for the card, which is laid out after the view that
         // changed and clears the request as it is, keeping the width it was measured with: a card open at the first layout (a start that opens
@@ -423,6 +466,17 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         for (v in listOf(info, msg)) (v.layoutParams as FrameLayout.LayoutParams).let {
             if (it.topMargin != below || it.width != wide) { it.topMargin = below; it.width = wide; v.post { v.requestLayout() } }
         }
+    }
+
+    /**
+     * The band the side menu keeps to: under the top bar (8 dp from the top on a phone on its side, which has none), and above the bottom
+     * sheet and the key to the stars' colours when it is shown.
+     */
+    private fun updateMenuBand() {
+        val top = if (topBar.visibility == View.VISIBLE) topBar.bottom - sideMenu.top + 6.dp() else 8.dp()
+        val key = if (sky.starsByDistance && sky.layers[SkyLayer.STARS]) (SkyBackdrop.KEY_DP * dp).toInt() else 0
+        val bottom = (if (sheet.visibility == View.VISIBLE) sheet.top - sideMenu.top else sideMenu.height) - key - 8.dp()
+        sideMenu.setBand(top, bottom)
     }
 
     /**
@@ -461,6 +515,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         spaceMode = toSpace
         DebugLog.write(if (toSpace) "Space view" else "Sky view")
         if (toSpace) sky.stopGuide()                // the way to a target in the sky is for the Sky view; Space flies there instead
+        if (toSpace) closeSideMenu(animate = false) // the side menu is the Sky view's
         // The sky is for looking at: the open panel goes away when you switch to it, and comes back with Space if it was the switch that hid it.
         if (toSpace) panels.enterSpace() else panels.enterSky()
         applyPanels()
@@ -494,7 +549,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (!spaceMode) { if (clock.advancingFast) sky.markActive(); sky.redrawIfDue() }
         else if (due.drawSpace) space.invalidate()
         if (due.refreshPanels || probesChanged || wasLimited != clock.limited) { refreshList(); refreshInfo(); refreshSubtitle(); describeView() }
-        if (howToView.isOpen) { if (tour?.step?.target == HowToStep.Target.VECTOR) howToView.track() }     // a label moves with the sky
+        // a label moves with the sky, and the side menu's icon comes into place as the menu is laid out
+        if (howToView.isOpen) { if (tour?.step?.target.let { it == HowToStep.Target.VECTOR || it == HowToStep.Target.SIDE_MENU }) howToView.track() }
         else if (!offerPosted && offerDue()) { offerPosted = true; sky.postDelayed(offerRunnable, OFFER_DELAY_MS) }
         if (!isFinishing) sky.postOnAnimation(tickRunnable)
     }
@@ -514,12 +570,13 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     // ---------------------------------------------------------------- Back
     /**
-     * What Back does now: About or the terminal, then How to use, then the card, then the open panel, then Space; with none of them open it leaves the app as
+     * What Back does now: About or the terminal, then How to use, then the side menu or the card, then the open panel, then Space; with none of them open it leaves the app as
      * usual.
      */
     private fun backStep() = BackStep.next(
         aboutOpen = aboutView.isOpen, cardOpen = info.visibility == View.VISIBLE, panelOpen = panels.open != null && sheet.visibility == View.VISIBLE, inSpace = spaceMode,
         guiding = !spaceMode && sky.guiding, terminalOpen = terminalView?.isOpen == true, howToOpen = howToView.isOpen,
+        sideMenuOpen = !spaceMode && sideState.open,
     )
 
     private fun goBack(step: BackStep) {
@@ -527,6 +584,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             BackStep.CLOSE_ABOUT -> aboutView.hide()
             BackStep.CLOSE_TERMINAL -> terminalView?.hide()
             BackStep.CLOSE_HOW_TO -> if (tour != null) endTour() else declineOffer()
+            BackStep.CLOSE_SIDE_MENU -> { sideState.back(); sideMenu.sync() }
             BackStep.CLOSE_CARD -> closeCard()
             BackStep.CLOSE_PANEL -> { panels.open?.let { panels.toggle(it) }; applyPanels() }
             BackStep.STOP_GUIDE -> sky.stopGuide()
@@ -764,21 +822,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         vectorsScroll = CappedScrollView(this, cap).apply { addView(list) }
         vectors.addView(vectorsScroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
-        // ---- Settings: what is shown besides the vectors, and the About page. Each choice is saved as before.
+        // ---- Settings: the labels, the microwave background, How to use and the About page. What the sky draws is in its side menu. Each choice is saved.
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(side, 0, side, 12.dp()) }
-        box.addView(SettingRow(this, R.drawable.ic_menu_object_info, "Object info", "Distance and mass at the crosshair", sky.showAimBox) { on ->
-            sky.showAimBox = on; settings.showAimBox = on; sky.invalidate()
-        })
-        box.addView(SettingRow(this, R.drawable.ic_menu_sun_path, "Sun and Moon paths", "Today\u2019s arcs in Sky view", sky.showSunPath) { on ->
-            sky.showSunPath = on; settings.showSunPath = on; sky.invalidate()
-        })
-        box.addView(SettingRow(
-            this, R.drawable.ic_zoom_planets, "Planets\u2019 paths", "Today\u2019s arcs in Sky view and a light pulse along each orbit", sky.showPlanetPaths,
-            iconTint = 0xFFE4EDFF.toInt(),
-        ) { on -> sky.showPlanetPaths = on; settings.showPlanetPaths = on; sky.invalidate() })
-        box.addView(SettingRow(this, R.drawable.ic_menu_star, "Stars by distance", "Light blue near, dark blue far, in Sky view", sky.starsByDistance) { on ->
-            sky.starsByDistance = on; settings.starsByDistance = on; sky.invalidate()
-        })
         labelsRow = SettingRow(this, R.drawable.ic_menu_labels, "Labels", "Names and speeds at the screen\u2019s edges, in Sky and Space", sky.showLabels) { on ->
             sky.showLabels = on; space.showLabels = on; settings.showLabels = on; sky.invalidate()
         }
@@ -789,14 +834,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             sky.labelPlacement = p; space.labelPlacement = p; settings.labelPlacement = p; sky.invalidate()
         }
         box.addView(placementRow)
-        box.addView(ChoiceRow(
+        // in the side menu too, as it is for Space as well: both change it the same way (setCmb)
+        cmbRow = ChoiceRow(
             this, R.drawable.ic_menu_cmb, "Cosmic microwave background (Planck 2018 map)", CmbChoice.entries, cmbChoice, { it.label }, { it.help },
-        ) { choice ->
-            cmbChoice = choice
-            settings.cmbChoice = choice
-            applyCmbChoice()
-            if (choice == CmbChoice.ON) toast(About.CMB_NOTE)
-        })
+        ) { choice -> setCmb(choice) }
+        box.addView(cmbRow)
         box.addView(LinkRow(this, R.drawable.ic_menu_how_to, "How to use") { startTour() })
         box.addView(LinkRow(this, R.drawable.ic_menu_info, "About & sources") { aboutView.show() })
         if (BuildConfig.DEBUG) box.addView(LinkRow(this, R.drawable.ic_menu_terminal, "Terminal") { terminalView?.show() })
@@ -834,6 +876,16 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         GutterLayout.Placement.SIDES -> "In columns at the left and right edges. When a column is full, the landmarks\u2019 labels wait for room."
         GutterLayout.Placement.SIDES_FIRST -> "In the side columns, and along the top or bottom edge when a column is full."
         GutterLayout.Placement.NEAREST_EDGE -> "At the edge nearest each marker: left, right, top or bottom."
+    }
+
+    /** The microwave background is chosen, in Settings or in the side menu: saved, applied, and shown as chosen in both. */
+    private fun setCmb(choice: CmbChoice) {
+        if (choice == cmbChoice) return
+        cmbChoice = choice
+        settings.cmbChoice = choice
+        applyCmbChoice()
+        if (choice == CmbChoice.ON) toast(About.CMB_NOTE)
+        cmbRow.select(choice); sideMenu.refresh()
     }
 
     /** Gives the choice to both views and makes sure that the map is loaded when it can be seen (it is read once, on a background thread). */
@@ -889,6 +941,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private fun select(id: String) {
         val card = cardFor(id) ?: return
         sky.selected = id
+        closeSideMenu()                             // the card and the side menu are never shown together
         info.visibility = View.VISIBLE
         buildInfo(card)
         refreshInfo()
@@ -934,10 +987,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         info.visibility = View.GONE  // the card otherwise covers exactly what you want to see. The selection remains.
     }
 
-    /** Manual mode: turns the Sky view to [enu]. */
-    private fun turnSky(enu: Vec3) {
+    /** Manual mode: turns the Sky view to [enu]. [note] comes first in the message (a layer that a search showed again). */
+    private fun turnSky(enu: Vec3, note: String = "") {
         sky.aimAt(enu)
-        if (Astro.toAltAz(enu).second < -5) toast("That direction is below the horizon right now: you are looking through the Earth.")
+        if (Astro.toAltAz(enu).second < -5) toast(note + "That direction is below the horizon right now: you are looking through the Earth.")
+        else if (note.isNotEmpty()) toast(note.trim())
     }
 
     private var guideId: String? = null
@@ -946,20 +1000,20 @@ class MainActivity : Activity(), OrientationProvider.Listener {
      * Sensor mode: the phone turns the view, so instead of turning it an arrow at the crosshair shows the way to turn the phone to [v], until it
      * is in the crosshair (`SkyGuide`), and a message says where it is.
      */
-    private fun guideSky(v: Card) {
+    private fun guideSky(v: Card, note: String = "") {
         val enu = v.enu(Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)) ?: return
         guideId = v.id
         sky.guideTo(v.title, v.color) { v.enu(it) }
         val (az, alt) = Astro.toAltAz(enu)
         val where = "${Format.num(abs(alt), 0)}° ${if (alt >= 0) "above" else "below"} the horizon, to the ${Format.compass(az)}"
-        toast(if (alt >= 0) "Follow the arrow to ${v.title}: $where." else "${v.title} is $where, behind the Earth right now: the arrow points through the ground.")
+        toast(note + if (alt >= 0) "Follow the arrow to ${v.title}: $where." else "${v.title} is $where, behind the Earth right now: the arrow points through the ground.")
     }
 
     /**
      * A row of the search was chosen: the panel and the keyboard go away and its card opens. In Space the camera flies to it, if it has a place
      * there, and the card closes, as it would cover the destination in the middle. In Sky, in manual mode, the view turns to it and the card
      * stays at the top; in sensor mode the phone is what turns the view, so an arrow shows the way to turn it and the card closes, as it would
-     * cover the crosshair the arrow starts at.
+     * cover the crosshair the arrow starts at. A thing in a layer of the sky that is switched off shows the layer again (not from Space).
      */
     private fun pickFound(e: SearchEntry) {
         searchPanel.stopTyping()
@@ -972,8 +1026,10 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             return
         }
         val enu = card.enu(c) ?: return toast("No position for ${card.title} at this date.")
-        if (!sky.useSensors) return turnSky(enu)
-        guideSky(card)
+        // something in a layer that is switched off: the layer is shown again, saved, and the message says so
+        val note = SkyLayer.ofId(e.id)?.takeIf { !sky.layers[it] }?.let { l -> skyMenu.setLayer(l, true); sideMenu.refresh(); "${l.title} shown again. " }.orEmpty()
+        if (!sky.useSensors) return turnSky(enu, note)
+        guideSky(card, note)
         info.visibility = View.GONE
     }
 
@@ -1032,7 +1088,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     /**
-     * Starts the tour (at [from], for a debug start): the open panel, the card and the way to a target are put away first, and a tour started
+     * Starts the tour (at [from], for a debug start): the open panel, the card, the side menu and the way to a target are put away first, and a tour started
      * in Space begins in the Sky view, where its first step is. The panel is closed as a tap on its button would close it, so that the tour's
      * own switch to Space does not bring it back.
      */
@@ -1041,6 +1097,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         panels.open?.let { panels.toggle(it) }; applyPanels()
         sky.stopGuide()
         if (info.visibility == View.VISIBLE) closeCard()
+        closeSideMenu(animate = false)
         tourFromSpace = spaceMode
         tourVector = null
         tour = HowToTour(HowToStep.forPhone(orient.available), from)
@@ -1058,6 +1115,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             val id = tourVector ?: TOUR_CARD
             if (info.visibility != View.VISIBLE || sky.selected != id) select(id)
         } else if (info.visibility == View.VISIBLE) closeCard()
+        // the side menu's step shows it, at once and with no second column; every other step (and the end) closes it
+        if (s.target == HowToStep.Target.SIDE_MENU) { sideState.close(); sideState.show(); sideMenu.sync(animate = false) } else closeSideMenu(animate = false)
         val text = s.body(HowToStep.Situation(sensorsOn = sky.useSensors, objectInfo = sky.showAimBox, onItsSide = onItsSide()))
         howToView.showStep(t, text, animate, onNext = ::nextTourStep, onEnd = ::endTour)
     }
@@ -1067,12 +1126,13 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (t.next()) showTourStep(animate = true) else endTour()
     }
 
-    /** Ends the tour: the card it opened is closed, the view it was started in comes back, and a note says where to find it again. */
+    /** Ends the tour: the card and the side menu it opened are closed, the view it was started in comes back, and a note says where to find it again. */
     private fun endTour() {
         val t = tour ?: return
         DebugLog.write("How to use ended at step ${t.index + 1} of ${t.steps.size}")
         tour = null
         if (t.step.opensCard && info.visibility == View.VISIBLE) closeCard()
+        closeSideMenu(animate = false)
         tourVector = null
         howToView.hide()
         if (spaceMode != tourFromSpace) setMode(tourFromSpace)
@@ -1103,6 +1163,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             sky.aimBoxBounds()?.let { b -> f.keepOut += Box(b.left + xIn(sky), b.top + yIn(sky), b.right + xIn(sky), b.bottom + yIn(sky)) }
         }
         if (info.visibility == View.VISIBLE) f.keepOut += Box(xIn(info), yIn(info), xIn(info) + info.width, yIn(info) + info.height)
+        sideMenu.bounds?.let { b -> val x = xIn(sideMenu); val y = yIn(sideMenu); f.keepOut += Box(b.left + x, b.top + y, b.right + x, b.bottom + y) }
         when (s.target) {
             HowToStep.Target.NONE, HowToStep.Target.BACK_EDGE -> Unit
             HowToStep.Target.CROSSHAIR -> { val r = CROSSHAIR_RING_DP * dp; f.ring(cx - r, cy - r, cx + r, cy + r, round = true) }
@@ -1112,6 +1173,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             HowToStep.Target.MENU_BAR -> ringRound(f, menuBar)
             HowToStep.Target.ZOOM_ROW -> ringRound(f, zoomRow)
             HowToStep.Target.CARD_ACTION -> cardAction?.takeIf { info.visibility == View.VISIBLE }?.let { ringRound(f, it) }
+            HowToStep.Target.SIDE_MENU -> (sideMenu.iconView(TOUR_ICON) ?: sideItems.firstNotNullOfOrNull { sideMenu.iconView(it.id) })?.let { ringRound(f, it) }
             HowToStep.Target.VECTOR -> {
                 // a label of a motion, the best known first, or else its marker
                 val id = tourVectors.firstOrNull { sky.targetBounds(it, targetAt) } ?: return
@@ -1133,6 +1195,54 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     private fun xIn(v: View): Float { v.getLocationInWindow(viewAt); return (viewAt[0] - overlayAt[0]).toFloat() }
     private fun yIn(v: View): Float { v.getLocationInWindow(viewAt); return (viewAt[1] - overlayAt[1]).toFloat() }
+
+    // ---------------------------------------------------------------- the side menu
+    /** A tap on the open sky: the side menu opens, or closes if it is open. Not in Space, and not under How to use. */
+    private fun toggleSideMenu() {
+        if (spaceMode || tour != null || howToView.isOpen) return
+        sideState.toggle(); sideMenu.sync(); syncBack()
+    }
+
+    private fun closeSideMenu(animate: Boolean = true) {
+        if (!sideState.open) return
+        sideState.close(); sideMenu.sync(animate); syncBack()
+    }
+
+    /** `--ez side_menu true`, `--es side_column grid`: the side menu, with that second column if there is one. Not in Space, not with a card open. */
+    private fun debugSideMenu(column: String?) {
+        if (spaceMode || tour != null || info.visibility == View.VISIBLE) return
+        sideState.restore(true, column, SkyMenuItems.columns(sideItems)); sideMenu.sync(animate = false)
+    }
+
+    /** What the side menu changes: each choice goes to the Sky view, is saved, and lets go of what is no longer drawn. */
+    private val skyMenu = object : SkyMenuModel {
+        override fun layer(l: SkyLayer) = sky.layers[l]
+        override fun setLayer(l: SkyLayer, on: Boolean) {
+            if (sky.layers[l] == on) return
+            sky.layers[l] = on; settings.setLayer(l, on)
+            if (!on) {
+                sky.layerOff(l)                                   // the box, the crosshair's target and their facts of that layer
+                if (sky.guiding && guideId?.let { SkyLayer.ofId(it) } == l) sky.stopGuide()
+            }
+            if (l == SkyLayer.STARS) updateSafeAreas()               // the key to the stars' colours goes with the stars
+            sky.invalidate()
+        }
+        override var starsByDistance: Boolean
+            get() = sky.starsByDistance
+            set(v) { sky.starsByDistance = v; settings.starsByDistance = v; updateSafeAreas(); sky.invalidate() }
+        override var planetPaths: Boolean
+            get() = sky.showPlanetPaths
+            set(v) { sky.showPlanetPaths = v; settings.showPlanetPaths = v; sky.invalidate() }
+        override var sunAndMoonPaths: Boolean
+            get() = sky.showSunPath
+            set(v) { sky.showSunPath = v; settings.showSunPath = v; sky.invalidate() }
+        override var objectInfo: Boolean
+            get() = sky.showAimBox
+            set(v) { sky.showAimBox = v; settings.showAimBox = v; sky.invalidate() }
+        override var cmb: CmbChoice
+            get() = cmbChoice
+            set(v) { setCmb(v) }
+    }
 
     // ---------------------------------------------------------------- helpers
     private val hideMsg = Runnable { msg.visibility = View.GONE }

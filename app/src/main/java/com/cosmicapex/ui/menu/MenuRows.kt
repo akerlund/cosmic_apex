@@ -316,7 +316,7 @@ class FoundRow(context: Context, name: String, what: String, colour: Int, onPick
 
 /** Tells a screen reader whether [info] is checked: with the state constants from Android 16 (API 36), where the boolean form is deprecated, and the boolean before it. */
 @Suppress("DEPRECATION")
-private fun setChecked(info: AccessibilityNodeInfo, checked: Boolean) {
+internal fun setChecked(info: AccessibilityNodeInfo, checked: Boolean) {
     if (Build.VERSION.SDK_INT >= 36) info.setChecked(if (checked) AccessibilityNodeInfo.CHECKED_STATE_TRUE else AccessibilityNodeInfo.CHECKED_STATE_FALSE)
     else info.isChecked = checked
 }

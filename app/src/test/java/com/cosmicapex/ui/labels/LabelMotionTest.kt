@@ -106,4 +106,17 @@ class LabelMotionTest {
         m.frame(box(8f, 100f), Edge.LEFT)
         assertEquals(8f, m.left, 0f); assertEquals(0.163f, m.alpha, 0.001f)
     }
+
+    @Test fun aJumpPutsTheLabelAtItsPlaceAtOnceAndOpaque() {
+        // the side menu opened under a label on its way: it goes straight to its new place, with no glide or fade across the menu
+        val m = LabelMotion()
+        repeat(60) { m.frame(box(20f, 200f), Edge.LEFT) }
+        m.begin(); m.step("a", box(280f, 200f), Edge.RIGHT, 45f, 100f, 500f, k)
+        assertTrue(m.alpha < 1f); assertEquals(20f, m.left, 0f)             // a step would fade it out where it was, over the menu
+        m.jump("a", box(280f, 200f), Edge.RIGHT); m.end()
+        assertEquals(280f, m.left, 0f); assertEquals(200f, m.top, 0f); assertEquals(1f, m.alpha, 0f)
+        m.frame(box(280f, 200f), Edge.RIGHT)                                  // and it stays there, with nothing left to do
+        assertEquals(280f, m.left, 0f); assertEquals(1f, m.alpha, 0f)
+        assertFalse(m.moving)
+    }
 }

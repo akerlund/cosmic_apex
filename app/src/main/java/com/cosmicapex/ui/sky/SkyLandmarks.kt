@@ -38,11 +38,15 @@ class SkyLandmarks(
     /**
      * Draws the landmarks. Extended objects (galaxies, nebulae, clusters) are drawn as soft blobs at their true
      * angular size, large-scale regions as a muted ring, point-like objects as small marks. The labels go through the
-     * same system as the vectors', so they never overlap. Drawn after the vectors, so they get lower priority.
+     * same system as the vectors', so they never overlap. Drawn after the vectors, so they get lower priority. A landmark whose layer is off
+     * ([SkyLayer.of]) is left out before anything is projected, so it has no marker, label or tap target either.
      */
-    fun draw(c: Canvas, ctx: Ctx, selected: String?, frameMs: Long) {
+    fun draw(c: Canvas, ctx: Ctx, selected: String?, frameMs: Long, layers: SkyLayers) {
         for (lm in Landmarks.all) {
-            if (!lm.marker || !lm.available(ctx)) continue
+            if (!lm.marker) continue
+            val layer = SkyLayer.of(lm)
+            if (layer != null && !layers[layer]) continue
+            if (!lm.available(ctx)) continue
             val e = lm.enuOf(ctx)
             val p = proj.project(e) ?: continue
             val dim = if (e.z < 0) 0.45f else 1f

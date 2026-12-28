@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/menu/planet-paths.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M1.4 20.6H22.6"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.2" />
+    <path
+        android:pathData="M10.7 8.6A2.7 2.7 0 1 0 16.1 8.6A2.7 2.7 0 1 0 10.7 8.6Z"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.2" />
+    <path
+        android:fillColor="#FFE4EDFF"
+        android:pathData="M2.18 18.2A0.72 0.72 0 1 0 3.62 18.2A0.72 0.72 0 1 0 2.18 18.2ZM3.88 14.9A0.72 0.72 0 1 0 5.32 14.9A0.72 0.72 0 1 0 3.88 14.9ZM6.08 12.1A0.72 0.72 0 1 0 7.52 12.1A0.72 0.72 0 1 0 6.08 12.1ZM8.58 9.95A0.72 0.72 0 1 0 10.02 9.95A0.72 0.72 0 1 0 8.58 9.95ZM16.78 9.95A0.72 0.72 0 1 0 18.22 9.95A0.72 0.72 0 1 0 16.78 9.95ZM18.78 12.1A0.72 0.72 0 1 0 20.22 12.1A0.72 0.72 0 1 0 18.78 12.1ZM20.38 14.9A0.72 0.72 0 1 0 21.82 14.9A0.72 0.72 0 1 0 20.38 14.9Z" />
+</vector>

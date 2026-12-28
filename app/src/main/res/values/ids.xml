@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Sky view's accessibility action that opens or closes the side menu (SkyView.performAccessibilityAction). -->
+    <item name="action_side_menu" type="id" />
+</resources>

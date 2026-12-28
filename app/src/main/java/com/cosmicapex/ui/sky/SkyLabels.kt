@@ -55,6 +55,12 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
      */
     var keepOut: Box? = null
 
+    /**
+     * The side menu, when it is open: no label is placed under it, and one whose way to its place would cross it goes there at once
+     * ([GutterLayout] and [LabelMotion.jump]). Null when it is closed.
+     */
+    var blocked: Box? = null
+
     fun clearQueue() = labelQueue.clear()
 
     /**
@@ -117,7 +123,8 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         var areaTop = safeTop + 4 * dp
         var areaBottom = height - safeBottom - 4 * dp
         keepOut?.let { b -> if (b.top + b.bottom > areaTop + areaBottom) areaBottom = minOf(areaBottom, b.top - 4 * dp) else areaTop = maxOf(areaTop, b.bottom + 4 * dp) }
-        val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs, placement)
+        val block = blocked
+        val placed = gutter.layout(items, width.toFloat(), areaTop, areaBottom, forbidden, nowMs, placement, block)
 
         // the selected label is drawn last, so that nothing covers it
         motion.begin()
@@ -125,6 +132,9 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
             val res = placed[q.id] ?: continue
             val t = texts.getValue(q.id)
             motion.step(q.id, res.box, res.edge, t.h, areaTop, areaBottom, animK)
+            if (block != null && motion.left < block.right && block.left < motion.left + t.w && motion.top < block.bottom && block.top < motion.top + t.h) {
+                motion.jump(q.id, res.box, res.edge)
+            }
             drawPill(c, q, t, motion.left, motion.top, motion.alpha, hits)
         }
         motion.end()
@@ -164,6 +174,7 @@ class SkyLabels(private val dp: Float, private val paints: SkyPaints) {
         tpPillSub.color = Colors.withAlpha(col, alpha)
         c.save(); c.translate(tx, ty + t.nameL.height + 1 * dp); t.subL.draw(c); c.restore()
 
-        if (q.tappable) hits.addRect(cl, ct, cRight, cb, id)   // the pill as drawn this frame, also while it glides or fades
+        // the pill as drawn this frame, also while it glides or fades; one that opens nothing still takes the tap from the empty sky
+        if (q.tappable) hits.addRect(cl, ct, cRight, cb, id) else hits.addPassiveRect(cl, ct, cRight, cb)
     }
 }

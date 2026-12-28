@@ -4,6 +4,7 @@ import android.content.Context
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.labels.GutterLayout
+import com.cosmicapex.ui.sky.SkyLayer
 import com.cosmicapex.ui.sky.SkyView
 
 /**
@@ -46,6 +47,11 @@ class Settings(context: Context) {
     var starsByDistance: Boolean
         get() = prefs.getBoolean("stars_by_distance", false)
         set(v) { prefs.edit().putBoolean("stars_by_distance", v).apply() }
+
+    /** Whether a layer of the Sky view is shown (the side menu's switches), saved under the layer's own key: all of them until chosen otherwise. */
+    fun layer(l: SkyLayer): Boolean = prefs.getBoolean(l.key, true)
+
+    fun setLayer(l: SkyLayer, shown: Boolean) { prefs.edit().putBoolean(l.key, shown).apply() }
 
     /** The Sky view's zoom: the degrees it spans across its shorter side, as the last pinch left it (saved when a pinch ends). */
     var skyFovDeg: Double

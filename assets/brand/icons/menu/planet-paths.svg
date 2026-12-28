@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Planets’ paths</title>
+  <path d="M1.4 20.6H22.6"/>
+  <circle cx="13.4" cy="8.6" r="2.7"/>
+  <g fill="#E4EDFF" stroke="none">
+    <circle cx="2.9" cy="18.2" r=".72"/><circle cx="4.6" cy="14.9" r=".72"/><circle cx="6.8" cy="12.1" r=".72"/><circle cx="9.3" cy="9.95" r=".72"/>
+    <circle cx="17.5" cy="9.95" r=".72"/><circle cx="19.5" cy="12.1" r=".72"/><circle cx="21.1" cy="14.9" r=".72"/>
+  </g>
+</svg>

@@ -30,6 +30,11 @@ package com.cosmicapex.ui.labels
  * the other edges' labels are moved along, and only then stay where they were (at their first choice, if new), overlapping there.
  *
  * Because each edge is fixed and the order follows the markers, nothing jumps between slots: a label only follows its marker along its edge.
+ *
+ * A [blocked] rectangle (the Sky view's side menu, along the left edge) is above all of that: while there is one, the left column is no
+ * choice, [Placement.SIDES] uses the right column instead (and still no rows), the other placements keep the rows clear of it, and a label
+ * that would still overlap it in the end (where an edge was too full and spread its labels) is left out of the results, selected or not, until
+ * it has room again. So no label is ever drawn, or can be tapped, under the menu.
  * Pure Kotlin, unit tested. A layout allocates only the results and, for a label seen for the first time, its state.
  */
 class GutterLayout(private val gap: Float, private val margin: Float, private val hysteresis: Float) {
@@ -66,13 +71,16 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
     private val dist = FloatArray(4)            // the marker's distance to each edge, by ordinal
     private val order = arrayOfNulls<Edge>(4)   // a label's choices, best first (see [choices])
     private val lines = Lines()
+    private var blocked: Box? = null            // see [layout]
 
     /** Forgets every label's history, so the next layout is that of labels seen for the first time (when the labels are switched off). */
     fun reset() = states.clear()
 
     fun layout(
         items: List<Item>, screenW: Float, top: Float, bottom: Float, forbidden: List<Box>, nowMs: Long, placement: Placement = Placement.SIDES,
+        blocked: Box? = null,
     ): Map<String, Result> {
+        this.blocked = blocked
         val mid = screenW / 2
         val midY = (top + bottom) / 2
         frame++
@@ -96,7 +104,7 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
         val old = states.values.iterator()
         while (old.hasNext()) if (old.next().frame != frame) old.remove()
 
-        lines.begin(screenW, top, bottom, forbidden)
+        lines.begin(screenW, top, bottom, forbidden, blocked)
         // the selected label claims its room first, then the other mandatory ones, then the optional ones, each in the order they came
         for (pass in 0..2) for (i in items.indices) {
             val it = items[i]
@@ -161,6 +169,15 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
      * The others: their first and second choice, then, for a selected or mandatory label, the two edges left, nearest first.
      */
     private fun choices(it: Item, st: State, placement: Placement): Int {
+        val n = choicesIgnoringBlock(it, st, placement)
+        if (blocked == null) return n
+        if (placement == Placement.SIDES) { order[0] = Edge.RIGHT; return 1 }    // the menu is in the left column: the other side, still no rows
+        var k = 0
+        for (i in 0 until n) if (order[i] != Edge.LEFT) order[k++] = order[i]
+        return k
+    }
+
+    private fun choicesIgnoringBlock(it: Item, st: State, placement: Placement): Int {
         val side = if (st.left) Edge.LEFT else Edge.RIGHT
         if (placement == Placement.SIDES) { order[0] = side; return 1 }
         // A marker above or below the area has the row on that side nearest, all of them do, and that row would fill up and take the
@@ -222,7 +239,7 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
         private val mine = FloatArray(4)
         private val other = FloatArray(4)
 
-        fun begin(screenW: Float, top: Float, bottom: Float, forbidden: List<Box>) {
+        fun begin(screenW: Float, top: Float, bottom: Float, forbidden: List<Box>, blocked: Box?) {
             this.screenW = screenW; this.top = top; this.bottom = bottom
             for (m in members) m.clear()
             fit.fill(FITS)
@@ -231,6 +248,10 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
                 val f = forbidden[i]
                 columnObstacles.add(f.left, f.top, f.right, f.bottom)
                 rowObstacles.add(f.top, f.left, f.bottom, f.right)
+            }
+            if (blocked != null) {
+                columnObstacles.add(blocked.left, blocked.top, blocked.right, blocked.bottom)
+                rowObstacles.add(blocked.top, blocked.left, blocked.bottom, blocked.right)
             }
             forbiddenCount = rowObstacles.n
             trialItem = null
@@ -275,11 +296,13 @@ class GutterLayout(private val gap: Float, private val margin: Float, private va
 
         fun results(): Map<String, Result> {
             val out = HashMap<String, Result>()
+            val b = blocked
             for (l in 0 until 4) {
                 val e = EDGES[l]
                 val m = members[l]
                 for (i in m.indices) {
                     box(m[i], e, tops[l][i], mine)
+                    if (b != null && mine[0] < b.right && b.left < mine[2] && mine[1] < b.bottom && b.top < mine[3]) continue   // under the menu
                     out[m[i].id] = Result(Box(mine[0], mine[1], mine[2], mine[3]), e)
                 }
             }

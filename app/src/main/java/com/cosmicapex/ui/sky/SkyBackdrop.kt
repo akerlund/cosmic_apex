@@ -15,8 +15,9 @@ import com.cosmicapex.ui.common.NearClip
 import kotlin.math.max
 
 /**
- * What is always there behind the markers of the Sky view: the ground below the horizon, the guide lines (altitude circles, horizon, ecliptic),
- * the constellation lines, the stars, the compass points and the Sun. The lines that do not depend on the time or the place are built once.
+ * What is behind the markers of the Sky view: the ground below the horizon, the guide lines (altitude circles, horizon, ecliptic), the
+ * constellation lines, the stars, the compass points and the Sun. All but the horizon and the Sun are layers of the side menu ([SkyLayer]),
+ * which the Sky view leaves out when they are off. The lines that do not depend on the time or the place are built once.
  */
 class SkyBackdrop(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float, private val aim: SkyAim,
@@ -40,14 +41,21 @@ class SkyBackdrop(
 
     private fun line(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)
 
-    /** The altitude circles (30° and 60°), the horizon, the ecliptic and, when the Milky Way band is off, the galactic plane. */
-    fun drawGuides(c: Canvas, ctx: Ctx, showMilkyWay: Boolean, galacticEnu: EnuCache) {
-        // altitude circles 30° and 60°
-        paints.line.strokeWidth = 1 * dp; paints.line.color = 0x1F7890DC; paints.line.pathEffect = null
-        for (ring in altitudeRings) line(c, ring)
+    /**
+     * The horizon, always, and with the grid ([showGrid], the side menu's Grid) the altitude circles (30° and 60°), the ecliptic and, when the
+     * Milky Way band is off, the galactic plane.
+     */
+    fun drawGuides(c: Canvas, ctx: Ctx, showGrid: Boolean, showMilkyWay: Boolean, galacticEnu: EnuCache) {
+        paints.line.pathEffect = null
+        if (showGrid) {
+            // altitude circles 30° and 60°
+            paints.line.strokeWidth = 1 * dp; paints.line.color = 0x1F7890DC
+            for (ring in altitudeRings) line(c, ring)
+        }
         // horizon
         paints.line.color = 0xB378DCA0.toInt(); paints.line.strokeWidth = 1.5f * dp
         line(c, horizonPts)
+        if (!showGrid) return
         // ecliptic and galactic plane
         paints.line.pathEffect = paints.dash; paints.line.strokeWidth = 1.2f * dp
         paints.line.color = 0x73FFCC4D; line(c, eclipticEnu.get(ctx))
@@ -65,12 +73,9 @@ class SkyBackdrop(
 
     }
 
-    /**
-     * The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. Returns
-     * the zoom factor of the star size, which the planets use too.
-     */
-    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean): Float {
-        val zoom = max(1.0, 60.0 / fovDeg).let { Math.pow(it, 0.35) }.toFloat()
+    /** The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. */
+    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean) {
+        val zoom = zoomOf(fovDeg)
         paints.text.textSize = 11 * dp; paints.text.textAlign = Paint.Align.LEFT
         for ((i, s) in Stars.all.withIndex()) {
             val e = frame.toEnu(s.dir)
@@ -89,7 +94,6 @@ class SkyBackdrop(
                 c.drawText(s.name, p[0] + r + 3 * dp, p[1] + 4 * dp, paints.text)
             }
         }
-        return zoom
     }
 
     /**
@@ -137,6 +141,8 @@ class SkyBackdrop(
         proj.project(ctx.frame.toEnu(Astro.fromEcliptic(ctx.sunLonDeg)))?.let {
             aim.considerAim(AimFacts.SUN, it, proj.cx, proj.cy); aim.addPick(AimFacts.SUN, it)
             paints.fill.color = 0xFFFFE27A.toInt(); c.drawCircle(it[0], it[1], 9 * dp, paints.fill)
+            // its own text style: what the compass leaves behind is not there when the compass is switched off
+            paints.text.textAlign = Paint.Align.CENTER; paints.text.isFakeBoldText = false
             paints.text.color = 0xFFFFE27A.toInt(); paints.text.textSize = 12 * dp; c.drawText("Sun", it[0], it[1] - 14 * dp, paints.text)
         }
 
@@ -159,6 +165,12 @@ class SkyBackdrop(
     }
 
     companion object {
+        /**
+         * How much larger the stars, and the planets with them, are drawn when the view is zoomed in past 60°: computed on its own, so that the
+         * planets keep their size with the stars switched off.
+         */
+        fun zoomOf(fovDeg: Double): Float = max(1.0, 60.0 / fovDeg).let { Math.pow(it, 0.35) }.toFloat()
+
         /** The height of the key to the stars' colours by distance, in dp: the labels and the info box keep above it. */
         const val KEY_DP = 44f
     }

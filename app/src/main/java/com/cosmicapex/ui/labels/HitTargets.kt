@@ -6,6 +6,9 @@ import kotlin.math.hypot
  * What a tap can hit in one frame: label pills (rectangles, exactly as drawn), markers (points) and arrows (line segments, the visible part).
  * A label is in front of everything it is drawn over, so a tap inside a pill always means that pill (the one drawn last wins where pills
  * overlap); otherwise the nearest point or segment within the touch radius wins. The lists are rebuilt on every frame and reuse their arrays, so nothing is allocated while drawing.
+ *
+ * Some things are drawn without a card of their own (a label that only names, a glow): they are passive. A tap never picks them, but
+ * [occupied] says that it fell on one, so that the Sky view does not take it for a tap on the empty sky.
  * Pure Kotlin, unit tested.
  */
 class HitTargets {
@@ -24,6 +27,21 @@ class HitTargets {
     fun addPoint(x: Float, y: Float, id: String) = add(POINT, x, y, x, y, id)
 
     fun addRect(left: Float, top: Float, right: Float, bottom: Float, id: String) = add(RECT, left, top, right, bottom, id)
+
+    /** A label that opens nothing, exactly as drawn (see [occupied]). */
+    fun addPassiveRect(left: Float, top: Float, right: Float, bottom: Float) = add(PASSIVE_RECT, left, top, right, bottom, "")
+
+    /** Something drawn at a point that opens nothing, such as a glow (see [occupied]). */
+    fun addPassivePoint(x: Float, y: Float) = add(PASSIVE_POINT, x, y, x, y, "")
+
+    /** Whether a tap at ([x], [y]) is on a passive label, or within [radius] of a passive point. */
+    fun occupied(x: Float, y: Float, radius: Float): Boolean {
+        for (i in 0 until n) when (kinds[i]) {
+            PASSIVE_RECT -> if (x >= xs[i] && x <= rights[i] && y >= ys[i] && y <= bottoms[i]) return true
+            PASSIVE_POINT -> if (hypot(xs[i] - x, ys[i] - y) < radius) return true
+        }
+        return false
+    }
 
     /** An arrow's visible shaft, from ([x0], [y0]) to ([x1], [y1]); a segment that is a point (or nearly) behaves as one. */
     fun addSegment(x0: Float, y0: Float, x1: Float, y1: Float, id: String) = add(SEGMENT, x0, y0, x1, y1, id)
@@ -62,7 +80,7 @@ class HitTargets {
         var best = -1
         var rank = Float.MAX_VALUE
         for (i in 0 until n) {
-            if (kinds[i] == RECT) continue
+            if (kinds[i] == RECT || kinds[i] == PASSIVE_RECT || kinds[i] == PASSIVE_POINT) continue
             val point = kinds[i] == POINT
             val d = if (point) hypot(xs[i] - x, ys[i] - y) else segmentDistance(xs[i], ys[i], rights[i], bottoms[i], x, y)
             if (!(d < radius)) continue                         // out of reach (or NaN): the head start only ranks targets that can be hit at all
@@ -78,6 +96,8 @@ class HitTargets {
         private const val POINT: Byte = 0
         private const val RECT: Byte = 1
         private const val SEGMENT: Byte = 2
+        private const val PASSIVE_RECT: Byte = 3
+        private const val PASSIVE_POINT: Byte = 4
 
         /** The distance from ([px], [py]) to the segment (x0, y0)–(x1, y1): to the nearest point of it, ends included. */
         fun segmentDistance(x0: Float, y0: Float, x1: Float, y1: Float, px: Float, py: Float): Float {

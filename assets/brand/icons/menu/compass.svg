@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Compass</title>
+  <circle cx="12" cy="12" r="9.6"/>
+  <path d="M12 5.2L14.3 12L12 18.8L9.7 12Z"/>
+  <path d="M12 5.2L14.3 12H9.7Z" fill="#E4EDFF"/>
+</svg>

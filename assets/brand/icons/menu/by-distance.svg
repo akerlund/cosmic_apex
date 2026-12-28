@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Stars by distance</title>
+  <path d="M2.4 21.2H21.6M2.4 19.6V22.6M12 20.4V22M21.6 19.6V22.6"/>
+  <g fill="#E4EDFF" stroke="none">
+    <circle cx="4.8" cy="14.2" r="2.6"/><circle cx="11" cy="10.6" r="1.8"/><circle cx="16.2" cy="7.6" r="1.2"/><circle cx="20.3" cy="5" r=".75"/>
+  </g>
+</svg>

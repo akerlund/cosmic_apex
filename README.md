@@ -287,7 +287,7 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, landmarks
   diamonds and soft blobs, the ring is the aim. Nothing loops: when a vector is selected a thin ring locks on (0.25 s) and one ring
   fades outwards once (0.6 s).
-- **Stars by distance** (a switch in the settings panel, off at first, saved) colours each star by how far away it is, in one hue from
+- **Stars by distance** (a switch in the side menu under Stars, off at first, saved; it only shows with the stars) colours each star by how far away it is, in one hue from
   light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax. A key at the
   lower left gives 4, 40, 400 and 4,000 ly, on a backdrop like the info box's so that a star under it does not run into its text, and the
   labels and the info box keep above it. The nearest of the 103 stars is Rigil Kent (Alpha Centauri) at 4.4 light-years, the farthest Deneb at about
@@ -307,7 +307,7 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   as the marker (not the yearly path along the ecliptic). It is bright from the Sun onwards, with an arrowhead a little ahead of the Sun
   that points the way it goes, dimmer behind it and faint below the horizon. When the Sun is the object in the crosshair or the one you
   tapped, the hours are marked along the path above the horizon, and the moments of sunrise (↑) and sunset (↓) are shown where it crosses
-  the horizon. A switch in the settings panel ("Sun and Moon paths") turns it off together with the Moon's (saved). Only in the Sky view.
+  the horizon. A switch in the side menu ("Sun and Moon paths") turns it off together with the Moon's (saved). Only in the Sky view.
 - **The Moon's path** is drawn the same way, in the Moon's pale colour, but over its current pass and not the calendar day: the Moon rises
   some 50 minutes later each day, so midnight would often cut its arc before it sets. The pass runs for 26 hours from the whole hour before
   its last rise or set (`DayPath.moonPass`): with the Moon up you see where it rose and where it will set, tomorrow morning too; with it
@@ -333,7 +333,7 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   the way the planet travels round the Sun, and fades, as the pulse along the ecliptic leaves the Sun. It follows the dotted orbit curve (the real orbit
   seen from Earth now, below), whose samples run in the direction of motion (a test checks that). The planets take turns: each pulses for 3 s every
   12 s, evenly spread, so never more than two at a time. The planets' paths and the pulses are switched on and off together by one switch ("Planets’ paths") in the
-  settings panel (saved).
+  side menu, under Planets (saved). The dotted orbits and their arrowheads are drawn either way.
 - **The Andromeda Galaxy (M31)** is drawn as a long exposure: an ellipse of 3.2° × 1.0° (about six full Moons long, RC3's D25 ellipse of
   190.5′ × 61.7′) with a bright core, rotated by the position angle 35°. Size and direction follow the sky and scale with the zoom. A dashed
   circle shows the full Moon (0.52°) alongside for comparison when it becomes visible. The label gives the distance.
@@ -427,11 +427,12 @@ the screen, often right at the list's top edge). Then it goes to the top, under 
 the box is not placed there, and above the list only below the card, which on a phone on its side reaches far down the short screen. A
 place is only used if the whole box is between the top bar and the list (with a margin) and clear of
 the crosshair; if neither place qualifies there is no box (a tapped object is still pinned and ringed). The box can be switched off with
-the switch "Object info" in the settings panel; the choice is saved. With it off, the ring
+the switch "Object info" in the side menu; the choice is saved. With it off, the ring
 is shown only in Sensors mode, as before.
 
 **Tap for info.** You do not have to put an object in the crosshair: tap a star, a planet or the Sun and the same box opens for it
-(the nearest object within 30 dp of the tap; a ring marks which one). It stays until you tap the box, or the empty sky, which closes it. Tapping the
+(the nearest object within 30 dp of the tap; a ring marks which one). It stays until you tap the box, or the empty sky, which closes it (the
+next tap on the empty sky opens the side menu). Tapping the
 box also keeps the crosshair from bringing the same object back until it has left the crosshair. Vectors and landmarks still open their cards
 when tapped. Tapping works also when the automatic box is switched off (`TapPick.kt`, unit tested).
 
@@ -674,12 +675,32 @@ the ground). The card closes, as it would cover the crosshair. The direction is 
 followed as the clock runs; Back, manual mode or the Space view take the arrow away, and turning the phone keeps it (`ui/sky/SkyGuide.kt`;
 the angle and the way on the screen, `GuideArrow.kt`, unit tested).
 
-*Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch: *Object info* (distance and
-mass at the crosshair), *Sun and Moon paths*, *Planets' paths* (their icon is the zoom row's planets icon, tinted; the menu set has none), *Stars
-by distance* (light blue near, dark blue far, in the Sky view), *Cosmic
-microwave background* (on in every view; off means only far out in Space).
+*Settings* has one row per choice, each with an icon, a title, a line that says what it does and a switch or a choice: *Labels*, *Where
+the labels go* and *Cosmic microwave background* (Auto, On or Off; the side menu has it too, as it is for Space as well, and the two always
+show the same choice). What the Sky view draws is in its side menu, below.
 Then the links "How to use" and "About & sources", in a debug build the link "Terminal", and the version ("Cosmic Apex v1.0.0 (debug build)"). Every choice is saved under the same key as before.
 (The list used to be called "list", and it held both the values and the settings.)
+
+**The side menu of the Sky view** is what is drawn there. A tap on the open sky opens it along the left edge, and another closes it. It is a
+column of icons, 48 dp each and without names, between the top bar and the bottom menu (and above the key to the stars' colours); it
+slides in over 150 ms, at once with the system's animations off, and scrolls when the window is too short for it. A lit icon is
+turquoise with a dot under it, one that is off is dimmed and has none, so the state does not rest on the colour alone. Top to bottom:
+*Stars* (a second column with the stars and *By distance*), *Constellations*, *Milky Way* (the band and the glow at the galactic
+centre), *Deep sky* (the Andromeda Galaxy's picture, the galaxies, nebulae, clusters, regions, black holes and other objects), *Planets*
+(with *Planets' paths*), *Sun and Moon paths*, *Grid* (a second column with the grid, the ground and the compass), *Object info* and the
+*Microwave background* (Auto, On, Off). The grid is the altitude circles, the ecliptic with its pulse, the poles, and the galactic plane
+while the Milky Way is off; the horizon, the Sun, the Moon and the motions' markers and arrows are always drawn. A tap on a switch in
+the first column shows its name and new state beside it for 1.5 s ("Constellations · off"); an icon with a second column has a small
+arrow and opens the column beside it, level with the icon (a switch in the first column closes an open second column first).
+Every choice is saved (new keys, on at first, for the eight layers; the
+four that were in Settings keep their keys). Switching a layer off lets go at once of what the info box, the crosshair or the arrow
+to a target had of it; a search for something in a hidden layer shows the layer again, and the message says so. The menu is never
+open with a card: a tap on the open sky closes the card first, and a card that opens closes the menu. Nothing behind the menu takes a
+touch, and no label is drawn under it: the left column is no choice while it is open, *Sides* uses the right column, and a label with
+no room is left out until there is (`ui/sidemenu/`, `ui/sky/SkyTapRule.kt`, `ui/sky/SkyLayer.kt`, unit tested). Back closes its second
+column, then the menu; a screen reader has the action "Show what is drawn" on the sky, and reads each icon with its state. The Space
+view has no side menu, and a phone on its side has it too, as it has no other menu. The eight new icons are made from the SVG files in
+`assets/brand/icons/menu/` by `tools/svg_to_vector.py`.
 
 **The scale axis** at the bottom is logarithmic from 0.3 AU to 6 billion light-years, with a tick for every tenfold step and labelled
 ticks at 1 AU, 100 AU, 1 ly, 1,000 ly, 1 million ly and 1 billion ly. The marker shows how wide the screen is. Where the galaxy field is visible,
@@ -712,9 +733,9 @@ CPU figure is what the view under it costs (and a little for the page itself). B
 From a computer, `adb shell dumpsys activity com.cosmicapex/.MainActivity terminal` prints the same figures (the CPU since the previous such
 dump) and all the lines (`DebugLog.kt`, `ui/panels/TerminalPage.kt`).
 
-**How to use** is a short tour of the screen, eleven steps (ten on a phone without a rotation sensor), each a box with a few words beside
+**How to use** is a short tour of the screen, twelve steps (eleven on a phone without a rotation sensor), each a box with a few words beside
 a ring round the thing it is about: the sky, Sensors or Manual, the time, the crosshair, the coloured markers, *Aim there* on a card, the
-menu, Sky or Space, the zoom row, *Fly there* and Back. Every step goes on with *Next*; *End* or Back stops it, and the last step has
+side menu (its step opens it, and the next step closes it), the menu, Sky or Space, the zoom row, *Fly there* and Back. Every step goes on with *Next*; *End* or Back stops it, and the last step has
 *Finish*. It sets up what a step is about (it opens the card of the marker it showed, or of "Solar system vs CMB", and switches to Space
 for the last three), and puts it back when it ends: the card closes and the view is the one it started in. Sensors, zoom and the settings
 are left as they were. On the steps about a button or a card the rest of the screen is dimmed a little; while it is open only its box
@@ -724,13 +745,14 @@ about them say to turn the phone upright. A new install offers it once, after th
 me how* and *Not now*; either way it is not offered again, and a note says that it is in Settings. A turn of the phone keeps the step
 (`ui/howto/`; the steps, the offer and where the box goes are unit tested).
 
-**Back** closes what is on top, one layer at a time: the About page or the terminal, then How to use, then the info card, then the open panel, then the Sky
+**Back** closes what is on top, one layer at a time: the About page or the terminal, then How to use, then the side menu's second column and the menu, or the info card, then the open panel, then the Sky
 view's arrow to a target, then the Space view. With nothing open it leaves the app as usual.
 
 **Opening it from the command line** (used for screenshots without touching the screen; the extras are read in debug builds only, see `DebugIntent.kt`):
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
-`--ef az 137 --ef alt 26 --ef fov 70`. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
+`--ef az 137 --ef alt 26 --ef fov 70`. `--ez side_menu true` opens the side menu, and `--es side_column grid` with that second column (`stars`,
+`planets`, `grid` or `cmb`); neither does anything in Space or with a card open. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
 `--es howto offer` shows its offer even when it was answered (the answer is then not saved). A start with any of these extras is for a
 screenshot, so the intro and the offer of How to use are left out; `--ez intro true` shows the intro all the same.
 
@@ -741,7 +763,8 @@ of the light from when the universe was about 1,090 times smaller. Blue is colde
 Planck 2018 SMICA map, reduced by `tools/make_cmb_map.py` to 1440 × 720 cells in J2000 equatorial coordinates and about 1 MB. Our own
 motion (the dipole) is not in it: the app draws that as the vectors, so the map shows what is left.
 
-- **When it is drawn.** A three-way choice in the settings panel ("Cosmic microwave background"), saved with the other settings. **Auto**, the
+- **When it is drawn.** A three-way choice in the settings panel ("Cosmic microwave background") and in the Sky view's side menu, saved with the other
+  settings; the two always show the same choice. **Auto**, the
   default, draws it only in the Space view when it is zoomed far out (the "cosmos" scale), where it fades in between 0.8 and 2.5 billion
   light-years. **On** draws it in every view, Sky and Space at every zoom. **Off** never draws it. The line under the title explains the chosen
   option, and Auto can always be chosen again. Choosing On shows a note about the colours.
@@ -822,8 +845,8 @@ Known simplifications:
   to J2000 and so is consistent with the stars and planets, but not with the Sun marker.
 - **The compass** is the largest source of error: 2–10° uncalibrated, up to 30° near metal. Model errors vary with the body, date and reference frame.
 - **The app turns with the phone** when the phone's auto-rotate is on. On a phone on its side the view gets the whole screen: the top bar
-  (with the Space view's levels) and the menu bar at the bottom (Vectors, Search and Settings) are left out. To change a setting or a level, turn
-  the phone upright again, and an open panel is back as it was; in the Space view a pinch still zooms. A tablet on its side, or a window in
+  (with the Space view's levels) and the menu bar at the bottom (Vectors, Search and Settings) are left out; the Sky view's side menu is still
+  opened by a tap on the open sky. To change another setting or a level, turn the phone upright again, and an open panel is back as it was; in the Space view a pinch still zooms. A tablet on its side, or a window in
   split screen, keeps both bars: in a landscape window the top bar keeps the size it has upright (its sizes follow the shorter side), and
   in the Space view the zoom row sits in the same row, between the wordmark and the buttons. A card keeps to the left of the middle, so the
   crosshair stays in view. In a short window an open panel leaves a strip of the view for a row of labels, and in
@@ -867,7 +890,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 752 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 792 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

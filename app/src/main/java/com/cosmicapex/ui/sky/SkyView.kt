@@ -2,11 +2,14 @@ package com.cosmicapex.ui.sky
 
 import android.content.Context
 import android.graphics.Canvas
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import com.cosmicapex.MainActivity
+import com.cosmicapex.R
 import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
@@ -19,6 +22,7 @@ import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.common.ViewDescription
+import com.cosmicapex.ui.labels.Box
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.labels.HitTargets
 import kotlin.math.cos
@@ -53,21 +57,32 @@ class SkyView(context: Context) : View(context) {
     var selected: String? = null
         set(value) { field = value; markActive() }
     var onSelect: ((String) -> Unit)? = null
-    var showMilkyWay = true
+
+    /** A tap on the open sky with nothing else to do ([SkyTapRule] rule 8): MainActivity opens or closes the side menu. */
+    var onEmptyTap: (() -> Unit)? = null
+
+    /** A tap on the open sky while a card is open (rule 7): MainActivity closes the card. */
+    var onCloseCard: (() -> Unit)? = null
+
+    /** The screen reader's way to the side menu, which needs no place on the screen: open or close it, and whether it is open. */
+    var onMenuAction: (() -> Unit)? = null
+    var menuOpen: () -> Boolean = { false }
+
+    /** Which layers are drawn (the side menu's switches, saved by MainActivity). */
+    val layers = SkyLayers()
     var cmb: CmbLayer? = null                   // the map of the cosmic microwave background (shared with the Space view)
     var cmbChoice = CmbChoice.AUTO              // by default not drawn in the Sky view
     var showSunPath = true          // the Sun's and the Moon's paths across the sky for the day (one switch, saved)
     var showPlanetPaths = true      // the planets' paths across the sky for the day, and a light pulse along each planet's orbit (saved)
     var speedUnit = SpeedUnit.KM_S
         set(value) { field = value; labelTexts.clear() }
-    var showAndromeda = true
-    var showPlanets = true
 
     /** The info box for the object in the crosshair can be switched off (a switch in the settings panel). */
     var showAimBox = true
 
-    /** The stars in their colours by distance, with a key at the bottom (a switch in the settings panel, saved). */
+    /** The stars in their colours by distance, with a key at the bottom (a switch in the side menu, saved); only while the stars are shown. */
     var starsByDistance = false
+    private val distanceKeyShown get() = starsByDistance && layers[SkyLayer.STARS]
 
     /** The labels: shown or not, and where they may go (the settings panel's choices, saved). */
     var showLabels: Boolean
@@ -79,6 +94,16 @@ class SkyView(context: Context) : View(context) {
 
     /** MainActivity gives the lower edge of an open info card in this view's coordinates (null when none is open), so that the box keeps clear of it. */
     var cardBottom: () -> Float? = { null }
+
+    /** The open card in this view's coordinates, or null: a tap there is not on the open sky. */
+    var cardBox: () -> Box? = { null }
+
+    /**
+     * The side menu while it is open, in this view's coordinates (its columns and the note beside an icon), or null: no label is drawn under
+     * it, and the info box keeps to the right of it. MainActivity sets it when the menu's size or place changes, not on every frame.
+     */
+    var sideMenuBox: Box? = null
+        set(value) { field = value; invalidate() }
 
     /** Manual mode: viewing direction. */
     var camAz = 150.0
@@ -97,7 +122,7 @@ class SkyView(context: Context) : View(context) {
     var safeBottom = 0f
 
     /** The bottom of what the labels, the info box and the edge arrows may use: above the list, and above the key when it is shown. */
-    private val contentBottom get() = safeBottom + if (starsByDistance) SkyBackdrop.KEY_DP * dp else 0f
+    private val contentBottom get() = safeBottom + if (distanceKeyShown) SkyBackdrop.KEY_DP * dp else 0f
 
     // ---------- camera for the current frame
     private val proj = SkyProjection()
@@ -123,7 +148,7 @@ class SkyView(context: Context) : View(context) {
     /** The info box at the crosshair as last drawn, or null when none is shown: How to use keeps its own box clear of it. */
     fun aimBoxBounds() = aim.box()
     private val dayPaths = SkyDayPaths(proj, paints, dp)
-    private val deepSky = SkyDeepSky(proj, paints, dp, labels, aim)
+    private val deepSky = SkyDeepSky(proj, paints, dp, labels, aim, hits)
     private val pulses = SkyPulses(proj, paints, dp)
     private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses)
     private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits)
@@ -233,25 +258,28 @@ class SkyView(context: Context) : View(context) {
         val frame = ctx.frame
         c.drawColor(0xFF050816.toInt())
         aim.beginFrame()
+        hits.clear()        // before the first layer: the Andromeda Galaxy and the galactic centre add what they cover
 
+        val milkyWay = layers[SkyLayer.MILKY_WAY]
         deepSky.drawCmb(c, frame, cmb, cmbChoice)
-        backdrop.drawGround(c)
-        if (showMilkyWay) deepSky.drawMilkyWay(c, ctx)
+        if (layers[SkyLayer.GROUND]) backdrop.drawGround(c)
+        if (milkyWay) deepSky.drawMilkyWay(c, ctx)
         deepSky.clearM31Label()
-        if (showAndromeda) deepSky.drawAndromeda(c, frame)
-        backdrop.drawGuides(c, ctx, showMilkyWay, deepSky.galacticEnu)
+        if (layers[SkyLayer.DEEP_SKY]) deepSky.drawAndromeda(c, frame)
+        backdrop.drawGuides(c, ctx, layers[SkyLayer.GRID], milkyWay, deepSky.galacticEnu)
 
-        var pulseSeen = pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
+        // the pulse runs along the ecliptic, so it goes with the grid's line
+        var pulseSeen = layers[SkyLayer.GRID] && pulses.drawSun(c, frame, ctx.sunLonDeg, tSec)
         if (showSunPath) {
             dayPaths.drawSun(c, ctx, aim.shown)
             // the Moon cannot be pinned by a tap as the Sun can: its card (selected) counts as the tap
             dayPaths.drawMoon(c, ctx, aim.shown === AimFacts.MOON || selected == AimFacts.MOON)
         }
-        backdrop.drawConstellations(c, frame)
-        val zoom = backdrop.drawStars(c, frame, fovDeg, starsByDistance)
+        if (layers[SkyLayer.CONSTELLATIONS]) backdrop.drawConstellations(c, frame)
+        if (layers[SkyLayer.STARS]) backdrop.drawStars(c, frame, fovDeg, starsByDistance)
 
-        if (showPlanets && planets.draw(c, ctx, zoom, showPlanetPaths, tSec)) pulseSeen = true
-        backdrop.drawCompass(c)
+        if (layers[SkyLayer.PLANETS] && planets.draw(c, ctx, SkyBackdrop.zoomOf(fovDeg), showPlanetPaths, tSec)) pulseSeen = true
+        if (layers[SkyLayer.COMPASS]) backdrop.drawCompass(c)
         backdrop.drawSun(c, ctx)
 
         drawVectors(c, ctx, now / 1_000_000L)
@@ -260,7 +288,7 @@ class SkyView(context: Context) : View(context) {
         if (!useSensors) guide.stop() else if (guide.draw(c, ctx, tSec)) markActive()
         aim.drawPinRing(c)
         aim.drawAimBox(c)
-        if (starsByDistance) backdrop.drawDistanceKey(c, height - safeBottom)
+        if (distanceKeyShown) backdrop.drawDistanceKey(c, height - safeBottom)
         lastDrawMs = SystemClock.uptimeMillis()
         ambientIntervalMs = if (pulseSeen) AMBIENT_PULSE_MS else AMBIENT_IDLE_MS
     }
@@ -271,17 +299,18 @@ class SkyView(context: Context) : View(context) {
      * end before it from its first frame on.
      */
     private fun drawVectors(c: Canvas, ctx: Ctx, nowMs: Long) {
-        hits.clear()
         labels.clearQueue()
         val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
-        landmarks.draw(c, ctx, selected, frameMs)
-        if (showMilkyWay) deepSky.drawGalacticCentre(c, ctx, selected)
+        landmarks.draw(c, ctx, selected, frameMs, layers)
+        if (layers[SkyLayer.MILKY_WAY]) deepSky.drawGalacticCentre(c, ctx, selected)
         deepSky.queueM31Label("m31" in enabled)
         if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()
         aim.releaseDismissed()
         aim.resolvePin(ctx, nowMs)
-        aim.layoutAimBox(width, height, proj.cy, safeTop, contentBottom, cardBottom())
+        val menu = sideMenuBox
+        aim.layoutAimBox(width, height, proj.cy, safeTop, contentBottom, cardBottom(), menu?.right ?: 0f)
         labels.keepOut = aim.box()
+        labels.blocked = menu
         vectors.drawEdgeArrows(c, offscreen, selected, safeTop, contentBottom, animK)
     }
 
@@ -314,21 +343,49 @@ class SkyView(context: Context) : View(context) {
                     invalidate()
                 }
             } else drag.secondFinger()
-            MotionEvent.ACTION_UP -> if (drag.isTap(8 * dp)) {
-                if (aim.boxContains(e.x, e.y)) {
-                    aim.dismissBox(); invalidate(); performClick()       // a tap on the info box closes it
-                } else {
-                    val hit = hits.pick(e.x, e.y, 34 * dp)
-                    if (hit != null) { aim.clearPin(); onSelect?.invoke(hit); performClick() }
-                    else if (aim.pinAt(e.x, e.y)) { invalidate(); performClick() }   // a star, planet or the Sun: open its info box
-                    else if (aim.hasPin()) { aim.clearPin(); invalidate() }                // a tap on empty sky closes it too
-                }
-            }
+            MotionEvent.ACTION_UP -> if (drag.isTap(8 * dp) && tap(e.x, e.y)) performClick()
         }
         return true
     }
 
+    /** A tap at ([x], [y]), as [SkyTapRule] decides; false if it did nothing. */
+    private fun tap(x: Float, y: Float): Boolean {
+        val hit = hits.pick(x, y, 34 * dp)
+        val card = cardBox()
+        val inOpenSky = y >= safeTop && y <= height - safeBottom && (card == null || x < card.left || x > card.right || y < card.top || y > card.bottom)
+        val out = SkyTapRule.decide(
+            onBox = aim.boxContains(x, y), onTarget = hit != null, onPickable = aim.canPin(x, y), onOccupied = hits.occupied(x, y, 30 * dp),
+            inOpenSky = inOpenSky, pinShown = aim.pinShown(), pinHidden = aim.hasPin() && !aim.pinShown(), cardOpen = card != null,
+        )
+        if (out.releasePin) aim.clearPin()
+        when (out.action) {
+            SkyTapRule.Action.DISMISS_BOX -> aim.dismissBox()
+            SkyTapRule.Action.SELECT -> { aim.clearPin(); hit?.let { onSelect?.invoke(it) } }
+            SkyTapRule.Action.PIN -> aim.pinAt(x, y)
+            SkyTapRule.Action.NOTHING -> return false
+            SkyTapRule.Action.CLOSE_PIN -> aim.clearPin()
+            SkyTapRule.Action.CLOSE_CARD -> onCloseCard?.invoke()
+            SkyTapRule.Action.TOGGLE_MENU -> onEmptyTap?.invoke()
+        }
+        invalidate()
+        return true
+    }
+
     override fun performClick(): Boolean = super.performClick()
+
+    /** The layer [l] was switched off: what the box and the crosshair had of it goes now, and the sky is drawn again even if it stands still. */
+    fun layerOff(l: SkyLayer) { aim.dropLayer(l); invalidate() }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (onMenuAction == null) return
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_side_menu, if (menuOpen()) "Hide what is drawn" else "Show what is drawn"))
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+        if (action == R.id.action_side_menu) { onMenuAction?.invoke() ?: return false; return true }
+        return super.performAccessibilityAction(action, arguments)
+    }
 
     private val aimTurn = AimTurn()
 

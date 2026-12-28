@@ -34,6 +34,9 @@ object AimBoxLayout {
         return if (w >= minDp * dp) w else null
     }
 
+    /** The box's left edge: centred in what is right of [leftInset] (the side menu, when it is open; 0 without it). */
+    fun left(screenW: Float, leftInset: Float, panelW: Float): Float = leftInset + (screenW - leftInset - panelW) / 2
+
     /** The width of the label column inside the box: [maxDp], but never more than 40 % of the text width, so that the value column keeps room. */
     fun labelWidth(innerPx: Int, dp: Float, maxDp: Float = 92f): Int = minOf((maxDp * dp).toInt(), (innerPx * 0.4f).toInt()).coerceAtLeast(1)
 

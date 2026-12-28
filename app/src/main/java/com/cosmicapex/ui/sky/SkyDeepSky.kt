@@ -21,6 +21,7 @@ import com.cosmicapex.ui.cmb.CmbVisibility
 import com.cosmicapex.ui.common.Colors
 import com.cosmicapex.ui.common.EnuCache
 import com.cosmicapex.ui.common.Format
+import com.cosmicapex.ui.labels.HitTargets
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
@@ -36,6 +37,7 @@ import kotlin.math.tan
  */
 class SkyDeepSky(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float, private val labels: SkyLabels, private val aim: SkyAim,
+    private val hits: HitTargets,
 ) {
     private val sgra = Landmarks.byId.getValue("sgra")     // the galactic centre's box is its landmark's, which has no marker of its own
 
@@ -104,7 +106,7 @@ class SkyDeepSky(
     fun drawAndromeda(c: Canvas, frame: LocalFrame) {
         val centre = frame.toEnu(Andromeda.dir)
         val pc = proj.project(centre) ?: return
-        if (proj.onScreen(pc)) aim.considerAim(AimFacts.ANDROMEDA, pc, proj.cx, proj.cy)
+        if (proj.onScreen(pc)) { aim.considerAim(AimFacts.ANDROMEDA, pc, proj.cx, proj.cy); hits.addPassivePoint(pc[0], pc[1]) }
         val axis = Andromeda.axisDir(Andromeda.POSITION_ANGLE_DEG)
         val end = frame.toEnu((Andromeda.dir + axis * tan(Andromeda.MAJOR_DEG / 2 * DEG)).normalized())
         val pe = proj.project(end) ?: return
@@ -155,6 +157,7 @@ class SkyDeepSky(
         val e = ctx.frame.toEnu(Galaxy.sgrADir)
         val p = proj.projectOnScreen(e) ?: return
         aim.considerAim(sgra, p, proj.cx, proj.cy)
+        hits.addPassivePoint(p[0], p[1])        // the glow opens nothing; its label opens the card
         val dim = if (e.z < 0) 0.5f else 1f
         val glow = 26 * dp
         c.save(); c.translate(p[0], p[1]); c.scale(glow, glow)

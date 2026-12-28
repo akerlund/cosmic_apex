@@ -23,6 +23,7 @@ class BackStepTest {
                 BackStep.CLOSE_ABOUT -> about = false
                 BackStep.CLOSE_TERMINAL -> error("no terminal in this test")
                 BackStep.CLOSE_HOW_TO -> error("no How to use in this test")
+                BackStep.CLOSE_SIDE_MENU -> error("no side menu in this test")
                 BackStep.CLOSE_CARD -> card = false
                 BackStep.CLOSE_PANEL -> panel = false
                 BackStep.STOP_GUIDE -> error("no guide in this test")
@@ -70,5 +71,17 @@ class BackStepTest {
         assertEquals(BackStep.CLOSE_PANEL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = true, inSpace = false, guiding = true))
         assertEquals(BackStep.CLOSE_CARD, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = false, inSpace = false, guiding = true))
         assertEquals(BackStep.EXIT, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, guiding = false))
+    }
+
+    @Test fun theSideMenuGoesAfterHowToUseAndBeforeTheCardPanelGuideAndSpace() {
+        // never open with a card, but Back has an order for it all the same
+        assertEquals(BackStep.CLOSE_SIDE_MENU, BackStep.next(aboutOpen = false, cardOpen = true, panelOpen = true, inSpace = false, guiding = true, sideMenuOpen = true))
+        assertEquals(BackStep.CLOSE_SIDE_MENU, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, sideMenuOpen = true))
+        assertEquals(BackStep.CLOSE_HOW_TO, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, howToOpen = true, sideMenuOpen = true))
+        assertEquals(BackStep.CLOSE_ABOUT, BackStep.next(aboutOpen = true, cardOpen = false, panelOpen = false, inSpace = false, sideMenuOpen = true))
+        assertEquals(BackStep.CLOSE_TERMINAL, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, terminalOpen = true, sideMenuOpen = true))
+        // closed, it is no step at all
+        assertEquals(BackStep.EXIT, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, sideMenuOpen = false))
+        assertEquals(BackStep.STOP_GUIDE, BackStep.next(aboutOpen = false, cardOpen = false, panelOpen = false, inSpace = false, guiding = true, sideMenuOpen = false))
     }
 }

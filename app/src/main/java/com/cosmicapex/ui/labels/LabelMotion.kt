@@ -58,6 +58,17 @@ class LabelMotion {
         left = t.left; top = t.top; alpha = t.alpha
     }
 
+    /**
+     * Puts the label [id] at once at [target] on [edge], opaque, and sets [left], [top] and [alpha] for it: for a label whose way there (a glide or
+     * a fade where it was) would cross the side menu, which nothing may be drawn under. Call it instead of, or after, [step] in the same frame.
+     */
+    fun jump(id: String, target: Box, edge: Edge) {
+        val t = tracks[id] ?: Track(target.left, target.top, edge, 1f).also { tracks[id] = it }
+        t.frame = frame
+        t.left = target.left; t.top = target.top; t.edge = edge; t.alpha = 1f
+        left = t.left; top = t.top; alpha = 1f
+    }
+
     /** Ends a frame: the labels that were not shown in it are forgotten, so one that comes back is simply there again. */
     fun end() {
         val i = tracks.values.iterator()

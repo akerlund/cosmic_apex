@@ -11,6 +11,34 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### The side menu of the Sky view
+
+- **Added:** a side menu in the Sky view, opened and closed by a tap on the open sky: a column of icons along the left edge for what is
+  drawn. Stars, Constellations, Milky Way, Deep sky, Planets, Grid, Ground and Compass can now be switched off, each saved under a new key
+  that is on at first; the horizon, the Sun, the Moon and the motions are always drawn. Stars (with By distance), Planets (with Planets'
+  paths), Grid (with Ground and Compass) and the CMB layer open a second column beside their icon; a switch in the first column says its
+  new state beside it for 1.5 s. The menu slides in from the left, scrolls when the window is short, works on a phone on its side and is
+  read by a screen reader as switches and buttons that expand, with an action on the sky to open it (`ui/sidemenu/`, 8 new icons made
+  from SVG files in `assets/brand/icons/menu/`).
+- **Changed:** Object info, Sun and Moon paths, Planets' paths and Stars by distance moved from Settings to the side menu, with their old
+  keys, so a choice made before is kept. The CMB layer is in both places, as it also holds in the Space view.
+- **Changed:** what a tap in the Sky view does is one rule (`ui/sky/SkyTapRule.kt`): a tap on empty sky closes a box, then a card, and
+  only then opens the menu; a label that opens nothing, or the glow of the galactic centre, takes the tap without doing anything. The card
+  and the menu are never open together. Back closes the menu's second column and then the menu, after How to use and before the card.
+- **Changed:** which layer an object belongs to is one rule (`ui/sky/SkyLayer.kt`). Switching a layer off lets go at once of the box, the
+  target in the ring and the guide that belong to it. A search for something in a hidden layer shows the layer again in the Sky view
+  ("Stars shown again."), and never changes the Sky view's layers from the Space view.
+- **Changed:** while the menu is open no label is drawn under it: the left column is not used (Sides puts the labels on the right for the
+  time being), a label with no room is left out together with its tap target, and one whose drawn box would cross the menu while it
+  moves jumps to its new place. The info box keeps to the right of the menu.
+- **Changed:** How to use has a step for the side menu, which opens a menu of its own for the step: twelve steps, eleven without a
+  rotation sensor. The debug start takes `side_menu` and `side_column`.
+- **Fixed:** a tap in a gap of the top bar, or on the card or the message, went through to the sky behind it.
+- Unit tests for the tap rule, the layers, the menu's state and items, labels beside the menu, passive tap targets and the planets' size
+  without the stars (40 new tests; BackStep and How to use tests expect the new step and the new count). Checked on an emulator
+  (Android 15): each rule of the tap, Back, a search from both views, rotation with the second column open, How to use, an upgrade from
+  the build before with the old choices kept, and frame times with the menu closed, open and with a column, which did not change.
+
 ### Arrows seen from behind, and the card's width when the phone is turned
 
 - **Fixed:** from the Galaxy stop outwards an arrow that only shows a direction was drawn 56 dp long on the screen in whatever direction it

@@ -61,6 +61,9 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
         if (pickN < pickRef.size) { pickRef[pickN] = ref; pickX[pickN] = p[0]; pickY[pickN] = p[1]; pickN++ }
     }
 
+    /** Whether a tap at ([x], [y]) is near an object that [pinAt] would pin. */
+    fun canPin(x: Float, y: Float) = TapPick.nearest(pickX, pickY, pickN, x, y, 30 * dp) >= 0
+
     /** Tap on an object that has no card of its own: open its info box (it stays until you tap the box). Returns false if nothing is near. */
     fun pinAt(x: Float, y: Float): Boolean {
         val best = TapPick.nearest(pickX, pickY, pickN, x, y, 30 * dp)
@@ -139,10 +142,11 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
      * unless that covers the crosshair, then under the top bar (see [AimBoxLayout]). Called before the labels are placed, so that they end
      * before this frame's box, not the last one's; [drawAimBox] draws it.
      */
-    fun layoutAimBox(width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardBottom: Float?) {
+    fun layoutAimBox(width: Int, height: Int, cy: Float, safeTop: Float, safeBottom: Float, cardBottom: Float?, leftInset: Float = 0f) {
         boxShown = false
         val info = pinInfo ?: aimInfo ?: return
-        val panelW = AimBoxLayout.panelWidth(width.toFloat(), dp) ?: return   // a window too narrow for the box has none
+        // right of the side menu when it is open ([leftInset]); a window too narrow for the box there has none
+        val panelW = AimBoxLayout.panelWidth(width - leftInset, dp) ?: return
         val pad = 12 * dp
         val inner = (panelW - 2 * pad).toInt().coerceAtLeast(1)
         val labelW = AimBoxLayout.labelWidth(inner, dp)
@@ -161,7 +165,7 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
         var h = 2 * pad + title.height + sub.height + gap
         for ((l, v) in aimRows) h += max(l.height, v.height) + gap
         aimSrc?.let { h += it.height + gap }
-        val left = (width - panelW) / 2
+        val left = AimBoxLayout.left(width.toFloat(), leftInset, panelW)
         val top = AimBoxLayout.top(height.toFloat(), safeTop, safeBottom, h, cy, 24 * dp, 10 * dp, cardBottom) ?: return
         boxShown = true; boxLabelW = labelW
         boxRect[0] = left; boxRect[1] = top; boxRect[2] = left + panelW; boxRect[3] = top + h
@@ -209,6 +213,20 @@ class SkyAim(private val dp: Float, private val paints: SkyPaints) {
     fun releaseDismissed() { if (dismissedRef != null && dismissedD > 34 * dp) dismissedRef = null }
 
     fun hasPin() = pinRef != null
+
+    /** A pinned box that was drawn in the last frame; a pin whose box had no room is not shown ([SkyTapRule] lets go of it). */
+    fun pinShown() = pinRef != null && boxShown
+
+    /**
+     * The layer [l] is switched off: its pinned box and what the crosshair had of it go at once, and so does a dismissal. What is in another
+     * layer stays. Should another layer still draw the same thing (the Andromeda Galaxy is also the marker of the motion `m31`), the crosshair
+     * takes it again in the next frame.
+     */
+    fun dropLayer(l: SkyLayer) {
+        if (SkyLayer.ofRef(pinRef) == l) clearPin()
+        if (SkyLayer.ofRef(aimRef) == l) { aimRef = null; aimCache.clear(); aimLostAtMs = 0L }
+        if (SkyLayer.ofRef(dismissedRef) == l) dismissedRef = null
+    }
 
     fun clearPin() { pinRef = null; pinCache.clear() }
 

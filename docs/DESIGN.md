@@ -73,7 +73,10 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
 - [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
   sensor mode an arrow shows the way to turn the phone
-- [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a setting, off at first)
+- [x] Stars coloured by their distance, light blue near and dark blue far, with a key (a choice in the side menu, off at first)
+- [x] A side menu in the Sky view, opened by a tap on empty sky: a column of icons along the left edge that switch what is drawn (the
+  stars, the constellations, the Milky Way, deep sky, the planets, the grid, the ground and the compass points) and hold the Sky view's
+  own choices; an icon with more choices opens a second column beside it. Every choice is saved
 - [x] A start screen: the icon from Android's splash screen turns and rises above the wordmark and "Where are we heading now?", and then
   fades into the sky that is already running under it; a tap skips it, and it is left out when the phone is turned
 - [x] In debug builds, a terminal (Settings → Terminal) with the process's CPU and memory and the lines the app writes, also readable with
@@ -234,7 +237,8 @@ follow the shorter side, so it is as large as with the phone upright, and in the
 window is wide enough for it (at least 390 dp beside the bar). A card keeps to the left of the middle, at most 560 dp wide, so that the
 crosshair stays in view. On a phone on its side (a landscape window, not in split screen, on a screen whose shorter side is under 600 dp)
 the top bar and the bottom menu with its panels are left out: the view gets the whole screen, and the buttons, the Space view's levels and
-the settings are a turn of the phone away. A pinch still zooms, and the Space view's gesture hint leaves out the levels; a card sits at the
+the settings are a turn of the phone away. The Sky view's side menu is the exception: a tap on the open sky opens it there too, from 8 dp
+below the top edge. A pinch still zooms, and the Space view's gesture hint leaves out the levels; a card sits at the
 top; Back passes over a panel that is open but not shown. Split screen is left out because an upright phone's window there is landscape
 too, and turning the phone would not bring the bars back. An open panel is at most 46 % of the screen's height and leaves at least 56 dp of
 the view under the top bar, for a row of labels; in the Space view the readout at the bottom is left out when it would leave less than 48
@@ -269,13 +273,18 @@ The layers are drawn in this order:
    marker's height and pushed past markers and edge arrows, at most a third of the screen wide, and a thin leader line joins each pill
    to its marker. A label that goes to another edge fades out and in, so it is never drawn in the middle. Optional labels (landmarks)
    are hidden, not piled up, when there is no room; mandatory ones try every edge the setting allows, with the gaps closed if need be,
-   before any overlap, and the selected one chooses first. A switch hides all labels. The selected vector gets a locking ring and a faint arc from "where we come
+   before any overlap, and the selected one chooses first. A switch hides all labels. While the Sky view's side menu is open, its area
+   (both columns and the note beside an icon) is a hard obstacle: the left column is not used (with Sides the labels go to the right
+   for the time being), the rows only use places clear of it, and a label with no room left is left out, with its tap target, even a
+   mandatory or selected one. A label whose drawn box would cross the menu while it moves jumps to its new place instead. The info box
+   keeps to the right of the menu; the edge arrows may lie under it. The selected vector gets a locking ring and a faint arc from "where we come
    from" to the marker (`ui/sky/TravelArc.kt`, a symbol, not a path)
 7. Arrows at the screen edge for vectors outside the picture (a small orb with a chevron), kept below the top bar and above the list
 8. The ring in the middle of the screen and, when an object is in it, an info box with its distance and, for stars, mass (for a vector,
    its speed and what it is relative to)
    (`AimFacts.kt`, `StarFacts.kt`). The box sits above the list, or at the top if that would cover the ring (`AimBoxLayout.kt`);
-   a switch in the settings panel ("Object info") turns it off. Tapping a star, planet or the Sun opens the same box for it; tapping the box or empty sky closes it
+   a switch in the side menu ("Object info") turns it off. Tapping a star, planet or the Sun opens the same box for it; tapping the box
+   or empty sky closes it
 
 Lines are clipped against the camera's near plane before they are projected (`ui/common/NearClip.kt`), so that nothing
 vanishes when parts of it lie beside or behind the camera plane. The ground needs no clipping: it is the half of the screen below the horizon line,
@@ -328,13 +337,38 @@ Interaction:
   vector, touching and holding it opens its card. The thin line under a row is the speed on a log scale ((log10(speed in km/s) + 2) / 5
   of the width). A folded row holds the explanation of the reference frames. *Search* finds a star, a planet, a landmark, a galaxy or a
   vector by its name as you type (`ui/search/`); choosing one opens its card, and the Space view flies there while the Sky view turns
-  there (in sensor mode an arrow shows the way to turn the phone). *Settings* is for the choices, one row each: switches for
-  object info, the Sun's and the Moon's paths, the planets' paths, the stars' colours by distance and the labels, and choices for where the labels go (Sides, Sides first or
-  Nearest edge) and the CMB layer (Auto, On or Off); then About and the version. A choice whose options do not fit side by side (a narrow
+  there (in sensor mode an arrow shows the way to turn the phone). A result in a layer that is switched off in the Sky view switches
+  that layer on again, in the Sky view only and only once the result has a direction there, and says so in the same message as the
+  rest ("Stars shown again."). *Settings* is for what holds in both views, one row each: the switch for the labels, and choices for
+  where the labels go (Sides, Sides first or Nearest edge) and the CMB layer (Auto, On or Off, also in the side menu); then How to use,
+  About, the terminal in debug builds and the version. A choice whose options do not fit side by side (a narrow
   window, large text) shows them one under the other. Opening one panel closes the
   open one. All are closed when the app starts. Going to the Sky view puts the open panel away and coming back to Space restores it; a panel
   opened by hand in Sky stays.
-- The planets, the Moon, Andromeda's image, the Milky Way band and the landmarks are always on and cannot be switched off.
+- The Sky view's side menu (`ui/sidemenu/`) lies along the left edge, between the top bar and the bottom menu (above the key of the
+  stars' colours when it is shown), and slides in from the left in 150 ms. Its first column is 56 dp wide, one 48 dp row per icon: Stars,
+  Constellations, Milky Way, Deep sky, Planets, Sun and Moon paths, Grid, Object info and the CMB layer. A lit icon is turquoise with a
+  dot under it, one that is off is dimmed without the dot, and one with a second column has a chevron. Stars (with By distance), Planets
+  (with Planets' paths), Grid (with Ground and Compass) and the CMB layer (Auto, On, Off) open a second column beside their icon, 170 dp
+  wide (wider for large text, up to 260 dp); the others switch at once and say so for 1.5 s in a note beside the icon
+  ("Constellations · off"), and an open second column closes first. Both columns scroll when they do not fit. The menu's whole area takes its taps, and so do the top bar, the card
+  and the message, so that no tap there reaches the sky.
+- A layer that is off is not drawn and cannot be tapped: Stars (the stars and Barnard's Star), Constellations, Milky Way (the band and the
+  glow of the galactic centre, Sgr A*), Deep sky (Andromeda's image and the landmarks of the kinds galaxy, nebula, cluster, region, object
+  and black hole), Planets, Grid (the altitude circles, the ecliptic with the Sun's pulse, the poles and, with the Milky Way off, the
+  galactic plane), Ground and Compass (N, E, S, W and the zenith). The horizon line, the Sun, the Moon and the vectors are always drawn.
+  Which layer an object belongs to is one rule (`ui/sky/SkyLayer.kt`) that the search, the box and the guide share. Switching a layer
+  off clears at once a box, a target in the ring and a guide that belong to it, and keeps the others. A choice under a layer is kept when
+  the layer goes off (By distance is back when the stars are).
+- What a tap in the Sky view does is decided in one place (`ui/sky/SkyTapRule.kt`), the first rule that fits: the info box closes; a
+  label or a marker opens its card and closes the menu; a star, a planet or the Sun gets its box; a label or glow that opens nothing does
+  nothing; a box that is shown closes (one that did not fit on the screen is let go, and the same tap goes on); an open card closes;
+  otherwise the side menu opens, or closes, with its second column. The card and the menu are never open together. A finger that moved
+  more than 8 dp, a second finger or a cancelled gesture is never a tap, so dragging and pinching work as before with the menu open.
+  The Space view has no side menu, and a tap on empty space does nothing.
+- Back closes, in this order, About, the terminal, How to use, the side menu's second column and then the menu, the card, the panel, the
+  guide, and the Space view. The Sky view also has an accessibility action, "Show what is drawn" or "Hide what is drawn", that opens and
+  closes the menu without a place to tap; the icons are read as switches with their state, or as buttons that expand and collapse.
 
 ## Architecture and code structure
 
@@ -359,7 +393,8 @@ for example a web version through Kotlin/JS. (`Landmarks.kt` uses `java.time.Ins
 Each file has one job. The Sky view draws through layers that share one projection and one set of `Paint` objects
 (`ui/sky/SkyProjection.kt`, `SkyPaints.kt`; one class per layer: `SkyBackdrop`, `SkyDeepSky`, `SkyPlanets`, `SkyLandmarks`, `SkyVectors`,
 `SkyDayPaths`, `SkyPulses`, `SkyAim`), and `SkyView` only decides what to draw and how often. The Space view, the label columns, the CMB layer,
-the menus and the panels have a folder each under `ui/` (`space/`, `labels/`, `cmb/`, `menu/`, `panels/`, with `common/` for what they share).
+the menus, the Sky view's side menu and the panels have a folder each under `ui/` (`space/`, `labels/`, `cmb/`, `menu/`, `sidemenu/`,
+`panels/`, with `common/` for what they share).
 `MainActivity` ties together `Settings`, `SimClock`, `location/LocationTracker`, `panels/Cards` and the views. Maths goes in classes
 that do not draw, so that it can be tested on a plain JVM. The full table of files is in the [README](../README.md#files).
 

@@ -14,9 +14,9 @@ class HowToTest {
     private val situations = all.flatMap { s -> all.flatMap { o -> all.map { side -> HowToStep.Situation(s, o, side) } } }
 
     @Test fun aPhoneWithoutARotationSensorHasNoStepAboutSensorsOrManual() {
-        assertEquals(11, HowToStep.forPhone(hasSensor = true).size)
+        assertEquals(12, HowToStep.forPhone(hasSensor = true).size)
         val without = HowToStep.forPhone(hasSensor = false)
-        assertEquals(10, without.size)
+        assertEquals(11, without.size)
         assertFalse(HowToStep.SENSORS in without)
         assertEquals(HowToStep.SKY, without.first()); assertEquals(HowToStep.BACK, without.last())
     }
@@ -63,6 +63,19 @@ class HowToTest {
         assertTrue(HowToStep.AIM.body(manual).contains("Object info"))
     }
 
+    @Test fun theSideMenuHasAStepOfItsOwnInTheSkyViewAfterAimThere() {
+        val steps = HowToStep.forPhone(hasSensor = true)
+        assertEquals(steps.indexOf(HowToStep.AIM_THERE) + 1, steps.indexOf(HowToStep.SIDE_MENU))
+        assertFalse(HowToStep.SIDE_MENU.inSpace); assertFalse(HowToStep.SIDE_MENU.opensCard)
+        assertFalse(HowToStep.Target.SIDE_MENU.inBars)                   // its step opens the menu, also on a phone on its side
+        val c = HowToStep.Situation(sensorsOn = true, objectInfo = true, onItsSide = false)
+        assertTrue(HowToStep.SIDE_MENU.body(c).contains("Tap the open sky"))
+        // what moved there from Settings is no longer said to be in Settings, and Back names it
+        assertTrue(HowToStep.AIM.body(HowToStep.Situation(sensorsOn = false, objectInfo = false, onItsSide = false)).contains("side menu"))
+        assertFalse(HowToStep.MENU.body(c).contains("what is drawn"))
+        assertTrue(HowToStep.BACK.body(c).contains("side menu"))
+    }
+
     @Test fun theBoxesNameTheControlsAsTheScreenShowsThem() {
         // the menu's buttons by the names a screen reader says, and the time-lapse's fastest rate: a week a second
         val body = HowToStep.MENU.body(HowToStep.Situation(sensorsOn = true, objectInfo = true, onItsSide = false))
@@ -74,12 +87,12 @@ class HowToTest {
 
     @Test fun theTourGoesThroughEveryStepOnceAndCountsThem() {
         val tour = HowToTour(HowToStep.forPhone(hasSensor = true))
-        assertEquals("How to use \u00b7 1 of 11", tour.header)
+        assertEquals("How to use \u00b7 1 of 12", tour.header)
         val seen = mutableListOf(tour.step)
         while (tour.next()) seen += tour.step
         assertEquals(HowToStep.forPhone(hasSensor = true), seen)
         assertTrue(tour.isLast)
-        assertEquals("How to use \u00b7 11 of 11", tour.header)
+        assertEquals("How to use \u00b7 12 of 12", tour.header)
         assertFalse(tour.next())                                           // Finish: nothing after the last
         assertEquals(HowToStep.BACK, tour.step)
     }
@@ -87,7 +100,7 @@ class HowToTest {
     @Test fun aTourTakenUpAgainStartsAtItsStep() {
         // after the phone is turned, at the step that was shown; a step this phone does not have starts at the first
         assertEquals(HowToStep.LEVELS, HowToTour(HowToStep.forPhone(true), HowToStep.LEVELS).step)
-        assertEquals("How to use \u00b7 8 of 10", HowToTour(HowToStep.forPhone(false), HowToStep.LEVELS).header)
+        assertEquals("How to use \u00b7 9 of 11", HowToTour(HowToStep.forPhone(false), HowToStep.LEVELS).header)
         assertEquals(HowToStep.SKY, HowToTour(HowToStep.forPhone(false), HowToStep.SENSORS).step)
     }
 
@@ -95,8 +108,8 @@ class HowToTest {
         val steps = HowToStep.forPhone(hasSensor = true)
         assertEquals(HowToStep.SKY, HowToTour.numbered("1", steps))
         assertEquals(HowToStep.TIME, HowToTour.numbered(" 3 ", steps))
-        assertEquals(HowToStep.BACK, HowToTour.numbered("11", steps))
-        assertNull(HowToTour.numbered("0", steps)); assertNull(HowToTour.numbered("12", steps))
+        assertEquals(HowToStep.BACK, HowToTour.numbered("12", steps))
+        assertNull(HowToTour.numbered("0", steps)); assertNull(HowToTour.numbered("13", steps))
         assertNull(HowToTour.numbered("offer", steps)); assertNull(HowToTour.numbered(null, steps))
     }
 
