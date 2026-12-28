@@ -132,7 +132,8 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `astro/CmbMap.kt`, `GalaxyField.kt` | Readers for `res/raw/cmb_map.bin` and `res/raw/galaxy_field.bin`; the palette, the distance to last scattering | no |
 | `ui/sky/SkyView.kt` | The Sky view: owns the layers, the gestures and the redraw policy; draws by calling the layers in order | yes |
 | `ui/sky/SkyProjection.kt`, `SkyPaints.kt`, `SkyLabels.kt` | The camera and projection, the shared `Paint` objects, the label pills | yes |
-| `ui/sky/GroundFill.kt`, `DotLine.kt` | Where the ground is on the screen (a rotated rectangle along the horizon line); dots at equal distances along a curve, inside a rectangle | no |
+| `ui/sky/SkyLens.kt` | The four projections: where a direction lands, the focal length, the widest zoom and the cap that is drawn | no |
+| `ui/sky/GroundFill.kt`, `LensGround.kt`, `DotLine.kt` | Where the ground is on the screen (a rotated rectangle along the horizon line through the rectilinear lens, an outline through the others); dots at equal distances along a curve, inside a rectangle | no |
 | `ui/sky/SkyBackdrop.kt`, `SkyDeepSky.kt`, `SkyPlanets.kt`, `SkyLandmarks.kt`, `SkyVectors.kt`, `SkyDayPaths.kt`, `SkyPulses.kt` | One drawing layer each: ground, guides, stars and compass; CMB, Milky Way and Andromeda; planets and the Moon; landmarks; the vector markers; the Sun's and planets' paths; the light pulses | yes |
 | `ui/sky/SkyAim.kt` | The crosshair, the pinned object, the info box and what a tap picks | yes |
 | `ui/sky/TapPick.kt`, `AimBoxLayout.kt`, `ArrowLayout.kt`, `TravelArc.kt`, `DayPath.kt`, `OrbitPulse.kt` | The maths behind them: the nearest tap target, where the box goes, edge arrows, the arc from "where we come from", rise/set crossings, the pulse timing | no |
@@ -255,16 +256,32 @@ via `LocalFrame`.
 4. Smoothing: `new = 0.75 · old + 0.25 · measurement`, normalised, then Gram–Schmidt so that up ⟂ forward.
 5. Right = forward × up.
 
-### 7. Projection (`SkyView`)
+### 7. Projection (`SkyView`, `SkyLens`)
 
-Gnomonic projection, the same geometry as a camera lens. For a direction `w` in ENU and the camera's (right, up, forward):
+Four projections, chosen in the side menu's *Projection* (`ui/sky/SkyLens.kt`, saved, *Rectilinear* until chosen). All four are
+azimuthal: a direction θ from the crosshair lands `f · g(θ)` from it, in the same direction as on the sky. For a direction `w` in ENU and
+the camera's (right, up, forward), with `x = w · right`, `y = w · up`, `z = w · forward` and `n = |w|`:
 
 ```text
-z = w · forward            (points with z < 0.02 are not drawn)
-x_px = cx + f · (w · right) / z
-y_px = cy − f · (w · up)    / z
-f = (min(width, height) / 2) / tan(field of view / 2)
+x_px = cx + s · x
+y_px = cy − s · y
+Rectilinear (gnomonic)   g(θ) = tan θ        s = f / z               (points with z < 0.02 are not drawn)
+Stereographic            g(θ) = 2 tan(θ/2)   s = 2f / (n + z)
+Fisheye (equidistant)    g(θ) = θ            s = f · atan2(ρ, z) / ρ,  ρ = √(x² + y²)
+Equal area (Lambert)     g(θ) = 2 sin(θ/2)   s = f · √(2 / (n · (n + z)))
+f = (min(width, height) / 2) / g(field of view / 2)
 ```
+
+*Rectilinear* is the geometry of a camera lens: great circles, and so the constellation lines, stay straight, and the edges are
+stretched by 1/cos²θ along the radius. *Stereographic* keeps shapes true everywhere and stretches the edges less, by 1/cos²(θ/2).
+*Fisheye* gives every degree the same length and *Equal area* every part of the sky its true area, so both squeeze the edges instead.
+Near the crosshair all four are the same. Through the three others a great circle is a curve: a line between two directions more than
+3° apart is drawn in pieces of at most 2°, and what is drawn is the cap of directions up to 5° past the screen's farthest corner
+(`SkyLens.capCos`), where a line is cut; the ground, the CMB mesh and the sizes of the Moon, the Andromeda Galaxy and the landmarks follow
+the lens (section 9). A pinch reaches 140°, or less, so that no corner of the screen is more than 140° from the crosshair: on a tall phone
+with the crosshair at 60 %, 140° for *Stereographic*, about 98° for *Fisheye* and 77° for *Equal area*. Choosing a lens with a lower
+limit pulls the zoom in, and that is saved. The edge arrows, the arrow to a target and what a tap hits are the same through every lens,
+as each keeps the direction from the crosshair.
 
 `(cx, cy)` is the crosshair, where the phone points: in the middle across, and 50, 60 or 70 % of the way down (the side menu's
 *Horizon*: *Middle*, *Low* or *Lower*, `HorizonPlace`, saved, *Low* until chosen). As the crosshair is where you point, the horizon is
@@ -274,8 +291,8 @@ near plane is worked out from the corner farthest from the crosshair, and so are
 
 In manual mode the camera is given by azimuth/altitude: `forward = (sin az·cos h, cos az·cos h, sin h)`.
 
-The field of view is 60° across the screen's shorter side at first, and a pinch sets it between 15° and 140°; the last pinch is saved
-between starts. It was 90°, which on a tall phone made the long side about 129° wide: a gnomonic projection stretches a direction θ from
+The field of view is 60° across the screen's shorter side at first, and a pinch sets it between 15° and the lens's limit (140° for
+*Rectilinear*); the last pinch is saved between starts. It was 90°, which on a tall phone made the long side about 129° wide: a gnomonic projection stretches a direction θ from
 the centre by 1/cos²θ along the radius, about five times at 64°. At 60° the long side is about 100° and the edges are stretched 2.4 times.
 
 Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 1)` dp (see "Markers" in section 8). The *Total* vector is off by default (tick it in the list to show it).
@@ -382,7 +399,9 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
 - **Near-plane clipping** (`NearClip.kt`). The projection divides by the distance along the viewing direction, so points beside or
   behind the camera plane cannot be projected. Every line segment is therefore cut where it crosses the plane
   `z = zNear` *before* it is projected (the gnomonic projection keeps straight lines straight, so cutting the chord is exact).
-  `zNear` is chosen from the screen's corner direction, so that the cut never reaches the screen. Before this, any ground quad with a
+  `zNear` is chosen from the screen's corner direction, so that the cut never reaches the screen. Through the other lenses a line is cut
+  where it leaves the cap round the screen instead, in the 2° piece where it does (`SkyProjection.line`); a line that passes behind the
+  camera leaves the cap and comes back, and is drawn as two. Before this, any ground quad with a
   corner behind the plane was skipped: in a numerical simulation of the app's own geometry that left 78 % of the ground undrawn when
   looking straight down at the widest view (140°), 7 % at 90°, and 58 % even when looking at the horizon at 140°. With the clipping
   the simulation leaves no gap. (The ground is no longer made of polygons, see the next point.)
@@ -392,7 +411,11 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   the line's distance from the centre is `forward.z · focal / hypot(right.z, up.z)`, and the ground is drawn as a rectangle turned to lie along it (or the whole
   screen, or nothing, when the line is off the screen; looking straight up or down is the same test on `forward.z`). It needs no near-plane clipping and no seams.
   It replaced 181 polygons in one path, which the graphics card could not draw directly and the processor therefore filled on every frame. A test checks it
-  against the directions themselves, for 400 random camera orientations. See `docs/PERFORMANCE.md`.
+  against the directions themselves, for 400 random camera orientations. See `docs/PERFORMANCE.md`. Through the other lenses the horizon
+  is a curve, so the ground is drawn as the part of the cap below it (`LensGround.kt`): its outline is the horizon inside the cap,
+  closed by the cap's rim below the horizon, in steps of 2° and 3°, projected and filled as one path. When the horizon is wholly inside the
+  cap, the ground is the disc inside it (the crosshair below the horizon) or the band between it and the rim (above it, filled even-odd).
+  A test checks it point by point for the three lenses, for over 100,000 points of views at every altitude, zoom and crosshair height.
 - **Labels along the screen edges** (`GutterLayout.kt`). Every label is a pill against an edge of the screen, never in the middle, so that
   the crosshair and the middle of the sky stay free. Where they go is a choice in the settings panel ("Where the labels go", saved, the
   same in the Sky and the Space view):
@@ -701,12 +724,14 @@ turquoise with a dot under it, one that is off is dimmed and has none, so the st
 *Stars* (a second column with the stars and *By distance*), *Constellations*, *Milky Way* (the band and the glow at the galactic
 centre), *Deep sky* (the Andromeda Galaxy's picture, the galaxies, nebulae, clusters, regions, black holes and other objects), *Planets*
 (with *Planets' paths*), *Sun and Moon paths*, *Times on paths*, *Grid* (a second column with the grid, the ground and the compass), *Horizon*
-(where the crosshair sits: *Middle*, *Low* or *Lower*, always lit, see section 7), *Object info* and the
+(where the crosshair sits: *Middle*, *Low* or *Lower*, always lit, see section 7), *Projection* (*Rectilinear*, *Stereographic*,
+*Fisheye* or *Equal area*, always lit, see section 7), *Object info* and the
 *Microwave background* (Auto, On, Off). The grid is the altitude circles, the ecliptic with its pulse, the poles, and the galactic plane
 while the Milky Way is off; the horizon, the Sun, the Moon and the motions' markers and arrows are always drawn. A tap on a switch in
 the first column shows its name and new state beside it for 1.5 s ("Constellations · off"); an icon with a second column has a small
 arrow and opens the column beside it, level with the icon (a switch in the first column closes an open second column first).
-Every choice is saved (new keys, on at first, for the eight layers and *Times on paths*, and `horizon` for where the crosshair sits; the
+Every choice is saved (new keys, on at first, for the eight layers and *Times on paths*, `horizon` for where the crosshair sits and
+`projection` for the lens; the
 four that were in Settings keep their keys). Switching a layer off lets go at once of what the info box, the crosshair or the arrow
 to a target had of it; a search for something in a hidden layer shows the layer again, and the message says so. The menu is never
 open with a card: a tap on the open sky closes the card first, and a card that opens closes the menu. Nothing behind the menu takes a
@@ -766,8 +791,9 @@ view's arrow to a target, then the Space view. With nothing open it leaves the a
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
 `--ef az 137 --ef alt 26 --ef fov 70`. `--ez side_menu true` opens the side menu, and `--es side_column grid` with that second column (`stars`,
-`planets`, `grid` or `cmb`); neither does anything in Space or with a card open. `--ez path_times false` writes the times only on the
-chosen body's path, and `--es horizon middle|low|lower` puts the crosshair there, both without saving it. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
+`planets`, `grid`, `horizon`, `projection` or `cmb`); neither does anything in Space or with a card open. `--ez path_times false` writes
+the times only on the chosen body's path, `--es horizon middle|low|lower` puts the crosshair there and
+`--es projection rectilinear|stereographic|fisheye|equal_area` lays the sky out that way, all without saving it. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
 `--es howto offer` shows its offer even when it was answered (the answer is then not saved). A start with any of these extras is for a
 screenshot, so the intro and the offer of How to use are left out; `--ez intro true` shows the intro all the same.
 
@@ -789,7 +815,9 @@ motion (the dipole) is not in it: the app draws that as the vectors, so the map 
   out along its own direction in the picture plane, which is undefined right behind the camera and swings with every tremor of the phone, so
   in a single mesh the one cell around that point covered the screen with a patch that jumped every frame (the old mesh had such a cell on
   the screen in at least 190 of 200 random views; the tiles that are drawn have none, and about half of all tiles are skipped). A tile that
-  is partly in front never comes within 62° of that point. The only seam is half a texel at a tile's border. In the Sky view the ground, the Milky Way and the objects are
+  is partly in front never comes within 62° of that point. Through the Sky view's other projections every vertex has a place of its own, so
+  nothing is pushed: a tile is drawn when a vertex of it is inside the cap the lens draws (at most 145° from the crosshair), and then all of
+  it is within 173°, so the point right behind is never in a tile that is drawn. The only seam is half a texel at a tile's border. In the Sky view the ground, the Milky Way and the objects are
   drawn over it, at 62 % opacity so that the labels stay readable. In the Space view it is a backdrop at infinity that turns with the camera,
   and a line at the bottom says what it is and that its real distance is about 45 billion light-years (comoving, from Planck 2018 VI). A true 3D
   picture would shift it by up to about 8° for a camera six billion light-years from the Sun; that parallax is not drawn.
@@ -905,7 +933,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 807 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 829 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

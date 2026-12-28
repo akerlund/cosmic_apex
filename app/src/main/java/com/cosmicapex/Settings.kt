@@ -6,6 +6,7 @@ import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
+import com.cosmicapex.ui.sky.SkyLens
 import com.cosmicapex.ui.sky.SkyView
 
 /**
@@ -63,6 +64,11 @@ class Settings(context: Context) {
     var horizonPlace: HorizonPlace
         get() = HorizonPlace.parse(runCatching { prefs.getString("horizon", null) }.getOrNull())
         set(v) { prefs.edit().putString("horizon", v.name.lowercase()).apply() }
+
+    /** How the Sky view lays the sky onto the screen (the side menu's "Projection"), saved by its name in lower case; [SkyLens.DEFAULT] until chosen. */
+    var lens: SkyLens
+        get() = SkyLens.parse(runCatching { prefs.getString("projection", null) }.getOrNull())
+        set(v) { prefs.edit().putString("projection", v.name.lowercase()).apply() }
 
     /** The Sky view's zoom: the degrees it spans across its shorter side, as the last pinch left it (saved when a pinch ends). */
     var skyFovDeg: Double

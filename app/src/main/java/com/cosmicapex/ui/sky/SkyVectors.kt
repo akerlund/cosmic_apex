@@ -10,7 +10,6 @@ import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.common.Colors
 import com.cosmicapex.ui.common.Format
-import com.cosmicapex.ui.common.NearClip
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.labels.Box
@@ -65,11 +64,9 @@ class SkyVectors(
         val pts = TravelArc.points(e, proj.forward, proj.up, 72)
         paints.line.pathEffect = null; paints.line.strokeCap = Paint.Cap.ROUND; paints.line.strokeWidth = 2 * dp
         for (i in 0 until pts.size - 1) {
-            val seg = NearClip.segment(pts[i], pts[i + 1], proj.forward, proj.zNear) ?: continue
             val t = (i + 1).toFloat() / (pts.size - 1)
             paints.line.color = Colors.withAlpha(color or 0xFF000000.toInt(), 0.10f + 0.80f * t * t)
-            val a = proj.projectClipped(seg.first); val b = proj.projectClipped(seg.second)
-            c.drawLine(a[0], a[1], b[0], b[1], paints.line)
+            proj.line(c, pts[i], pts[i + 1], paints.line)
         }
         paints.line.strokeCap = Paint.Cap.BUTT
     }

@@ -116,6 +116,10 @@ class SkyView(context: Context) : View(context) {
     var horizonPlace = HorizonPlace.DEFAULT
         set(value) { field = value; markActive() }
 
+    /** How the sky is laid onto the screen (the side menu's "Projection"); a lens with a lower widest zoom pulls the zoom in ([clampZoom]). */
+    var lens = SkyLens.DEFAULT
+        set(value) { field = value; markActive() }
+
     /** The crosshair's height as a fraction of the view's, on its way to [horizonPlace]'s. */
     private var crosshairFraction = Float.NaN
 
@@ -130,7 +134,7 @@ class SkyView(context: Context) : View(context) {
     /**
      * How many degrees the view spans across its shorter side. 60° by default: the projection keeps straight lines straight, and at 90° a tall
      * phone's long side spanned about 129°, stretching the top and bottom about five times; at 60° it is about 100° and 2.4 times. A pinch sets it
-     * (15° to 140°), and [onZoomed] is told when a pinch ends, so that it can be saved.
+     * (15° to 140°, or less through a lens whose widest zoom is less, [maxFovDeg]), and [onZoomed] is told when a pinch ends, so that it can be saved.
      */
     var fovDeg = DEFAULT_FOV_DEG
     var onZoomed: (() -> Unit)? = null
@@ -229,7 +233,30 @@ class SkyView(context: Context) : View(context) {
             crosshairFraction.isNaN() || abs(target - crosshairFraction) < 5e-4f -> target
             else -> { markActive(); crosshairFraction + (target - crosshairFraction) * (1 - exp(-dt / 0.06)).toFloat() }
         }
-        proj.configure(dr, du, df, width, height, fovDeg, crosshairFraction)
+        clampZoom()
+        proj.configure(dr, du, df, width, height, fovDeg, crosshairFraction, lens)
+    }
+
+    private val currentFraction get() = if (crosshairFraction.isNaN()) horizonPlace.fraction else crosshairFraction
+
+    /**
+     * The widest zoom [lens] allows on this view with the crosshair [fraction] of the way down ([SkyLens.maxFovDeg]): 140°, or less, so that
+     * no corner of the screen is more than 140° from the crosshair.
+     */
+    fun maxFovDeg(fraction: Float = currentFraction): Double {
+        if (width == 0 || height == 0) return SkyLens.MAX_FOV_DEG
+        return lens.maxFovDeg(min(width, height), SkyProjection.cornerPx(width, height, width / 2f, height * fraction))
+    }
+
+    /**
+     * Keeps [fovDeg] within what a pinch can reach through [lens] with the crosshair [fraction] of the way down (where it is, or where a new
+     * [horizonPlace] takes it); true if it had to be pulled in, so that the caller can save it.
+     */
+    fun clampZoom(fraction: Float = currentFraction): Boolean {
+        val v = fovDeg.coerceIn(SkyLens.MIN_FOV_DEG, maxOf(SkyLens.MIN_FOV_DEG, maxFovDeg(fraction)))
+        if (v == fovDeg) return false
+        fovDeg = v
+        return true
     }
 
     private fun polyline(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)
@@ -344,7 +371,7 @@ class SkyView(context: Context) : View(context) {
     private val drag = DragTracker()
     private val scaler = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(d: ScaleGestureDetector): Boolean {
-            fovDeg = (fovDeg / d.scaleFactor).coerceIn(15.0, 140.0); invalidate(); return true
+            fovDeg = (fovDeg / d.scaleFactor).coerceIn(SkyLens.MIN_FOV_DEG, maxOf(SkyLens.MIN_FOV_DEG, maxFovDeg())); invalidate(); return true
         }
 
         override fun onScaleEnd(d: ScaleGestureDetector) { onZoomed?.invoke() }

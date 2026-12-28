@@ -11,6 +11,20 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### A choice of projection
+
+- **Added:** "Projection" in the Sky view's side menu (saved under the new key `projection`, *Rectilinear* until chosen): *Rectilinear*
+  (gnomonic, as before), *Stereographic*, *Fisheye* (equidistant) and *Equal area* (Lambert), each with a line saying what it keeps true
+  (`ui/sky/SkyLens.kt`, a new icon). All four keep the direction from the crosshair, so the edge arrows, the arrow to a target and the taps
+  are unchanged. Through the three new ones a great circle is a curve, so a line longer than 3° is drawn in pieces of 2°, and what is
+  drawn is the cap of directions 5° past the screen's farthest corner, where lines are cut (`SkyProjection.line`, `polyline`). The ground
+  is the part of that cap below the horizon, one outline filled as a path (`ui/sky/LensGround.kt`); the CMB mesh puts every vertex where
+  the lens does and draws the tiles with a vertex inside the cap, so the point right behind is never in one; the Moon, the Andromeda
+  Galaxy and the landmarks take their size from the lens. A pinch reaches 140°, or less where a corner of the screen would be more than
+  140° from the crosshair (on a tall phone about 98° for Fisheye and 77° for Equal area), and choosing such a lens pulls the zoom in.
+  Rectilinear draws as before. `--es projection fisheye` sets it for a start from the command line. 22 new tests, among them the ground
+  checked point by point for the three lenses.
+
 ### Where the crosshair sits
 
 - **Changed:** the Sky view's crosshair, the centre of the projection and where the phone points, is 60 % of the way down the screen at

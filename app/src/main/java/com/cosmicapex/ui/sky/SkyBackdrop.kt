@@ -2,6 +2,7 @@ package com.cosmicapex.ui.sky
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
@@ -11,7 +12,6 @@ import com.cosmicapex.astro.StarFacts
 import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.common.EnuCache
-import com.cosmicapex.ui.common.NearClip
 import kotlin.math.max
 
 /**
@@ -32,6 +32,9 @@ class SkyBackdrop(
     private val zenithDir = Vec3(0.0, 0.0, 1.0)
 
     private val ground = GroundFill()
+    private val lensGround = LensGround()
+    private val groundPath = Path()
+    private val groundAt = FloatArray(2)
 
     // Each star's colour by distance (StarDistanceColour), from its Hipparcos parallax; white for a star without one (none of today's list).
     private val distanceColours = IntArray(Stars.all.size) { i ->
@@ -65,11 +68,14 @@ class SkyBackdrop(
 
     fun drawConstellations(c: Canvas, frame: LocalFrame) {
         paints.line.color = 0x4796AAFF; paints.line.strokeWidth = 1 * dp
-        for ((a, b) in Stars.lines) {
-            val seg = NearClip.segment(frame.toEnu(a.dir), frame.toEnu(b.dir), proj.forward, proj.zNear) ?: continue
-            val p = proj.projectClipped(seg.first); val q = proj.projectClipped(seg.second)
-            c.drawLine(p[0], p[1], q[0], q[1], paints.line)
+        if (proj.lens == SkyLens.RECTILINEAR) {
+            for ((a, b) in Stars.lines) proj.line(c, frame.toEnu(a.dir), frame.toEnu(b.dir), paints.line)
+            return
         }
+        // through the other lenses the lines are curves of a few pieces each: one path, one call
+        val path = paints.path; path.reset()
+        for ((a, b) in Stars.lines) proj.lineInto(path, frame.toEnu(a.dir), frame.toEnu(b.dir))
+        c.drawPath(path, paints.line)
 
     }
 
@@ -148,8 +154,12 @@ class SkyBackdrop(
 
     }
 
-    /** The ground below the horizon: one translucent rectangle, turned so that its edge lies on the horizon line (see [GroundFill]). */
+    /**
+     * The ground below the horizon: through the rectilinear lens one translucent rectangle, turned so that its edge lies on the horizon line
+     * ([GroundFill]); through the other lenses, where the horizon is a curve, the outline of the ground that [LensGround] finds.
+     */
     fun drawGround(c: Canvas) {
+        if (proj.lens != SkyLens.RECTILINEAR) { drawLensGround(c); return }
         ground.update(proj.right.z, proj.up.z, proj.forward.z, proj.focal, proj.cx.toDouble(), proj.cy.toDouble(), proj.width, proj.height)
         paints.fill.shader = null; paints.fill.color = 0x8C12281E.toInt()
         when (ground.kind) {
@@ -160,6 +170,28 @@ class SkyBackdrop(
                 c.rotate(ground.angleDeg)
                 c.drawRect(ground.left, 0f, ground.right, ground.bottom, paints.fill)
                 c.restore()
+            }
+        }
+    }
+
+    private fun drawLensGround(c: Canvas) {
+        lensGround.update(proj.right, proj.up, proj.forward, proj.zNear)
+        paints.fill.shader = null; paints.fill.color = 0x8C12281E.toInt()
+        when (lensGround.kind) {
+            LensGround.ALL -> c.drawRect(0f, 0f, proj.width.toFloat(), proj.height.toFloat(), paints.fill)
+            LensGround.LOOP, LensGround.RING -> {
+                val path = groundPath; path.reset()
+                path.fillType = if (lensGround.kind == LensGround.RING) Path.FillType.EVEN_ODD else Path.FillType.WINDING
+                val pts = lensGround.points
+                for (i in 0 until lensGround.size) {
+                    proj.projectInto(pts[3 * i], pts[3 * i + 1], pts[3 * i + 2], groundAt)
+                    if (i == 0 || i == lensGround.secondStart) {
+                        if (i > 0) path.close()
+                        path.moveTo(groundAt[0], groundAt[1])
+                    } else path.lineTo(groundAt[0], groundAt[1])
+                }
+                path.close()
+                c.drawPath(path, paints.fill)
             }
         }
     }

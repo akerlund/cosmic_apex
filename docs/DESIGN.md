@@ -71,6 +71,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The planets' paths across the sky for today (fainter; the selected one brighter) and a light pulse along each planet's orbit (Sky view)
 - [x] Times on paths: the hours, rises and sets on every path that is drawn, or only on the chosen body's (a switch in the side menu)
 - [x] Where the crosshair sits: in the middle, 60 % or 70 % down, so that the horizon is lower when you point at it (the side menu's Horizon)
+- [x] A choice of projection for the Sky view: rectilinear, stereographic, fisheye or equal area (the side menu's Projection)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
 - [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
@@ -256,11 +257,15 @@ such restrictions.
 
 ## Rendering and UI
 
-The sky is drawn with a gnomonic projection, the same geometry as a camera lens, so that constellation lines stay straight. The centre of
+The sky is drawn through one of four azimuthal projections, chosen in the side menu's *Projection* (`ui/sky/SkyLens.kt`): *Rectilinear*
+(gnomonic, the same geometry as a camera lens, so that constellation lines stay straight; the default), *Stereographic* (shapes true
+everywhere), *Fisheye* (every degree as long) and *Equal area* (every part of the sky its true area). Each keeps the direction from the
+crosshair, so the edge arrows and the taps are the same through all of them. The centre of
 the projection is the crosshair, where the phone points: in the middle across and 50, 60 or 70 % down the screen (the side menu's
 *Horizon*, *Low* at first), so that pointing at the horizon puts it low and leaves the screen to the sky, with or without the sensors.
 The default field of view is 60° across the shorter side (90° made the long side of a tall phone about 129° and stretched its ends about
-five times), and you can pinch to zoom between 15° and 140°; the last pinch is saved.
+five times), and you can pinch to zoom between 15° and 140°, or less through a lens that would bring a corner of the screen more than
+140° from the crosshair (about 98° for Fisheye and 77° for Equal area on a tall phone); the last pinch is saved.
 
 The layers are drawn in this order:
 
@@ -291,8 +296,11 @@ The layers are drawn in this order:
    or empty sky closes it
 
 Lines are clipped against the camera's near plane before they are projected (`ui/common/NearClip.kt`), so that nothing
-vanishes when parts of it lie beside or behind the camera plane. The ground needs no clipping: it is the half of the screen below the horizon line,
-drawn as one rotated rectangle (`ui/sky/GroundFill.kt`), and the planets' dotted orbits are dots computed inside the screen (`ui/sky/DotLine.kt`),
+vanishes when parts of it lie beside or behind the camera plane; through the other lenses a line is cut where it leaves the cap of
+directions round the screen, and one longer than 3° is drawn in pieces of 2°, as a great circle is then a curve. The ground needs no
+clipping: through the rectilinear lens it is the half of the screen below the horizon line, drawn as one rotated rectangle
+(`ui/sky/GroundFill.kt`), and through the others the part of the cap below the horizon, one outline filled as a path (`ui/sky/LensGround.kt`);
+the CMB mesh draws the tiles with a vertex inside the cap. The planets' dotted orbits are dots computed inside the screen (`ui/sky/DotLine.kt`),
 because a path the graphics card cannot draw directly is filled on the processor on every frame. The measurements are in `docs/PERFORMANCE.md`.
 
 | Vector | Colour |
@@ -351,9 +359,10 @@ Interaction:
   opened by hand in Sky stays.
 - The Sky view's side menu (`ui/sidemenu/`) lies along the left edge, between the top bar and the bottom menu (above the key of the
   stars' colours when it is shown), and slides in from the left in 150 ms. Its first column is 56 dp wide, one 48 dp row per icon: Stars,
-  Constellations, Milky Way, Deep sky, Planets, Sun and Moon paths, Times on paths, Grid, Horizon, Object info and the CMB layer. A lit icon is turquoise with a
+  Constellations, Milky Way, Deep sky, Planets, Sun and Moon paths, Times on paths, Grid, Horizon, Projection, Object info and the CMB layer. A lit icon is turquoise with a
   dot under it, one that is off is dimmed without the dot, and one with a second column has a chevron. Stars (with By distance), Planets
-  (with Planets' paths), Grid (with Ground and Compass), Horizon (Middle, Low, Lower) and the CMB layer (Auto, On, Off) open a second column beside their icon, 170 dp
+  (with Planets' paths), Grid (with Ground and Compass), Horizon (Middle, Low, Lower), Projection (Rectilinear, Stereographic, Fisheye,
+  Equal area) and the CMB layer (Auto, On, Off) open a second column beside their icon, 170 dp
   wide (wider for large text, up to 260 dp); the others switch at once and say so for 1.5 s in a note beside the icon
   ("Constellations · off"), and an open second column closes first. Both columns scroll when they do not fit. The menu's whole area takes its taps, and so do the top bar, the card
   and the message, so that no tap there reaches the sky.

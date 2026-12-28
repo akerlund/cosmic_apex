@@ -10,7 +10,6 @@ import com.cosmicapex.astro.Moon
 import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.SunTimes
 import com.cosmicapex.astro.Vec3
-import com.cosmicapex.ui.common.NearClip
 import com.cosmicapex.ui.labels.Box
 import java.time.Instant
 import java.time.ZoneId
@@ -113,9 +112,6 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
         val light = planet && !sel
         paints.line.pathEffect = null; paints.line.strokeCap = Paint.Cap.ROUND
         for (i in 0 until pts.size - 1) {
-            val seg = NearClip.segment(pts[i], pts[i + 1], proj.forward, proj.zNear) ?: continue
-            val p = proj.projectClipped(seg.first); val q = proj.projectClipped(seg.second)
-            if (hypot(q[0] - p[0], q[1] - p[1]) > proj.width) continue
             val above = pts[i].z + pts[i + 1].z > 0
             val future = i + 1 > nowF
             val a = when {
@@ -126,7 +122,7 @@ class SkyDayPaths(private val proj: SkyProjection, private val paints: SkyPaints
             }
             paints.line.color = (a shl 24) or warm
             paints.line.strokeWidth = (if (above && future) (if (light) 1.8f else 2.6f) else (if (light) 1.1f else 1.6f)) * dp
-            c.drawLine(p[0], p[1], q[0], q[1], paints.line)
+            proj.line(c, pts[i], pts[i + 1], paints.line, proj.width.toFloat())
         }
         paints.line.strokeCap = Paint.Cap.BUTT
 

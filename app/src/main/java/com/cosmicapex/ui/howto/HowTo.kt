@@ -43,7 +43,7 @@ enum class HowToStep(val title: String, val inSpace: Boolean, val target: Target
             MOTIONS -> "Each coloured orb is one way we move, from the Earth\u2019s spin to the Local Group. Tap it or its label for its card."
             AIM_THERE -> if (c.sensorsOn) "Each card tells what it is. Aim there shows the way: an arrow at the ring points where to turn the phone."
             else "Each card tells what it is. Aim there turns the view to it, and Close puts the card away."
-            SIDE_MENU -> "Tap the open sky for what is drawn: stars, constellations, planets, the grid and more. Tap an icon to switch it or see more."
+            SIDE_MENU -> "Tap the open sky for what is drawn, the times on the paths, where the horizon sits and the projection. Tap an icon to switch it or see more."
             MENU -> "Vectors: show or hide each motion. Search: find anything by name. Settings: labels, How to use and About."
             VIEWS -> "Sky shows directions from where you stand; Space shows the same motions as arrows, seen from outside. Tap to switch."
             LEVELS -> "Tap a level to fly from the Earth out to the cosmos. Drag to turn, pinch to zoom."

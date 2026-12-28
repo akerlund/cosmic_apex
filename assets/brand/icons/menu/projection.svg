@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.16" stroke-linecap="round" stroke-linejoin="round">
+  <title>Projection</title>
+  <path d="M4 4Q12 1.6 20 4Q22.4 12 20 20Q12 22.4 4 20Q1.6 12 4 4Z"/>
+  <path d="M9.3 2.94Q8.1 12 9.3 21.06M14.7 2.94Q15.9 12 14.7 21.06"/>
+  <path d="M2.94 9.3Q12 8.1 21.06 9.3M2.94 14.7Q12 15.9 21.06 14.7"/>
+</svg>

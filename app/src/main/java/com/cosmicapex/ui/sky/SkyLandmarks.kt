@@ -51,7 +51,7 @@ class SkyLandmarks(
             val p = proj.project(e) ?: continue
             val dim = if (e.z < 0) 0.45f else 1f
             val sel = selected == lm.id
-            val rPx = if (lm.sizeDeg > 0) (proj.focal * tan(lm.sizeDeg / 2 * DEG) / (e dot proj.forward)).toFloat() else 0f
+            val rPx = if (lm.sizeDeg > 0) (proj.pxPerRad(e) * tan(lm.sizeDeg / 2 * DEG)).toFloat() else 0f
             val reach = max(rPx, 12 * dp) + 40 * dp
             if (p[0] < -reach || p[0] > proj.width + reach || p[1] < -reach || p[1] > proj.height + reach) continue
 
@@ -162,7 +162,7 @@ class SkyLandmarks(
      */
     private fun drawMoon(c: Canvas, ctx: Ctx, p: FloatArray, e: Vec3, dim: Float): Float {
         val dist = Moon.topocentricDistanceKm(ctx)
-        val rTrue = (proj.focal * tan(Moon.angularDiameterDeg(dist) / 2 * DEG) / (e dot proj.forward)).toFloat()
+        val rTrue = (proj.pxPerRad(e) * tan(Moon.angularDiameterDeg(dist) / 2 * DEG)).toFloat()
         val r = max(rTrue, 9 * dp)
         val sun = ctx.frame.toEnu(Astro.fromEcliptic(ctx.sunLonDeg))
         val toSun = (sun - e * (sun dot e)).normalized()

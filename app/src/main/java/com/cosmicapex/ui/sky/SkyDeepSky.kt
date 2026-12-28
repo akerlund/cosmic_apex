@@ -17,6 +17,7 @@ import com.cosmicapex.astro.LocalFrame
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
+import com.cosmicapex.ui.cmb.CmbMesh
 import com.cosmicapex.ui.cmb.CmbVisibility
 import com.cosmicapex.ui.common.Colors
 import com.cosmicapex.ui.common.EnuCache
@@ -69,7 +70,8 @@ class SkyDeepSky(
             val e = frame.toEnu(equatorialAxes[k])
             cmbRot[k] = e dot proj.right; cmbRot[3 + k] = e dot proj.up; cmbRot[6 + k] = e dot proj.forward
         }
-        layer.draw(c, a * CmbLayer.OPACITY, cmbRot, proj.cx, proj.cy, proj.focal, 3f * max(proj.width, proj.height))
+        val front = if (proj.lens == SkyLens.RECTILINEAR) CmbMesh.FRONT else proj.zNear
+        layer.draw(c, a * CmbLayer.OPACITY, cmbRot, proj.cx, proj.cy, proj.focal, 3f * max(proj.width, proj.height), proj.lens, front)
     }
 
     /**
@@ -85,7 +87,7 @@ class SkyDeepSky(
             for (i in 0 until enus.size - 1) {  // the last point (360°) is the same as the first
                 val e = enus[i]
                 val p = proj.project(e) ?: continue
-                val rad = min((proj.focal * tan(halfRad) / (e dot proj.forward)).toFloat(), maxR)
+                val rad = min((proj.pxPerRad(e) * tan(halfRad)).toFloat(), maxR)
                 if (p[0] < -rad || p[0] > proj.width + rad || p[1] < -rad || p[1] > proj.height + rad) continue
                 val inten = Galaxy.bandIntensity(i * 3.0)
                 pMw.alpha = (255 * base * inten * (if (e.z < 0) 0.45 else 1.0)).toInt().coerceIn(0, 255)
@@ -137,7 +139,7 @@ class SkyDeepSky(
         val moonEnu = frame.toEnu(moonDir)
         val pm = proj.project(moonEnu)
         if (pm != null) {
-            val mr = (proj.focal * tan(Andromeda.MOON_DEG / 2 * DEG) / (moonEnu dot proj.forward)).toFloat()
+            val mr = (proj.pxPerRad(moonEnu) * tan(Andromeda.MOON_DEG / 2 * DEG)).toFloat()
             if (mr >= 2 * dp) {
                 paints.line.color = (0xFFE8ECFF.toInt() and 0x00FFFFFF) or ((140 * dim).toInt() shl 24)
                 paints.line.strokeWidth = 1 * dp; paints.line.pathEffect = paints.dash

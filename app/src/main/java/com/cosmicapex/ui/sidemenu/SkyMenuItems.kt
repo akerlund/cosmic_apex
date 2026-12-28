@@ -4,6 +4,7 @@ import com.cosmicapex.R
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
+import com.cosmicapex.ui.sky.SkyLens
 
 /**
  * What the side menu of the Sky view changes. MainActivity implements it: each setter applies the choice to the view and saves it.
@@ -16,6 +17,7 @@ interface SkyMenuModel {
     var sunAndMoonPaths: Boolean
     var pathTimes: Boolean
     var horizon: HorizonPlace
+    var lens: SkyLens
     var objectInfo: Boolean
     var cmb: CmbChoice
 }
@@ -29,6 +31,7 @@ object SkyMenuItems {
     const val PLANETS = "planets"
     const val GRID = "grid"
     const val HORIZON = "horizon"
+    const val PROJECTION = "projection"
     const val CMB = "cmb"
 
     fun build(m: SkyMenuModel): List<SideMenuItem> {
@@ -66,6 +69,12 @@ object SkyMenuItems {
                 HORIZON, "Horizon", R.drawable.ic_menu_horizon,
                 HorizonPlace.entries.map { SideMenuItem.Option(it.name.lowercase(), it.label, it.help) },
                 { m.horizon.name.lowercase() }, { id -> m.horizon = HorizonPlace.parse(id) },
+            ) { true },
+            // nor has how the sky is laid onto the screen
+            SideMenuItem.Choice(
+                PROJECTION, "Projection", R.drawable.ic_menu_projection,
+                SkyLens.entries.map { SideMenuItem.Option(it.name.lowercase(), it.label, it.help) },
+                { m.lens.name.lowercase() }, { id -> m.lens = SkyLens.parse(id) },
             ) { true },
             SideMenuItem.Toggle("object_info", "Object info", R.drawable.ic_menu_object_info, { m.objectInfo }, { m.objectInfo = it }),
             SideMenuItem.Choice(

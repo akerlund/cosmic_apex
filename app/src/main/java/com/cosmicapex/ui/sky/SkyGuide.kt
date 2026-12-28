@@ -45,7 +45,7 @@ class SkyGuide(private val dp: Float, private val paints: SkyPaints, private val
             return true
         }
         val target = f(ctx) ?: return false
-        val onScreen = target dot proj.forward > 0.02 &&
+        val onScreen = proj.inFront(target) &&
             run { proj.projectInto(target, at); at[0] in 0f..proj.width.toFloat() && at[1] in 0f..proj.height.toFloat() }
         val off = if (onScreen) hypot(at[0] - cx, at[1] - cy) else Float.MAX_VALUE
         if (off <= RING_DP * dp) { foundAtSec = tSec; return true }

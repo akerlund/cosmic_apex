@@ -3,6 +3,7 @@ package com.cosmicapex.ui.sidemenu
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
+import com.cosmicapex.ui.sky.SkyLens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +20,7 @@ class SkyMenuItemsTest {
         override var sunAndMoonPaths = true
         override var pathTimes = true
         override var horizon = HorizonPlace.DEFAULT
+        override var lens = SkyLens.DEFAULT
         override var objectInfo = true
         override var cmb = CmbChoice.AUTO
     }
@@ -29,12 +31,15 @@ class SkyMenuItemsTest {
     private fun toggle(id: String) = all().filterIsInstance<SideMenuItem.Toggle>().single { it.id == id }
     private fun item(id: String) = items.single { it.id == id }
 
-    @Test fun elevenIconsInTheOrderOfThePlan() {
+    @Test fun twelveIconsInTheOrderOfThePlan() {
         assertEquals(
-            listOf("stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "path_times", "grid", "horizon", "object_info", "cmb"),
+            listOf(
+                "stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "path_times", "grid", "horizon", "projection",
+                "object_info", "cmb",
+            ),
             items.map { it.id },
         )
-        assertEquals(setOf("stars", "planets", "grid", "horizon", "cmb"), SkyMenuItems.columns(items))
+        assertEquals(setOf("stars", "planets", "grid", "horizon", "projection", "cmb"), SkyMenuItems.columns(items))
     }
 
     @Test fun everyIdIsUniqueAndEveryRowHasAnIconAndAName() {
@@ -58,7 +63,7 @@ class SkyMenuItemsTest {
             "lat", "lon", "unit", "aim_info", "sun_path", "planet_paths", "stars_by_distance", "sky_fov", "labels", "label_placement", "how_to_offered", "cmb",
         )
         for (l in SkyLayer.entries) assertFalse(l.key, l.key in old)
-        assertFalse("path_times" in old); assertFalse("horizon" in old)
+        assertFalse("path_times" in old); assertFalse("horizon" in old); assertFalse("projection" in old)
         assertFalse(SkyLayer.entries.any { it.key == "path_times" })
     }
 
@@ -91,6 +96,15 @@ class SkyMenuItemsTest {
         assertEquals("low", hz.chosen()); assertTrue(hz.isLit())
         hz.pick("lower"); assertEquals(HorizonPlace.LOWER, m.horizon); assertEquals("lower", hz.chosen())
         hz.pick("middle"); assertEquals(HorizonPlace.MIDDLE, m.horizon); assertTrue(hz.isLit())
+    }
+
+    @Test fun theProjectionHasItsFourChoicesAndIsAlwaysLit() {
+        val p = item("projection") as SideMenuItem.Choice
+        assertEquals(listOf("rectilinear", "stereographic", "fisheye", "equal_area"), p.options.map { it.id })
+        assertEquals(SkyLens.DEFAULT.name.lowercase(), p.chosen()); assertTrue(p.isLit())
+        p.pick("fisheye"); assertEquals(SkyLens.FISHEYE, m.lens); assertEquals("fisheye", p.chosen())
+        p.pick("equal_area"); assertEquals(SkyLens.EQUAL_AREA, m.lens); assertTrue(p.isLit())
+        for (o in p.options) assertTrue(o.id, o.help.isNotBlank())
     }
 
     @Test fun theMicrowaveBackgroundHasItsThreeChoicesAndIsLitUnlessOff() {

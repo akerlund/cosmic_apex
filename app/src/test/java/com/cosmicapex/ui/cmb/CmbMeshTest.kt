@@ -2,6 +2,7 @@ package com.cosmicapex.ui.cmb
 
 import com.cosmicapex.astro.LocalFrame
 import com.cosmicapex.astro.Vec3
+import com.cosmicapex.ui.sky.SkyLens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -214,6 +215,54 @@ class CmbMeshTest {
         }
         // the test is only worth anything if the old mesh really had the fault in these views
         assertTrue("old mesh: $viewsWithAGhostInTheOldMesh of 200 views", viewsWithAGhostInTheOldMesh >= 190)
+    }
+
+    @Test fun throughAnotherLensEveryVertexLandsWhereTheLensPutsIt() {
+        val rnd = java.util.Random(5L)
+        for (lens in listOf(SkyLens.STEREOGRAPHIC, SkyLens.FISHEYE, SkyLens.EQUAL_AREA)) repeat(5) {
+            val rot = randomView(rnd)
+            CmbMesh.project(dirs, rot, 540f, 1440f, 400.0, 1e7f, out, lens)
+            var checked = 0
+            for (v in 0 until CmbMesh.VERTICES) {
+                val x = dirs[v * 3]; val y = dirs[v * 3 + 1]; val z = dirs[v * 3 + 2]
+                val r = rot[0] * x + rot[1] * y + rot[2] * z
+                val u = rot[3] * x + rot[4] * y + rot[5] * z
+                val f = rot[6] * x + rot[7] * y + rot[8] * z
+                if (f < Math.cos(Math.toRadians(173.0))) continue              // never drawn (see below)
+                val s = lens.scale(r, u, f, 400.0)
+                assertEquals("$lens vertex $v", 540.0 + s * r, out[v * 2].toDouble(), 1e-2)
+                assertEquals("$lens vertex $v", 1440.0 - s * u, out[v * 2 + 1].toDouble(), 1e-2)
+                checked++
+            }
+            assertTrue(checked > CmbMesh.VERTICES * 0.9)
+        }
+    }
+
+    @Test fun throughAnotherLensATileIsDrawnWhenAVertexIsInsideTheCapAndThenNeverReachesTheAntipode() {
+        val rnd = java.util.Random(11L)
+        var drawnTiles = 0
+        for (view in 0 until 200) {
+            val rot = randomView(rnd)
+            val capDeg = 10 + 135 * rnd.nextDouble()                            // as wide as a lens draws: at most 145°
+            val capCos = Math.cos(Math.toRadians(capDeg))
+            for (ty in 0 until CmbMesh.TILES_Y) for (tx in 0 until CmbMesh.TILES_X) {
+                var anyInside = false; var farthest = 1.0
+                for (b in 0 until CmbMesh.TILE_SIDE) for (a in 0 until CmbMesh.TILE_SIDE) {
+                    val v = tileVertex(tx, ty, a, b)
+                    val f = rot[6] * dirs[v * 3] + rot[7] * dirs[v * 3 + 1] + rot[8] * dirs[v * 3 + 2]
+                    if (f > capCos) anyInside = true
+                    farthest = minOf(farthest, f)
+                }
+                val drawn = CmbMesh.tileVisible(dirs, rot, tx, ty, capCos)
+                assertEquals("view $view, tile $tx/$ty", anyInside, drawn)
+                if (drawn) {
+                    drawnTiles++
+                    // within 173° of the view's axis (145° and a tile's 28°): the point right behind is never in a tile that is drawn
+                    assertTrue("view $view, tile $tx/$ty: ${Math.toDegrees(Math.acos(farthest))}°", farthest > Math.cos(Math.toRadians(173.5)))
+                }
+            }
+        }
+        assertTrue(drawnTiles > 1000)
     }
 
     @Test fun aboutHalfTheTilesAreDrawnForATypicalView() {

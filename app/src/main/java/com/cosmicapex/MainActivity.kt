@@ -79,6 +79,7 @@ import com.cosmicapex.ui.sky.CameraLimits
 import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyBackdrop
 import com.cosmicapex.ui.sky.SkyLayer
+import com.cosmicapex.ui.sky.SkyLens
 import com.cosmicapex.ui.sky.SkyView
 import com.cosmicapex.ui.space.SpaceStops
 import com.cosmicapex.ui.space.SpaceView
@@ -224,6 +225,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showSunPath = settings.showSunPath
         sky.pathTimes = settings.pathTimes
         sky.horizonPlace = settings.horizonPlace
+        sky.lens = settings.lens
         sky.showPlanetPaths = settings.showPlanetPaths
         sky.starsByDistance = settings.starsByDistance
         for (l in SkyLayer.entries) sky.layers[l] = settings.layer(l)
@@ -1246,7 +1248,18 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             set(v) { sky.pathTimes = v; settings.pathTimes = v; sky.invalidate() }
         override var horizon: HorizonPlace
             get() = sky.horizonPlace
-            set(v) { sky.horizonPlace = v; settings.horizonPlace = v; sky.invalidate() }
+            set(v) {
+                sky.horizonPlace = v; settings.horizonPlace = v
+                if (sky.clampZoom(v.fraction)) settings.skyFovDeg = sky.fovDeg  // a crosshair lower down brings the far corner farther out
+                sky.invalidate()
+            }
+        override var lens: SkyLens
+            get() = sky.lens
+            set(v) {
+                sky.lens = v; settings.lens = v
+                if (sky.clampZoom()) settings.skyFovDeg = sky.fovDeg       // a lens with a lower widest zoom pulls it in, and that is kept
+                sky.invalidate()
+            }
         override var objectInfo: Boolean
             get() = sky.showAimBox
             set(v) { sky.showAimBox = v; settings.showAimBox = v; sky.invalidate() }

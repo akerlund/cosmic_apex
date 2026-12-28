@@ -7,6 +7,7 @@ import android.os.SystemClock
 import com.cosmicapex.DebugLog
 import com.cosmicapex.astro.CmbMap
 import com.cosmicapex.ui.common.OneShotLoad
+import com.cosmicapex.ui.sky.SkyLens
 import java.io.InputStream
 
 /**
@@ -71,14 +72,19 @@ class CmbLayer {
     /**
      * @param rot nine numbers: the rows are the view's right, up and forward directions, each written in equatorial x, y, z
      * @param reach distance in pixels to which directions at or behind the picture plane are pushed
+     * @param lens the Sky view's projection ([CmbMesh.project]); the Space view keeps the perspective
+     * @param front the forward component a tile needs a vertex above to be drawn ([CmbMesh.tileVisible]): the cap's cosine for another lens
      */
-    fun draw(c: Canvas, alpha: Float, rot: DoubleArray, cx: Float, cy: Float, focal: Double, reach: Float) {
+    fun draw(
+        c: Canvas, alpha: Float, rot: DoubleArray, cx: Float, cy: Float, focal: Double, reach: Float,
+        lens: SkyLens = SkyLens.RECTILINEAR, front: Double = CmbMesh.FRONT,
+    ) {
         val bitmaps = loader.result?.tiles ?: return
         if (alpha <= 0.01f) return
-        CmbMesh.project(dirs, rot, cx, cy, focal, reach, verts)
+        CmbMesh.project(dirs, rot, cx, cy, focal, reach, verts, lens)
         paint.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
         for (ty in 0 until CmbMesh.TILES_Y) for (tx in 0 until CmbMesh.TILES_X) {
-            if (!CmbMesh.tileVisible(dirs, rot, tx, ty)) continue
+            if (!CmbMesh.tileVisible(dirs, rot, tx, ty, front)) continue
             CmbMesh.copyTile(verts, tx, ty, tileVerts)
             c.drawBitmapMesh(bitmaps[ty * CmbMesh.TILES_X + tx], CmbMesh.TILE_CELLS, CmbMesh.TILE_CELLS, tileVerts, 0, null, 0, paint)
         }
