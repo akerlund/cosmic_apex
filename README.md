@@ -305,17 +305,17 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   another edge they fade out where they are and in at the new place, so they never cross the middle of the screen (`LabelMotion`).
 - **The Sun's path today** is drawn across the sky: the Sun's real way for your place and for the whole local day, from the same Sun position
   as the marker (not the yearly path along the ecliptic). It is bright from the Sun onwards, with an arrowhead a little ahead of the Sun
-  that points the way it goes, dimmer behind it and faint below the horizon. When the Sun is the object in the crosshair or the one you
-  tapped, the hours are marked along the path above the horizon, and the moments of sunrise (↑) and sunset (↓) are shown where it crosses
-  the horizon. A switch in the side menu ("Sun and Moon paths") turns it off together with the Moon's (saved). Only in the Sky view.
+  that points the way it goes, dimmer behind it and faint below the horizon. The hours are marked along the path above the horizon, and
+  the moments of sunrise (↑) and sunset (↓) are shown where it crosses the horizon (see "Times on paths" below). A switch in the side menu
+  ("Sun and Moon paths") turns it off together with the Moon's (saved). Only in the Sky view.
 - **The Moon's path** is drawn the same way, in the Moon's pale colour, but over its current pass and not the calendar day: the Moon rises
   some 50 minutes later each day, so midnight would often cut its arc before it sets. The pass runs for 26 hours from the whole hour before
   its last rise or set (`DayPath.moonPass`): with the Moon up you see where it rose and where it will set, tomorrow morning too; with it
   down, where it set and where it will rise. A new pass begins at the next rise or set. Every rise and set comes from one set of samples
   fixed in time (every 10 minutes since the epoch, against the limit for the Moon's distance at each), so a pass is the same whenever it
   is built: an app started at a moment shows what one already running shows. The path is its topocentric position every 10
-  minutes, so it passes through the marker and does not close on itself (the Moon moves about 13° a day against the stars). When the Moon
-  is the object in the crosshair or the one you tapped, the hours are marked and moonrise (↑) and moonset (↓) are shown, by the upper limb
+  minutes, so it passes through the marker and does not close on itself (the Moon moves about 13° a day against the stars). The hours are
+  marked along it and moonrise (↑) and moonset (↓) are shown, by the upper limb
   as the USNO defines them: the centre 34′ of refraction plus the Moon's apparent radius below the horizon, seen from your place. Across
   the five tested cases, moonrise and moonset differ from the USNO by at most 3.1 minutes, ranging from 3.06 minutes early to 0.57
   minutes late, mostly because the sky leaves out precession (see "Precession" below). A calendar day without a rise or a set does not
@@ -327,8 +327,15 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   that seven of them do not drown it (`drawDayPath`, shared with the Sun's path). The path is the planet's real way across your sky for the
   local day: its own position at every 10 minutes (so it passes exactly through the marker, even for a planet that moves a degree in a day),
   bright from the planet onwards, dim behind it, faint below the horizon. When a planet is the object in the crosshair or the one you tapped, its
-  path is as bright as the Sun's, with an arrowhead, the hours along it and the moments it rises (↑) and sets (↓), where it crosses the altitude
-  −34′ (a point source on the horizon, `DayPath`). Checked against JPL Horizons within 2.4 minutes for all seven (docs/SOURCES.md).
+  path is as bright as the Sun's, with an arrowhead. The hours along it and the moments it rises (↑) and sets (↓), where it crosses the altitude
+  −34′ (a point source on the horizon, `DayPath`), are written as on the Sun's path. Checked against JPL Horizons within 2.4 minutes for all
+  seven (docs/SOURCES.md).
+- **Times on paths** (a switch in the side menu, on at first, saved): the hours and the rises and sets are written on every path that is
+  drawn, the Sun's, the Moon's and the planets', wherever you look. With it off they are written only on the chosen body's path: the one in
+  the crosshair or tapped, or the Moon while its card is open. The chosen body's times come first and are the brightest; then the Sun's,
+  the Moon's and the planets', a little dimmer. A time that would overlap one already written, or lie under the side menu, is left out,
+  and its dot or ring is drawn all the same (`SkyDayPaths.drawTimes`, `PathTimeSlots`). The times are written once every path is drawn, and
+  what they say is made when the path is, not on every frame.
 - **A light pulse runs along each planet's orbit** (`OrbitPulse`): a streak with a glowing ball at its head leaves the planet, runs a quarter of a lap
   the way the planet travels round the Sun, and fades, as the pulse along the ecliptic leaves the Sun. It follows the dotted orbit curve (the real orbit
   seen from Earth now, below), whose samples run in the direction of motion (a test checks that). The planets take turns: each pulses for 3 s every
@@ -687,19 +694,19 @@ slides in over 150 ms, at once with the system's animations off, and scrolls whe
 turquoise with a dot under it, one that is off is dimmed and has none, so the state does not rest on the colour alone. Top to bottom:
 *Stars* (a second column with the stars and *By distance*), *Constellations*, *Milky Way* (the band and the glow at the galactic
 centre), *Deep sky* (the Andromeda Galaxy's picture, the galaxies, nebulae, clusters, regions, black holes and other objects), *Planets*
-(with *Planets' paths*), *Sun and Moon paths*, *Grid* (a second column with the grid, the ground and the compass), *Object info* and the
+(with *Planets' paths*), *Sun and Moon paths*, *Times on paths*, *Grid* (a second column with the grid, the ground and the compass), *Object info* and the
 *Microwave background* (Auto, On, Off). The grid is the altitude circles, the ecliptic with its pulse, the poles, and the galactic plane
 while the Milky Way is off; the horizon, the Sun, the Moon and the motions' markers and arrows are always drawn. A tap on a switch in
 the first column shows its name and new state beside it for 1.5 s ("Constellations · off"); an icon with a second column has a small
 arrow and opens the column beside it, level with the icon (a switch in the first column closes an open second column first).
-Every choice is saved (new keys, on at first, for the eight layers; the
+Every choice is saved (new keys, on at first, for the eight layers and *Times on paths*; the
 four that were in Settings keep their keys). Switching a layer off lets go at once of what the info box, the crosshair or the arrow
 to a target had of it; a search for something in a hidden layer shows the layer again, and the message says so. The menu is never
 open with a card: a tap on the open sky closes the card first, and a card that opens closes the menu. Nothing behind the menu takes a
 touch, and no label is drawn under it: the left column is no choice while it is open, *Sides* uses the right column, and a label with
 no room is left out until there is (`ui/sidemenu/`, `ui/sky/SkyTapRule.kt`, `ui/sky/SkyLayer.kt`, unit tested). Back closes its second
 column, then the menu; a screen reader has the action "Show what is drawn" on the sky, and reads each icon with its state. The Space
-view has no side menu, and a phone on its side has it too, as it has no other menu. The eight new icons are made from the SVG files in
+view has no side menu, and a phone on its side has it too, as it has no other menu. The new icons are made from the SVG files in
 `assets/brand/icons/menu/` by `tools/svg_to_vector.py`.
 
 **The scale axis** at the bottom is logarithmic from 0.3 AU to 6 billion light-years, with a tick for every tenfold step and labelled
@@ -752,7 +759,8 @@ view's arrow to a target, then the Space view. With nothing open it leaves the a
 `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3` (stops 0–6), optionally with `--ef dist_ly`,
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
 `--ef az 137 --ef alt 26 --ef fov 70`. `--ez side_menu true` opens the side menu, and `--es side_column grid` with that second column (`stars`,
-`planets`, `grid` or `cmb`); neither does anything in Space or with a card open. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
+`planets`, `grid` or `cmb`); neither does anything in Space or with a card open. `--ez path_times false` writes the times only on the
+chosen body's path, without saving it. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
 `--es howto offer` shows its offer even when it was answered (the answer is then not saved). A start with any of these extras is for a
 screenshot, so the intro and the offer of How to use are left out; `--ez intro true` shows the intro all the same.
 
@@ -890,7 +898,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 792 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 797 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

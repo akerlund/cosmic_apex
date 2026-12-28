@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/menu/path-times.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M1.1 20.2Q12 14.05 22.9 20.2M5.81 17.02 6.29 18.76M18.19 17.02 17.71 18.76"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.16" />
+    <path
+        android:pathData="M6.4 8.4A5.6 5.6 0 1 0 17.6 8.4A5.6 5.6 0 1 0 6.4 8.4Z"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.16" />
+    <path
+        android:pathData="M12 5.2V8.4L14.3 9.8"
+        android:strokeColor="#FFE4EDFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.16" />
+</vector>

@@ -39,6 +39,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("sun_path", true)
         set(v) { prefs.edit().putBoolean("sun_path", v).apply() }
 
+    /** The hours and the times of rise and set on every path across the sky that is drawn, not only on the chosen body's; on until chosen otherwise. */
+    var pathTimes: Boolean
+        get() = prefs.getBoolean("path_times", true)
+        set(v) { prefs.edit().putBoolean("path_times", v).apply() }
+
     var showPlanetPaths: Boolean
         get() = prefs.getBoolean("planet_paths", true)
         set(v) { prefs.edit().putBoolean("planet_paths", v).apply() }

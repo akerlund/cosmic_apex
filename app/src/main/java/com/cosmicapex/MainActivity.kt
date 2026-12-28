@@ -221,6 +221,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.speedUnit = unit
         sky.showAimBox = settings.showAimBox
         sky.showSunPath = settings.showSunPath
+        sky.pathTimes = settings.pathTimes
         sky.showPlanetPaths = settings.showPlanetPaths
         sky.starsByDistance = settings.starsByDistance
         for (l in SkyLayer.entries) sky.layers[l] = settings.layer(l)
@@ -1236,6 +1237,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         override var sunAndMoonPaths: Boolean
             get() = sky.showSunPath
             set(v) { sky.showSunPath = v; settings.showSunPath = v; sky.invalidate() }
+        override var pathTimes: Boolean
+            get() = sky.pathTimes
+            set(v) { sky.pathTimes = v; settings.pathTimes = v; sky.invalidate() }
         override var objectInfo: Boolean
             get() = sky.showAimBox
             set(v) { sky.showAimBox = v; settings.showAimBox = v; sky.invalidate() }

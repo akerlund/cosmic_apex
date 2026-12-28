@@ -16,6 +16,7 @@ class SkyMenuItemsTest {
         override var starsByDistance = false
         override var planetPaths = true
         override var sunAndMoonPaths = true
+        override var pathTimes = true
         override var objectInfo = true
         override var cmb = CmbChoice.AUTO
     }
@@ -26,9 +27,9 @@ class SkyMenuItemsTest {
     private fun toggle(id: String) = all().filterIsInstance<SideMenuItem.Toggle>().single { it.id == id }
     private fun item(id: String) = items.single { it.id == id }
 
-    @Test fun nineIconsInTheOrderOfThePlan() {
+    @Test fun tenIconsInTheOrderOfThePlan() {
         assertEquals(
-            listOf("stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "grid", "object_info", "cmb"),
+            listOf("stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "path_times", "grid", "object_info", "cmb"),
             items.map { it.id },
         )
         assertEquals(setOf("stars", "planets", "grid", "cmb"), SkyMenuItems.columns(items))
@@ -55,6 +56,8 @@ class SkyMenuItemsTest {
             "lat", "lon", "unit", "aim_info", "sun_path", "planet_paths", "stars_by_distance", "sky_fov", "labels", "label_placement", "how_to_offered", "cmb",
         )
         for (l in SkyLayer.entries) assertFalse(l.key, l.key in old)
+        assertFalse("path_times" in old)
+        assertFalse(SkyLayer.entries.any { it.key == "path_times" })
     }
 
     @Test fun eachSwitchChangesWhatItSaysAndIsLitWhenOn() {
@@ -63,6 +66,8 @@ class SkyMenuItemsTest {
         toggle("stars.by_distance").set(true); assertTrue(m.starsByDistance)
         toggle("planets.paths").set(false); assertFalse(m.planetPaths)
         toggle("sun_paths").set(false); assertFalse(m.sunAndMoonPaths)
+        val times = toggle("path_times")
+        assertTrue(times.isLit()); times.set(false); assertFalse(m.pathTimes); assertFalse(times.isLit())
         toggle("object_info").set(false); assertFalse(m.objectInfo)
         toggle("grid.compass").set(false); assertFalse(m.layer(SkyLayer.COMPASS))
     }

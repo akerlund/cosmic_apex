@@ -11,6 +11,15 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Times on the paths across the sky
+
+- **Added:** "Times on paths" in the Sky view's side menu (on at first, saved under the new key `path_times`): the hours and the times of
+  rise and set are written on every path that is drawn, the Sun's, the Moon's and the planets', wherever you look. Before, they were only
+  on the path of the body in the crosshair or tapped, so they went when you looked aside; with the switch off it is still so. The chosen
+  body's times come first and brightest, a time that would overlap another or lie under the side menu is left out (its dot or ring is
+  drawn), and the words of a rise or set are made with the path, not on every frame (`SkyDayPaths.drawTimes`, `ui/sky/PathTimeSlots.kt`,
+  a new icon). `--ez path_times false` turns it off for a start from the command line. 5 new tests.
+
 ### The side menu of the Sky view
 
 - **Added:** a side menu in the Sky view, opened and closed by a tap on the open sky: a column of icons along the left edge for what is

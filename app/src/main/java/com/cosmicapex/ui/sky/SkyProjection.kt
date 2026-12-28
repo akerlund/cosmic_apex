@@ -49,6 +49,9 @@ class SkyProjection {
         )
     }
 
+    /** Whether the direction [w] is in front of the near plane, so that [projectInto] gives its place (perhaps off the screen). */
+    fun inFront(w: Vec3) = (w dot forward) >= zNear
+
     /** Projection without the near-plane test, written into [out] (two floats) so that nothing is allocated. */
     fun projectInto(w: Vec3, out: FloatArray) {
         val z = w dot forward

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4EDFF" stroke-width="1.16" stroke-linecap="round" stroke-linejoin="round">
+  <title>Times on paths</title>
+  <path d="M1.1 20.2Q12 14.05 22.9 20.2M5.81 17.02 6.29 18.76M18.19 17.02 17.71 18.76"/>
+  <circle cx="12" cy="8.4" r="5.6"/>
+  <path d="M12 5.2V8.4L14.3 9.8"/>
+</svg>

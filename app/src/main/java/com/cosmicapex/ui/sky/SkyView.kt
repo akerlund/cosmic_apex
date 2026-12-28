@@ -74,6 +74,9 @@ class SkyView(context: Context) : View(context) {
     var cmbChoice = CmbChoice.AUTO              // by default not drawn in the Sky view
     var showSunPath = true          // the Sun's and the Moon's paths across the sky for the day (one switch, saved)
     var showPlanetPaths = true      // the planets' paths across the sky for the day, and a light pulse along each planet's orbit (saved)
+
+    /** The hours and the times of rise and set on every path that is drawn, not only on the chosen body's (the side menu's "Times on paths", saved). */
+    var pathTimes = true
     var speedUnit = SpeedUnit.KM_S
         set(value) { field = value; labelTexts.clear() }
 
@@ -278,7 +281,10 @@ class SkyView(context: Context) : View(context) {
         if (layers[SkyLayer.CONSTELLATIONS]) backdrop.drawConstellations(c, frame)
         if (layers[SkyLayer.STARS]) backdrop.drawStars(c, frame, fovDeg, starsByDistance)
 
-        if (layers[SkyLayer.PLANETS] && planets.draw(c, ctx, SkyBackdrop.zoomOf(fovDeg), showPlanetPaths, tSec)) pulseSeen = true
+        val planetsShown = layers[SkyLayer.PLANETS]
+        if (planetsShown && planets.draw(c, ctx, SkyBackdrop.zoomOf(fovDeg), showPlanetPaths, tSec)) pulseSeen = true
+        // the times on the paths, once every path is drawn: the chosen body's first, then (with pathTimes) the others' where there is room
+        dayPaths.drawTimes(c, ctx, aim.shown, selected == AimFacts.MOON, pathTimes, showSunPath, planetsShown && showPlanetPaths, sideMenuBox)
         if (layers[SkyLayer.COMPASS]) backdrop.drawCompass(c)
         backdrop.drawSun(c, ctx)
 

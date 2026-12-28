@@ -13,6 +13,7 @@ interface SkyMenuModel {
     var starsByDistance: Boolean
     var planetPaths: Boolean
     var sunAndMoonPaths: Boolean
+    var pathTimes: Boolean
     var objectInfo: Boolean
     var cmb: CmbChoice
 }
@@ -48,6 +49,7 @@ object SkyMenuItems {
                 ),
             ) { m.layer(SkyLayer.PLANETS) },
             SideMenuItem.Toggle("sun_paths", "Sun and Moon paths", R.drawable.ic_menu_sun_path, { m.sunAndMoonPaths }, { m.sunAndMoonPaths = it }),
+            SideMenuItem.Toggle("path_times", "Times on paths", R.drawable.ic_menu_path_times, { m.pathTimes }, { m.pathTimes = it }),
             SideMenuItem.Column(
                 GRID, "Grid", R.drawable.ic_menu_grid,
                 listOf(

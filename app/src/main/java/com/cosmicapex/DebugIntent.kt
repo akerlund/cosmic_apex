@@ -24,6 +24,7 @@ import kotlin.math.log10
  * - Info card: `--es select lg` opens the card of that id (a vector, landmark or Space object), in the view chosen by `mode`.
  * - Labels: `--es labels off|sides|sides_first|nearest_edge` hides them or chooses where they go, in both views (not saved).
  * - Terminal: `--ez terminal true` opens the debug build's terminal.
+ * - Times on the paths of the Sun, the Moon and the planets: `--ez path_times false` writes them only on the chosen body's path (not saved).
  * - Side menu of the Sky view: `--ez side_menu true` opens it, `--es side_column grid` with that second column (`stars`, `planets`, `grid` or
  *   `cmb`; another name opens the menu alone). Neither does anything in Space, with a card open or in How to use's tour.
  * - How to use: `--es howto offer` shows its offer (after the intro, if that is asked for too), `--es howto 3` its third step.
@@ -72,6 +73,7 @@ class DebugIntent(
                 placement?.let { sky.labelPlacement = it; space.labelPlacement = it }
             }
         }
+        if (intent.hasExtra("path_times")) sky.pathTimes = intent.getBooleanExtra("path_times", true)
         if (intent.getStringExtra("mode") == "space") {
             setMode(true)
             val stop = intent.getIntExtra("stop", -1).takeIf { it in SpaceStops.all.indices }?.let { SpaceStops.all[it] }
@@ -95,7 +97,7 @@ class DebugIntent(
         /** Every extra that [apply] reads. */
         val EXTRAS = setOf(
             "about", "terminal", "az", "alt", "fov", "lat", "lon", "panel", "explain", "labels", "mode", "stop", "dist_ly", "yaw", "pitch", "select", "howto",
-            "side_menu", "side_column",
+            "side_menu", "side_column", "path_times",
         )
 
         /** Whether a start with these extras leaves out the intro: it does when it gives any of [EXTRAS], unless it asks for the intro. */
