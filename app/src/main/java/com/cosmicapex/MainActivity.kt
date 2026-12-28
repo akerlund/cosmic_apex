@@ -76,6 +76,7 @@ import com.cosmicapex.ui.panels.TerminalPage
 import com.cosmicapex.ui.search.SearchEntry
 import com.cosmicapex.ui.search.SearchPanel
 import com.cosmicapex.ui.sky.CameraLimits
+import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyBackdrop
 import com.cosmicapex.ui.sky.SkyLayer
 import com.cosmicapex.ui.sky.SkyView
@@ -222,6 +223,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.showAimBox = settings.showAimBox
         sky.showSunPath = settings.showSunPath
         sky.pathTimes = settings.pathTimes
+        sky.horizonPlace = settings.horizonPlace
         sky.showPlanetPaths = settings.showPlanetPaths
         sky.starsByDistance = settings.starsByDistance
         for (l in SkyLayer.entries) sky.layers[l] = settings.layer(l)
@@ -1156,7 +1158,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         f.area = Box(0f, top, howToView.width.toFloat(), bottom)
         val s = tour?.step ?: return                          // the offer: nothing to point at or keep clear of
         val shown: View = if (spaceMode) space else sky
-        val cx = xIn(shown) + shown.width / 2f; val cy = yIn(shown) + shown.height / 2f
+        // the crosshair in Sky (which need not be in the middle, see HorizonPlace), the focus in the middle in Space
+        val cx = xIn(shown) + if (spaceMode) shown.width / 2f else sky.crosshairX
+        val cy = yIn(shown) + if (spaceMode) shown.height / 2f else sky.crosshairY
         if (!spaceMode) {
             // the crosshair, unless it is what the step points at: then its ring is what the box keeps clear of, and the box is just below it
             val k = CROSSHAIR_CLEAR_DP * dp
@@ -1240,6 +1244,9 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         override var pathTimes: Boolean
             get() = sky.pathTimes
             set(v) { sky.pathTimes = v; settings.pathTimes = v; sky.invalidate() }
+        override var horizon: HorizonPlace
+            get() = sky.horizonPlace
+            set(v) { sky.horizonPlace = v; settings.horizonPlace = v; sky.invalidate() }
         override var objectInfo: Boolean
             get() = sky.showAimBox
             set(v) { sky.showAimBox = v; settings.showAimBox = v; sky.invalidate() }

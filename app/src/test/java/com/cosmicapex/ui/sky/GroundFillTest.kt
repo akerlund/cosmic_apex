@@ -37,17 +37,23 @@ class GroundFillTest {
         }
     }
 
-    @Test fun theRectangleCoversTheScreenPointsBelowTheHorizonAndNoOthers() {
-        val rnd = Random(11)
+    @Test fun theRectangleCoversTheScreenPointsBelowTheHorizonAndNoOthers() = coversTheGround(0.5, 11)
+
+    /** The crosshair lower down ([HorizonPlace]): the same check with the centre of the projection at 60 % and at 70 % of the height. */
+    @Test fun theRectangleIsRightWithTheCrosshairLowerDown() { coversTheGround(0.6, 12); coversTheGround(0.7, 13) }
+
+    private fun coversTheGround(fraction: Double, seed: Int) {
+        val rnd = Random(seed)
+        val cx = w / 2.0; val cy = h * fraction
         var ground = 0; var sky = 0; var partial = 0
         repeat(400) {
             val c = cam(rnd)
             val g = GroundFill()
-            g.update(c.r.z, c.u.z, c.f.z, focal, w / 2.0, h / 2.0, w, h)
+            g.update(c.r.z, c.u.z, c.f.z, focal, cx, cy, w, h)
             if (g.kind == GroundFill.PART) partial++
             repeat(150) {
                 val px = rnd.nextDouble(0.0, w.toDouble()); val py = rnd.nextDouble(0.0, h.toDouble())
-                val u = (px - w / 2.0) / focal; val v = (h / 2.0 - py) / focal
+                val u = (px - cx) / focal; val v = (cy - py) / focal
                 val d = c.f + c.r * u + c.u * v                       // the direction seen at that screen point
                 val z = d.z / d.length
                 if (kotlin.math.abs(z) < 1e-4) return@repeat           // on the horizon itself: either side is right
@@ -57,6 +63,19 @@ class GroundFillTest {
             }
         }
         assertTrue("the test must see ground, sky and the horizon crossing the screen", ground > 5000 && sky > 5000 && partial > 50)
+    }
+
+    @Test fun aHorizonNearTheFarCornerIsNotTakenForAllGround() {
+        // crosshair at 70 %: the top corners are 1650 px from it, half the diagonal is 1230 px. Looking down so that the horizon runs
+        // 1400 px above the crosshair, at y = 171, the strip above it is sky: measured from half the diagonal it was all ground.
+        val cy = h * 0.7
+        val down = Math.atan(1400.0 / focal)
+        val g = GroundFill()
+        g.update(0.0, cos(down), -sin(down), focal, w / 2.0, cy, w, h)
+        assertEquals(GroundFill.PART, g.kind)
+        assertEquals(cy - 1400.0, g.y.toDouble(), 0.5)
+        assertTrue(inPlan(g, w / 2.0, h - 1.0))
+        assertTrue(!inPlan(g, w / 2.0, 50.0) && !inPlan(g, 1.0, 1.0))
     }
 
     @Test fun lookingStraightDownIsAllGroundAndStraightUpIsNone() {

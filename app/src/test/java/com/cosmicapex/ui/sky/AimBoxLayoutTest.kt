@@ -51,6 +51,17 @@ class AimBoxLayoutTest {
     }
 
     // F32: the exact example of the review: height 600, insets 70 (top) and 54 (bottom), margin 10, box height 260, crosshair at 300 ± 24
+    @Test fun withTheCrosshairLowerDownTheBoxGoesWhereItLeavesItClear() {
+        // a tall phone, 2244 px, the list from 1950 down (safeBottom 294) and the top bar to 205: a box of 400 px at the bottom runs from
+        // 1540 to 1940. The crosshair at 60 % (1346 ± 63) is clear of it; at 70 % (1571 ± 63) it is not, and the box goes to the top.
+        val tall = 2244f
+        val at60 = AimBoxLayout.top(tall, 205f, 294f, 400f, tall * 0.6f, 63f, margin, null)!!
+        assertEquals(tall - 294f - margin - 400f, at60, 0.01f)
+        val at70 = AimBoxLayout.top(tall, 205f, 294f, 400f, tall * 0.7f, 63f, margin, null)!!
+        assertEquals(205f + margin, at70, 0.01f)
+        assertTrue(at70 + 400f < tall * 0.7f - 63f)
+    }
+
     @Test fun whenNeitherPlaceLeavesTheCrosshairClearThereIsNoBox() {
         // bottom place 276…536 and top place 80…340 both cover 276…324
         assertNull(AimBoxLayout.top(600f, 70f, 54f, 260f, 300f, 24f, 10f, cardBottom = null))

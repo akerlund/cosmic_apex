@@ -266,6 +266,12 @@ y_px = cy − f · (w · up)    / z
 f = (min(width, height) / 2) / tan(field of view / 2)
 ```
 
+`(cx, cy)` is the crosshair, where the phone points: in the middle across, and 50, 60 or 70 % of the way down (the side menu's
+*Horizon*: *Middle*, *Low* or *Lower*, `HorizonPlace`, saved, *Low* until chosen). As the crosshair is where you point, the horizon is
+there when you point at it, so a crosshair lower down gives the sky more of the screen, with the sensors and without them alike. A new
+choice glides there in about a quarter of a second. The focal length still comes from the shorter side, so the zoom is the same; the
+near plane is worked out from the corner farthest from the crosshair, and so are the ground's limits and the edge arrows' rays.
+
 In manual mode the camera is given by azimuth/altitude: `forward = (sin az·cos h, cos az·cos h, sin h)`.
 
 The field of view is 60° across the screen's shorter side at first, and a pinch sets it between 15° and 140°; the last pinch is saved
@@ -429,8 +435,8 @@ object's colour, and a box at the bottom (above the list) shows:
 | Vector | its speed in km/s and km/h, what it is relative to and how well it is known, and its source when it has a row of its own (the card has the rest) |
 | Andromeda Galaxy | distance (McConnachie et al. 2005), size on the sky (RC3's D25 ellipse, ≈ 6 full Moons long) and how fast it approaches: 301 km/s along our line of sight, 109 km/s relative to the Milky Way (van der Marel & Guhathakurta 2008; van der Marel et al. 2012). Andromeda's vector sits on the galaxy, so its marker gives this box too |
 
-**Where the box goes** (`AimBoxLayout.kt`): just above the list, unless that would cover the crosshair (the crosshair is in the middle of
-the screen, often right at the list's top edge). Then it goes to the top, under the top bar. While an info card is open (it uses the top)
+**Where the box goes** (`AimBoxLayout.kt`): just above the list, unless that would cover the crosshair (it is in the middle of the screen
+or below it, see *Horizon* in section 7, and can be at the list's top edge). Then it goes to the top, under the top bar. While an info card is open (it uses the top)
 the box is not placed there, and above the list only below the card, which on a phone on its side reaches far down the short screen. A
 place is only used if the whole box is between the top bar and the list (with a margin) and clear of
 the crosshair; if neither place qualifies there is no box (a tapped object is still pinned and ringed). The box can be switched off with
@@ -694,12 +700,13 @@ slides in over 150 ms, at once with the system's animations off, and scrolls whe
 turquoise with a dot under it, one that is off is dimmed and has none, so the state does not rest on the colour alone. Top to bottom:
 *Stars* (a second column with the stars and *By distance*), *Constellations*, *Milky Way* (the band and the glow at the galactic
 centre), *Deep sky* (the Andromeda Galaxy's picture, the galaxies, nebulae, clusters, regions, black holes and other objects), *Planets*
-(with *Planets' paths*), *Sun and Moon paths*, *Times on paths*, *Grid* (a second column with the grid, the ground and the compass), *Object info* and the
+(with *Planets' paths*), *Sun and Moon paths*, *Times on paths*, *Grid* (a second column with the grid, the ground and the compass), *Horizon*
+(where the crosshair sits: *Middle*, *Low* or *Lower*, always lit, see section 7), *Object info* and the
 *Microwave background* (Auto, On, Off). The grid is the altitude circles, the ecliptic with its pulse, the poles, and the galactic plane
 while the Milky Way is off; the horizon, the Sun, the Moon and the motions' markers and arrows are always drawn. A tap on a switch in
 the first column shows its name and new state beside it for 1.5 s ("Constellations · off"); an icon with a second column has a small
 arrow and opens the column beside it, level with the icon (a switch in the first column closes an open second column first).
-Every choice is saved (new keys, on at first, for the eight layers and *Times on paths*; the
+Every choice is saved (new keys, on at first, for the eight layers and *Times on paths*, and `horizon` for where the crosshair sits; the
 four that were in Settings keep their keys). Switching a layer off lets go at once of what the info box, the crosshair or the arrow
 to a target had of it; a search for something in a hidden layer shows the layer again, and the message says so. The menu is never
 open with a card: a tap on the open sky closes the card first, and a card that opens closes the menu. Nothing behind the menu takes a
@@ -760,7 +767,7 @@ view's arrow to a target, then the Space view. With nothing open it leaves the a
 `--ef yaw` and `--ef pitch`. `--ez about true` opens the About page, `--es panel vectors|settings|none` opens a bottom panel, `--ez explain true` unfolds "How these speeds add up" and `--es select lg` opens the info card of that id. `--es labels off|sides|sides_first|nearest_edge` hides the labels or chooses where they go, in both views, without saving it. The Sky view can be aimed in the same way, in manual mode:
 `--ef az 137 --ef alt 26 --ef fov 70`. `--ez side_menu true` opens the side menu, and `--es side_column grid` with that second column (`stars`,
 `planets`, `grid` or `cmb`); neither does anything in Space or with a card open. `--ez path_times false` writes the times only on the
-chosen body's path, without saving it. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
+chosen body's path, and `--es horizon middle|low|lower` puts the crosshair there, both without saving it. `--ez terminal true` opens the terminal. `--es howto 3` starts How to use at its third step, and
 `--es howto offer` shows its offer even when it was answered (the answer is then not saved). A start with any of these extras is for a
 screenshot, so the intro and the offer of How to use are left out; `--ez intro true` shows the intro all the same.
 
@@ -898,7 +905,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 797 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 807 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

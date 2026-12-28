@@ -2,6 +2,7 @@ package com.cosmicapex.ui.sidemenu
 
 import com.cosmicapex.R
 import com.cosmicapex.ui.cmb.CmbChoice
+import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
 
 /**
@@ -14,6 +15,7 @@ interface SkyMenuModel {
     var planetPaths: Boolean
     var sunAndMoonPaths: Boolean
     var pathTimes: Boolean
+    var horizon: HorizonPlace
     var objectInfo: Boolean
     var cmb: CmbChoice
 }
@@ -26,6 +28,7 @@ object SkyMenuItems {
     const val STARS = "stars"
     const val PLANETS = "planets"
     const val GRID = "grid"
+    const val HORIZON = "horizon"
     const val CMB = "cmb"
 
     fun build(m: SkyMenuModel): List<SideMenuItem> {
@@ -58,6 +61,12 @@ object SkyMenuItems {
                     layer("grid.compass", SkyLayer.COMPASS, "Compass", R.drawable.ic_menu_compass),
                 ),
             ) { m.layer(SkyLayer.GRID) || m.layer(SkyLayer.GROUND) || m.layer(SkyLayer.COMPASS) },
+            // where the crosshair sits has no "off": the icon is always lit
+            SideMenuItem.Choice(
+                HORIZON, "Horizon", R.drawable.ic_menu_horizon,
+                HorizonPlace.entries.map { SideMenuItem.Option(it.name.lowercase(), it.label, it.help) },
+                { m.horizon.name.lowercase() }, { id -> m.horizon = HorizonPlace.parse(id) },
+            ) { true },
             SideMenuItem.Toggle("object_info", "Object info", R.drawable.ic_menu_object_info, { m.objectInfo }, { m.objectInfo = it }),
             SideMenuItem.Choice(
                 CMB, "Microwave background", R.drawable.ic_menu_cmb,

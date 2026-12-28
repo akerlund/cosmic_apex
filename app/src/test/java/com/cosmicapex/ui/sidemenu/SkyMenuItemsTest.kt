@@ -1,6 +1,7 @@
 package com.cosmicapex.ui.sidemenu
 
 import com.cosmicapex.ui.cmb.CmbChoice
+import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +18,7 @@ class SkyMenuItemsTest {
         override var planetPaths = true
         override var sunAndMoonPaths = true
         override var pathTimes = true
+        override var horizon = HorizonPlace.DEFAULT
         override var objectInfo = true
         override var cmb = CmbChoice.AUTO
     }
@@ -27,12 +29,12 @@ class SkyMenuItemsTest {
     private fun toggle(id: String) = all().filterIsInstance<SideMenuItem.Toggle>().single { it.id == id }
     private fun item(id: String) = items.single { it.id == id }
 
-    @Test fun tenIconsInTheOrderOfThePlan() {
+    @Test fun elevenIconsInTheOrderOfThePlan() {
         assertEquals(
-            listOf("stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "path_times", "grid", "object_info", "cmb"),
+            listOf("stars", "constellations", "milky_way", "deep_sky", "planets", "sun_paths", "path_times", "grid", "horizon", "object_info", "cmb"),
             items.map { it.id },
         )
-        assertEquals(setOf("stars", "planets", "grid", "cmb"), SkyMenuItems.columns(items))
+        assertEquals(setOf("stars", "planets", "grid", "horizon", "cmb"), SkyMenuItems.columns(items))
     }
 
     @Test fun everyIdIsUniqueAndEveryRowHasAnIconAndAName() {
@@ -56,7 +58,7 @@ class SkyMenuItemsTest {
             "lat", "lon", "unit", "aim_info", "sun_path", "planet_paths", "stars_by_distance", "sky_fov", "labels", "label_placement", "how_to_offered", "cmb",
         )
         for (l in SkyLayer.entries) assertFalse(l.key, l.key in old)
-        assertFalse("path_times" in old)
+        assertFalse("path_times" in old); assertFalse("horizon" in old)
         assertFalse(SkyLayer.entries.any { it.key == "path_times" })
     }
 
@@ -81,6 +83,14 @@ class SkyMenuItemsTest {
         assertTrue(item("grid").isLit())                                // the compass is still on
         m.layers[SkyLayer.COMPASS] = false
         assertFalse(item("grid").isLit())
+    }
+
+    @Test fun theHorizonHasItsThreeChoicesAndIsAlwaysLit() {
+        val hz = item("horizon") as SideMenuItem.Choice
+        assertEquals(listOf("middle", "low", "lower"), hz.options.map { it.id })
+        assertEquals("low", hz.chosen()); assertTrue(hz.isLit())
+        hz.pick("lower"); assertEquals(HorizonPlace.LOWER, m.horizon); assertEquals("lower", hz.chosen())
+        hz.pick("middle"); assertEquals(HorizonPlace.MIDDLE, m.horizon); assertTrue(hz.isLit())
     }
 
     @Test fun theMicrowaveBackgroundHasItsThreeChoicesAndIsLitUnlessOff() {

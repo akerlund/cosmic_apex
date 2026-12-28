@@ -28,6 +28,27 @@ class ArrowLayoutTest {
         assertEquals(right, place(0.0)[0], 0.01f)
     }
 
+    @Test fun theRayStartsAtTheCrosshairWhenItIsBelowTheMiddle() {
+        // crosshair at (504, 860), lower than the middle of the rectangle (650)
+        val ox = 504f; val oy = 860f
+        fun at(deg: Double) = ArrowLayout.place(cos(Math.toRadians(deg)), sin(Math.toRadians(deg)), left, top, right, bottom, emptyList(), 20f, 22f, ox, oy)
+        assertEquals(ox, at(270.0)[0], 0.01f); assertEquals(top, at(270.0)[1], 0.01f)       // straight up, from the crosshair
+        assertEquals(ox, at(90.0)[0], 0.01f); assertEquals(bottom, at(90.0)[1], 0.01f)
+        for (deg in 0 until 360 step 7) {
+            val p = at(deg.toDouble())
+            assertTrue("$deg: inside", p[0] in left - 0.01f..right + 0.01f && p[1] in top - 0.01f..bottom + 0.01f)
+            // on the ray from the crosshair: the direction from it to the arrow is the one asked for
+            val d = Math.toDegrees(Math.atan2((p[1] - oy).toDouble(), (p[0] - ox).toDouble()))
+            val diff = ((d - deg) % 360 + 540) % 360 - 180
+            assertEquals("$deg", 0.0, diff, 0.05)
+            // and on the edge
+            assertTrue("$deg: on the edge", minOf(p[0] - left, right - p[0], p[1] - top, bottom - p[1]) < 0.01f)
+        }
+        // 45° down and right meets the bottom edge (140 px below) before the right one (478 px across)
+        val dr = at(45.0)
+        assertEquals(bottom, dr[1], 0.01f); assertEquals(ox + 140f, dr[0], 0.05f)
+    }
+
     @Test fun overlappingArrowsSlideApartButStayInside() {
         val placed = mutableListOf<FloatArray>()
         repeat(6) {

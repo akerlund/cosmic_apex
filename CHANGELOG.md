@@ -11,6 +11,16 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Where the crosshair sits
+
+- **Changed:** the Sky view's crosshair, the centre of the projection and where the phone points, is 60 % of the way down the screen at
+  first instead of in the middle, so the horizon is low when you point at it and the sky has more of the screen, with the sensors and
+  without. The side menu's new "Horizon" (`ui/sky/HorizonPlace.kt`, saved under the new key `horizon`) chooses *Middle*, *Low* (60 %) or
+  *Lower* (70 %), and a new choice glides there in about a quarter of a second. The zoom is unchanged (it still comes from the shorter
+  side). What took the crosshair for the middle now takes it from the projection: the near plane and the ground's limits come from the
+  corner farthest from it (with the crosshair at 70 % the old half diagonal took a horizon near the top for all ground), the edge arrows'
+  rays start at it, and How to use's ring goes round it. `--es horizon lower` sets it for a start from the command line. 10 new tests.
+
 ### Times on the paths across the sky
 
 - **Added:** "Times on paths" in the Sky view's side menu (on at first, saved under the new key `path_times`): the hours and the times of

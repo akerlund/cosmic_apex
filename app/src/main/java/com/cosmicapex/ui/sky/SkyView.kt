@@ -25,6 +25,7 @@ import com.cosmicapex.ui.common.ViewDescription
 import com.cosmicapex.ui.labels.Box
 import com.cosmicapex.ui.labels.GutterLayout
 import com.cosmicapex.ui.labels.HitTargets
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.min
@@ -107,6 +108,20 @@ class SkyView(context: Context) : View(context) {
      */
     var sideMenuBox: Box? = null
         set(value) { field = value; invalidate() }
+
+    /**
+     * How far down the screen the crosshair is (the side menu's "Horizon", saved). A new choice glides there in about a quarter of a second
+     * ([crosshairFraction]), in both modes: the crosshair is where the phone points, so the horizon comes to it when you point at it.
+     */
+    var horizonPlace = HorizonPlace.DEFAULT
+        set(value) { field = value; markActive() }
+
+    /** The crosshair's height as a fraction of the view's, on its way to [horizonPlace]'s. */
+    private var crosshairFraction = Float.NaN
+
+    /** Where the crosshair is drawn, in this view's coordinates: How to use's ring goes round it. */
+    val crosshairX get() = width / 2f
+    val crosshairY get() = height * (if (crosshairFraction.isNaN()) horizonPlace.fraction else crosshairFraction)
 
     /** Manual mode: viewing direction. */
     var camAz = 150.0
@@ -209,7 +224,12 @@ class SkyView(context: Context) : View(context) {
             }
         }
         lastSensorsMode = sensorsNow
-        proj.configure(dr, du, df, width, height, fovDeg)
+        val target = horizonPlace.fraction
+        crosshairFraction = when {
+            crosshairFraction.isNaN() || abs(target - crosshairFraction) < 5e-4f -> target
+            else -> { markActive(); crosshairFraction + (target - crosshairFraction) * (1 - exp(-dt / 0.06)).toFloat() }
+        }
+        proj.configure(dr, du, df, width, height, fovDeg, crosshairFraction)
     }
 
     private fun polyline(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)

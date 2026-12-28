@@ -70,6 +70,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] The Moon's path across the sky over its current pass (from its last rise or set, so midnight does not cut it), with moonrise and moonset by the upper limb when it is selected (Sky view)
 - [x] The planets' paths across the sky for today (fainter; the selected one brighter) and a light pulse along each planet's orbit (Sky view)
 - [x] Times on paths: the hours, rises and sets on every path that is drawn, or only on the chosen body's (a switch in the side menu)
+- [x] Where the crosshair sits: in the middle, 60 % or 70 % down, so that the horizon is lower when you point at it (the side menu's Horizon)
 - [x] The Planck CMB map as a layer, Auto (the default: only far out in Space), On or Off in every view (built; not yet seen on the phone)
 - [x] Android Lint in the build and in CI, every warning an error (the decisions are in `app/lint.xml`)
 - [x] Search: find a star, a planet, a landmark, a galaxy or a vector by its name; its card opens and the view turns or flies there, or in
@@ -255,7 +256,9 @@ such restrictions.
 
 ## Rendering and UI
 
-The sky is drawn with a gnomonic projection, the same geometry as a camera lens, so that constellation lines stay straight.
+The sky is drawn with a gnomonic projection, the same geometry as a camera lens, so that constellation lines stay straight. The centre of
+the projection is the crosshair, where the phone points: in the middle across and 50, 60 or 70 % down the screen (the side menu's
+*Horizon*, *Low* at first), so that pointing at the horizon puts it low and leaves the screen to the sky, with or without the sensors.
 The default field of view is 60° across the shorter side (90° made the long side of a tall phone about 129° and stretched its ends about
 five times), and you can pinch to zoom between 15° and 140°; the last pinch is saved.
 
@@ -348,9 +351,9 @@ Interaction:
   opened by hand in Sky stays.
 - The Sky view's side menu (`ui/sidemenu/`) lies along the left edge, between the top bar and the bottom menu (above the key of the
   stars' colours when it is shown), and slides in from the left in 150 ms. Its first column is 56 dp wide, one 48 dp row per icon: Stars,
-  Constellations, Milky Way, Deep sky, Planets, Sun and Moon paths, Times on paths, Grid, Object info and the CMB layer. A lit icon is turquoise with a
+  Constellations, Milky Way, Deep sky, Planets, Sun and Moon paths, Times on paths, Grid, Horizon, Object info and the CMB layer. A lit icon is turquoise with a
   dot under it, one that is off is dimmed without the dot, and one with a second column has a chevron. Stars (with By distance), Planets
-  (with Planets' paths), Grid (with Ground and Compass) and the CMB layer (Auto, On, Off) open a second column beside their icon, 170 dp
+  (with Planets' paths), Grid (with Ground and Compass), Horizon (Middle, Low, Lower) and the CMB layer (Auto, On, Off) open a second column beside their icon, 170 dp
   wide (wider for large text, up to 260 dp); the others switch at once and say so for 1.5 s in a note beside the icon
   ("Constellations · off"), and an open second column closes first. Both columns scroll when they do not fit. The menu's whole area takes its taps, and so do the top bar, the card
   and the message, so that no tap there reaches the sky.

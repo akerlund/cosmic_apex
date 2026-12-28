@@ -18,7 +18,7 @@ class GroundFill {
     /** [NONE]: no ground on the screen. [ALL]: the whole screen is ground. [PART]: the rectangle below. */
     var kind = NONE; private set
 
-    /** For [PART]: the point on the horizon line that is nearest to the centre of the screen. */
+    /** For [PART]: the point on the horizon line that is nearest to the crosshair. */
     var x = 0f; private set
     var y = 0f; private set
 
@@ -30,7 +30,8 @@ class GroundFill {
 
     /**
      * [rightZ], [upZ] and [forwardZ] are the vertical parts (the z of east-north-up) of the camera's right, up and forward axes;
-     * [focal] is the focal length in pixels and ([cx], [cy]) the centre of the screen.
+     * [focal] is the focal length in pixels and ([cx], [cy]) the crosshair, the centre of the projection, which need not be the middle of the
+     * screen ([HorizonPlace]).
      */
     fun update(rightZ: Double, upZ: Double, forwardZ: Double, focal: Double, cx: Double, cy: Double, width: Int, height: Int) {
         // the ground is where  rightZ·(x − cx) − upZ·(y − cy) + forwardZ·focal  <  0   (x to the right, y down)
@@ -38,15 +39,17 @@ class GroundFill {
         val ny = -upZ
         val n = hypot(nx, ny)
         if (n < 1e-9) { kind = if (forwardZ < 0) ALL else NONE; return }    // looking straight up or down
-        val diag = hypot(width.toDouble(), height.toDouble())
-        val dist = forwardZ * focal / n                                      // signed distance from the centre to the horizon line
-        if (dist >= diag / 2) { kind = NONE; return }                        // the line is beyond the sky side of the screen
-        if (dist <= -diag / 2) { kind = ALL; return }
+        // every point of the screen is within `reach` of the crosshair: the distance to the farthest corner
+        val reach = hypot(maxOf(cx, width - cx), maxOf(cy, height - cy))
+        val dist = forwardZ * focal / n                                      // signed distance from the crosshair to the horizon line
+        if (dist >= reach) { kind = NONE; return }                           // the line is beyond the sky side of the screen
+        if (dist <= -reach) { kind = ALL; return }
         val ux = nx / n
         val uy = ny / n
         x = (cx - ux * dist).toFloat(); y = (cy - uy * dist).toFloat()
         angleDeg = Math.toDegrees(atan2(ux, -uy)).toFloat()
-        left = (-diag).toFloat(); right = diag.toFloat(); bottom = (2 * diag).toFloat()
+        // (x, y) is within `reach` of the crosshair and the screen too, so the screen is within 2 · reach of (x, y)
+        left = (-2 * reach).toFloat(); right = (2 * reach).toFloat(); bottom = (4 * reach).toFloat()
         kind = PART
     }
 

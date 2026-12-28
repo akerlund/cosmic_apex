@@ -4,6 +4,7 @@ import android.content.Context
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.labels.GutterLayout
+import com.cosmicapex.ui.sky.HorizonPlace
 import com.cosmicapex.ui.sky.SkyLayer
 import com.cosmicapex.ui.sky.SkyView
 
@@ -57,6 +58,11 @@ class Settings(context: Context) {
     fun layer(l: SkyLayer): Boolean = prefs.getBoolean(l.key, true)
 
     fun setLayer(l: SkyLayer, shown: Boolean) { prefs.edit().putBoolean(l.key, shown).apply() }
+
+    /** How far down the Sky view's crosshair is (the side menu's "Horizon"), saved by its name in lower case; [HorizonPlace.DEFAULT] until chosen. */
+    var horizonPlace: HorizonPlace
+        get() = HorizonPlace.parse(runCatching { prefs.getString("horizon", null) }.getOrNull())
+        set(v) { prefs.edit().putString("horizon", v.name.lowercase()).apply() }
 
     /** The Sky view's zoom: the degrees it spans across its shorter side, as the last pinch left it (saved when a pinch ends). */
     var skyFovDeg: Double

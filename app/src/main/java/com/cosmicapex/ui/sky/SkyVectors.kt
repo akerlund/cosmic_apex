@@ -148,7 +148,7 @@ class SkyVectors(
             var y = -(e dot proj.up)
             val m = hypot(x, y).takeIf { it > 1e-9 } ?: 1.0
             x /= m; y /= m
-            val pos = ArrowLayout.place(x, y, aLeft, aTop, aRight, aBottom, placed, 20 * dp, 22 * dp)
+            val pos = ArrowLayout.place(x, y, aLeft, aTop, aRight, aBottom, placed, 20 * dp, 22 * dp, proj.cx, proj.cy)
             placed += floatArrayOf(pos[0], pos[1])
             arrows += EdgeArrow(id, color, pos[0], pos[1], x.toFloat(), y.toFloat())
         }

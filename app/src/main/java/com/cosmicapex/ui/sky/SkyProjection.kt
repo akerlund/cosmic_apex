@@ -30,14 +30,22 @@ class SkyProjection {
     var width = 0; private set
     var height = 0; private set
 
-    fun configure(right: Vec3, up: Vec3, forward: Vec3, widthPx: Int, heightPx: Int, fovDeg: Double) {
+    /**
+     * The camera for this frame: its axes in east-north-up, the screen's size, the degrees across its shorter side ([fovDeg]), and how far down
+     * the screen the crosshair is ([cyFraction] of the height, see [HorizonPlace]). The crosshair is the centre of the projection, where
+     * [forward] lands.
+     */
+    fun configure(right: Vec3, up: Vec3, forward: Vec3, widthPx: Int, heightPx: Int, fovDeg: Double, cyFraction: Float = 0.5f) {
         this.right = right; this.up = up; this.forward = forward
         width = widthPx; height = heightPx
         cx = widthPx / 2f
-        cy = heightPx / 2f
+        cy = heightPx * cyFraction
         focal = (min(widthPx, heightPx) / 2.0) / tan(fovDeg * DEG / 2)
-        zNear = NearClip.nearFor(hypot(widthPx / 2.0, heightPx / 2.0), focal)
+        zNear = NearClip.nearFor(farthestCorner(), focal)
     }
+
+    /** How far the screen's farthest corner is from the crosshair, in pixels: half the diagonal when the crosshair is in the middle. */
+    fun farthestCorner(): Double = hypot(maxOf(cx, width - cx).toDouble(), maxOf(cy, height - cy).toDouble())
 
     /** The screen point of the direction [w], or null if it is behind the camera (or too close to the plane through it). */
     fun project(w: Vec3): FloatArray? {
