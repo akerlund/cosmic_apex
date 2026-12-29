@@ -13,6 +13,10 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 ### Notifications
 
+- **Added:** `notify/NotifyPlan.kt`, `GaSky.kt` and `NotifyText.kt`, in plain Kotlin: when each notification comes and what it says.
+  Each event has the moment it is planned for, the moment it tells of, how long it may still be shown and a stable id, so that one is
+  shown at most once. The full Moons are where the Moon's apparent longitude is 180° from the Sun's (USNO's definition); `DayPath` gives
+  all the Moon's rises and sets in a span. 26 new JVM tests (`NotifyPlanTest`), against USNO's full Moons and moonrises of 2027.
 - **Added:** `tools/make_earth_year.py` writes `astro/EarthYearData.kt`, the Earth's perihelion and aphelion for 2027–2049, from USNO's
   seasons API (the app's own orbit follows the Earth–Moon barycentre and gives the wrong day). 9 new tool tests.
 

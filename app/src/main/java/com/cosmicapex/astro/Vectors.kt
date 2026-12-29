@@ -117,10 +117,13 @@ object Motions {
      * Earth–Moon barycentre/Sun, omitting Earth/EMB and Sun/SSB. East uses sidereal time of date.
      * See SOURCES.md for the residual against full site velocities in ICRF.
      */
-    fun total(c: Ctx): Vec3 =
-        c.frame.eastEquatorial * rotationSpeed(c) +
-            c.orbitKmS +
-            dirCmb * CMB_SPEED
+    fun total(c: Ctx): Vec3 = c.frame.eastEquatorial * rotationSpeed(c) + withoutRotation(c)
+
+    /**
+     * [total] without the Earth's rotation: the orbit and the solar system's motion relative to the CMB. It depends on the moment
+     * only, not on the place, which is what the year's fastest and slowest days are found from.
+     */
+    fun withoutRotation(c: Ctx): Vec3 = c.orbitKmS + dirCmb * CMB_SPEED
 
     val all: List<MotionVector> = listOf(
         MotionVector(

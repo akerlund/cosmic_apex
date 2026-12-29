@@ -26,5 +26,15 @@ object Format {
     fun shortUnits(text: String): String = text.replace(" light-years", " ly").replace(" light-year", " ly")
 
     private val compass = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
-    fun compass(azDeg: Double): String = compass[(Math.round(azDeg / 22.5).toInt() % 16 + 16) % 16]
+    fun compass(azDeg: Double): String = compass[compassIndex(azDeg)]
+
+    private val compassWords = listOf(
+        "north", "north-north-east", "north-east", "east-north-east", "east", "east-south-east", "south-east", "south-south-east",
+        "south", "south-south-west", "south-west", "west-south-west", "west", "west-north-west", "north-west", "north-north-west",
+    )
+
+    /** The same 16 points as [compass], written out: "south-south-east". */
+    fun compassWords(azDeg: Double): String = compassWords[compassIndex(azDeg)]
+
+    private fun compassIndex(azDeg: Double) = (Math.round(azDeg / 22.5).toInt() % 16 + 16) % 16
 }

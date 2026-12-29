@@ -118,14 +118,7 @@ object DayPath {
         val first = Math.floorDiv(nowMs - passMs - HOUR_MS, STEP_MS) * STEP_MS
         val n = ((nowMs + passMs - first) / STEP_MS).toInt() + 2
         val dirs = arrayOfNulls<Vec3>(n)
-        val aboveLimit = DoubleArray(n)     // the sine of the altitude less that of the limit
-        for (i in 0 until n) {
-            // the direction and the distance from one vector: the same numbers as Moon.topocentricEnu and topocentricDistanceKm give
-            val v = Moon.topocentricVector(Ctx(first + i * STEP_MS, latDeg, lonDeg))
-            val dir = v.normalized()
-            dirs[i] = dir
-            aboveLimit[i] = dir.z - sin(Math.toRadians(moonH0Deg(v.length * Moon.EARTH_RADIUS_KM)))
-        }
+        val aboveLimit = moonAboveLimit(first, n, latDeg, lonDeg, dirs)
         val all = crossingsOf(aboveLimit, first, STEP_MS)
         val last = all.lastOrNull { it.ms <= nowMs }?.ms
         val next = all.firstOrNull { it.ms > nowMs }?.ms ?: Long.MAX_VALUE
@@ -157,6 +150,41 @@ object DayPath {
         val set = all.firstOrNull { !it.rising && it.ms in shownFrom..end }?.ms
         return MoonPass(span, pts, rise, set, from, until)
     }
+
+    /**
+     * The sine of the Moon's altitude less that of its limit ([moonH0Deg]) at [n] samples every [STEP_MS] from [first]: above zero while
+     * its upper limb is above the horizon. With [dirs], the topocentric directions are kept there too.
+     */
+    private fun moonAboveLimit(first: Long, n: Int, latDeg: Double, lonDeg: Double, dirs: Array<Vec3?>? = null): DoubleArray {
+        val aboveLimit = DoubleArray(n)
+        for (i in 0 until n) {
+            // the direction and the distance from one vector: the same numbers as Moon.topocentricEnu and topocentricDistanceKm give
+            val v = Moon.topocentricVector(Ctx(first + i * STEP_MS, latDeg, lonDeg))
+            val dir = v.normalized()
+            if (dirs != null) dirs[i] = dir
+            aboveLimit[i] = dir.z - sin(Math.toRadians(moonH0Deg(v.length * Moon.EARTH_RADIUS_KM)))
+        }
+        return aboveLimit
+    }
+
+    /** A rise ([rising]) or set of the Moon's upper limb at [ms]. */
+    class MoonEvent(val ms: Long, val rising: Boolean)
+
+    /**
+     * Every rise and set of the Moon from [fromMs] to [toMs], in order: from the same samples, every 10 minutes since the epoch, as
+     * [moonPass] takes them, so that each falls on the same millisecond as the rise or set the sky shows (review G4 of the plan for the
+     * notifications: the pass gives only the rise and set of the arc it draws, and a full Moon's nearest rise can lie outside it).
+     */
+    fun moonEvents(fromMs: Long, toMs: Long, latDeg: Double, lonDeg: Double): List<MoonEvent> {
+        val first = Math.floorDiv(fromMs, STEP_MS) * STEP_MS
+        val n = ((toMs - first) / STEP_MS).toInt() + 2
+        return crossingsOf(moonAboveLimit(first, n, latDeg, lonDeg), first, STEP_MS)
+            .filter { it.ms in fromMs..toMs }.map { MoonEvent(it.ms, it.rising) }
+    }
+
+    /** Whether the Moon's upper limb is above the horizon at the sample at or before [epochMillis], by the same rule as [moonEvents]. */
+    fun moonUp(epochMillis: Long, latDeg: Double, lonDeg: Double): Boolean =
+        moonAboveLimit(Math.floorDiv(epochMillis, STEP_MS) * STEP_MS, 1, latDeg, lonDeg)[0] > 0.0
 
     /** Hours in a Moon pass: the 24 h 50 min of a mean lunar day, from the whole hour before the last rise or set, and an hour to spare. */
     const val PASS_HOURS = 26L
