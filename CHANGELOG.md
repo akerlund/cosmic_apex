@@ -11,6 +11,33 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Giant stars, and the size of every measured star
+
+- **Added:** every star seen with the naked eye (V 6.0 or brighter in Hipparcos) that has a measured radius of at least 100 times the
+  Sun's is drawn as a picture in the colour of its spectral class: red for K, M and the carbon and S stars, yellow for F and G,
+  blue-white for O, B and A. They are 84: 10 of the bright stars (Betelgeuse, Antares, Deneb, Wezen, Atria, Sadr, Enif, Scheat, Menkar
+  and Tarazed) and 74 that are new to the app, among them the Garnet Star, Rasalgethi, La Superba, Rho Cassiopeiae and R Doradus. In
+  the Sky view the picture is 8 to 20 dp, by the star's brightness and the zoom, and dimmed below the horizon; with "Stars by distance"
+  it gets a ring in that colour. The 55 giants fainter than magnitude 4.0 appear once the field is below 50°; one found with the search
+  has its card open and is drawn at any zoom, and one in the box stays while it is there. In the Space view the giants are among the stars, as 10 dp pictures. Search finds them ("Giant star
+  in Cepheus"; "giant" with a constellation, as "giant cepheus", lists the giants in it), and each has a card like the bright stars'.
+- **Added:** a star's card has the rows **Size** and **Spectral type**. The size is the radius in Suns with its error, and how far out
+  the star would reach in the Sun's place ("690 times the Sun's radius (± 13 %). In the Sun's place it would reach past Mars's orbit"
+  for Betelgeuse); with a distance known to worse than 30 % it is the range the parallax allows. It is the angular diameter measured
+  directly (JMDC, Duvert 2016: interferometry or lunar occultations) times the Hipparcos distance, for the 149 stars that have one;
+  Capella's card gives the two radii of its pair (Torres et al. 2009), and a star without a measured diameter says "not measured".
+  The spectral type is the Bright Star Catalogue's.
+- **Added:** `tools/make_sky_objects.py` downloads the catalogues (VizieR I/239, I/311, II/345, V/50, B/gcvs and VI/42, CDS or its
+  Harvard mirror; the IAU's lists of star names and constellations) to a directory outside the repository and writes
+  `astro/SkyObjectsData.kt`. It uses only diameters with an error, in a band from U to K; it does not use a limb-darkened value that
+  JMDC gives in error (the conversion factor of van Belle et al. 2009, 46 rows), and it mends a misspelt bibcode (15 rows of Dyck, van
+  Belle & Benson 1996). Names come from the IAU, else the Bayer or Flamsteed designation, the variable-star name or the HR number;
+  constellations from the IAU boundaries. All of it is in `docs/SOURCES.md`.
+- **Changed:** a star's name is written from the brightest star down, to the right of the star, or else to the left, above or below,
+  wherever it overlaps no name already written; where none is free it is left out. Before, names were written to the right and could
+  run into each other, as Mintaka, Alnilam and Alnitak did.
+- 21 new JVM tests and 18 new tool tests.
+
 ### Star distances from the new Hipparcos reduction
 
 - **Changed:** each of the 103 stars has the Hipparcos parallax with the smaller formal error: the new reduction (van Leeuwen 2007,

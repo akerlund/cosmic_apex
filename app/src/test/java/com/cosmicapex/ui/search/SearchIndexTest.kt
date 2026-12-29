@@ -90,4 +90,18 @@ class SearchIndexTest {
         val c = Ctx(Instant.parse("2026-12-23T12:00:00Z").toEpochMilli(), 59.33, 18.07)
         for (e in all) assertNotNull(e.id, Cards.forId(e.id, SpeedUnit.KM_S, c))
     }
+
+    @Test fun theGiantsAreFoundAndSaidToBeGiants() {
+        val garnet = SearchIndex.find("garnet").first()
+        assertEquals("Garnet Star", garnet.name)
+        assertEquals("star:Garnet Star", garnet.id)
+        assertTrue(garnet.what, garnet.what.startsWith("Giant star in Cepheus"))
+        assertTrue(names("giant").containsAll(listOf("Betelgeuse", "Antares")))
+        // the list stops at 40 rows; with a constellation the giants in it all come, the bright ones among them
+        val cygnus = com.cosmicapex.astro.Stars.all.filter { it.constellation == "Cygnus" && com.cosmicapex.astro.StarFacts.isGiant(it.name) }.map { it.name }
+        assertEquals(cygnus.toSet(), names("giant cygnus").toSet())
+        assertTrue(names("giant cygnus").containsAll(listOf("Deneb", "Sadr")))
+        assertTrue(SearchIndex.find("vega").first().what.startsWith("Star in Lyra"))
+        assertNotNull(Cards.forId("star:Rasalgethi", SpeedUnit.KM_S, Ctx(1_797_000_000_000L, 57.7, 11.9)))
+    }
 }

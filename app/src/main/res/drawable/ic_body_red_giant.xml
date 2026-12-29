@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/red-giant.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillAlpha="0.14"
+        android:fillColor="#FFFF6A3D"
+        android:pathData="M1.5 24A22.5 22.5 0 1 0 46.5 24A22.5 22.5 0 1 0 1.5 24Z" />
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#FFFF6A3D"
+        android:pathData="M4.5 24A19.5 19.5 0 1 0 43.5 24A19.5 19.5 0 1 0 4.5 24Z" />
+    <path
+        android:fillColor="#FFB53A26"
+        android:pathData="M7.5 24A16.5 16.5 0 1 0 40.5 24A16.5 16.5 0 1 0 7.5 24Z" />
+    <path
+        android:fillColor="#FFDC5634"
+        android:pathData="M9.5 23A13.5 13.5 0 1 0 36.5 23A13.5 13.5 0 1 0 9.5 23Z" />
+    <path
+        android:fillAlpha="0.85"
+        android:fillColor="#FFF4844A"
+        android:pathData="M12.5 21A8.5 8.5 0 1 0 29.5 21A8.5 8.5 0 1 0 12.5 21Z" />
+    <path
+        android:fillAlpha="0.9"
+        android:fillColor="#FFFFB872"
+        android:pathData="M14.9 18.5A3.6 3.6 0 1 0 22.1 18.5A3.6 3.6 0 1 0 14.9 18.5Z" />
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#FFF4844A"
+        android:pathData="M26.1 27.5A3.4 3.4 0 1 0 32.9 27.5A3.4 3.4 0 1 0 26.1 27.5Z" />
+    <path
+        android:fillAlpha="0.6"
+        android:fillColor="#FFFFB872"
+        android:pathData="M25.3 17A2.2 2.2 0 1 0 29.7 17A2.2 2.2 0 1 0 25.3 17Z" />
+    <path
+        android:fillAlpha="0.6"
+        android:fillColor="#FFF4844A"
+        android:pathData="M14.6 29A2.4 2.4 0 1 0 19.4 29A2.4 2.4 0 1 0 14.6 29Z" />
+</vector>

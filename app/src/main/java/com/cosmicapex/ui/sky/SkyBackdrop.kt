@@ -11,6 +11,8 @@ import com.cosmicapex.astro.NumberText
 import com.cosmicapex.astro.StarFacts
 import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
+import com.cosmicapex.ui.common.BodyIcon
+import com.cosmicapex.ui.common.BodyIconAtlas
 import com.cosmicapex.ui.common.EnuCache
 import kotlin.math.max
 
@@ -21,6 +23,7 @@ import kotlin.math.max
  */
 class SkyBackdrop(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float, private val aim: SkyAim,
+    private val icons: BodyIconAtlas,
 ) {
     private val eclipticEnu = EnuCache((0..360 step 3).map { Astro.fromEcliptic(it.toDouble()) })
 
@@ -40,6 +43,18 @@ class SkyBackdrop(
     private val distanceColours = IntArray(Stars.all.size) { i ->
         StarFacts.parallax(Stars.all[i].name)?.let { StarDistanceColour.argb(it.distanceLy) } ?: 0xFFFFFFFF.toInt()
     }
+    // The giants' pictures by star (null: the star is a point), and each star's id as the cards and the search name it; built once
+    private val giantIcons: Array<BodyIcon?> = Array(Stars.all.size) { i ->
+        val n = Stars.all[i].name
+        if (StarFacts.isGiant(n)) StarFacts.colour(n)?.let { BodyIcon.forGiant(it) } else null
+    }
+    private val starIds = Array(Stars.all.size) { "star:" + Stars.all[it].name }
+    // The stars from the brightest to the faintest, so that where two names would overlap the brighter star's is the one written; the
+    // names' widths at the size they are drawn in, measured once
+    private val byBrightness = Stars.all.indices.sortedBy { Stars.all[it].mag }.toIntArray()
+    private val nameSlots = PathTimeSlots(Stars.all.size)
+    private val nameWidths = FloatArray(Stars.all.size)
+    private var nameWidthsAt = 0f
     private val keyTicks = (0..3).map { k -> NumberText.format(StarDistanceColour.NEAR_LY * Math.pow(10.0, k.toDouble()), 0) + if (k == 3) " ly" else "" }
 
     private fun line(c: Canvas, pts: List<Vec3>) = proj.polyline(c, pts, paints.path, paints.line)
@@ -79,25 +94,60 @@ class SkyBackdrop(
 
     }
 
-    /** The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. */
-    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean) {
+    /**
+     * The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. A giant is
+     * its picture, with a ring in its colour by distance when [byDistance]. The faint stars wait for the zoom ([SkyStarRules]), unless one
+     * is [chosen] (the object shown in the box) or [selectedId] (the card's). They are drawn from the brightest. A name goes to the right of
+     * its star, or else to the left, above or below it, wherever it overlaps no name already written; where none is free it is left out.
+     */
+    fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean, chosen: Any?, selectedId: String?) {
         val zoom = zoomOf(fovDeg)
         paints.text.textSize = 11 * dp; paints.text.textAlign = Paint.Align.LEFT
-        for ((i, s) in Stars.all.withIndex()) {
+        if (nameWidthsAt != paints.text.textSize) {
+            for (i in nameWidths.indices) nameWidths[i] = paints.text.measureText(Stars.all[i].name)
+            nameWidthsAt = paints.text.textSize
+        }
+        nameSlots.reset(null)
+        val ascent = paints.text.ascent()
+        val descent = paints.text.descent()
+        for (i in byBrightness) {
+            val s = Stars.all[i]
+            if (!SkyStarRules.shown(s.mag, fovDeg, s === chosen || starIds[i] == selectedId)) continue
             val e = frame.toEnu(s.dir)
             val p = proj.projectOnScreen(e, -5f) ?: continue
             aim.considerAim(s, p, proj.cx, proj.cy); aim.addPick(s, p)
-            val r = max(0.8, 3.2 - s.mag * 0.55).toFloat() * zoom * dp * 0.9f
-            paints.fill.shader = null
-            paints.fill.color = when {
-                !byDistance -> if (e.z < 0) 0x59C8D2FF else 0xFFFFFFFF.toInt()
-                e.z < 0 -> (distanceColours[i] and 0xFFFFFF) or 0x59000000
-                else -> distanceColours[i]
+            val icon = giantIcons[i]
+            val r: Float
+            if (icon != null) {
+                val size = BodyIcon.skyGiantDp(s.mag, zoom) * dp
+                r = size / 2
+                if (byDistance) {
+                    paints.line.pathEffect = null; paints.line.strokeWidth = 1.5f * dp
+                    paints.line.color = if (e.z < 0) (distanceColours[i] and 0xFFFFFF) or 0x59000000 else distanceColours[i]
+                    c.drawCircle(p[0], p[1], r + 1.5f * dp, paints.line)
+                }
+                icons.draw(c, icon, p[0], p[1], size, if (e.z < 0) 0.35f else 1f)
+            } else {
+                r = max(0.8, 3.2 - s.mag * 0.55).toFloat() * zoom * dp * 0.9f
+                paints.fill.shader = null
+                paints.fill.color = when {
+                    !byDistance -> if (e.z < 0) 0x59C8D2FF else 0xFFFFFFFF.toInt()
+                    e.z < 0 -> (distanceColours[i] and 0xFFFFFF) or 0x59000000
+                    else -> distanceColours[i]
+                }
+                c.drawCircle(p[0], p[1], r, paints.fill)
             }
-            c.drawCircle(p[0], p[1], r, paints.fill)
-            if (s.mag < 1.3 || fovDeg < 50) {
-                paints.text.color = 0x8CC8D2FF.toInt()
-                c.drawText(s.name, p[0] + r + 3 * dp, p[1] + 4 * dp, paints.text)
+            if (SkyStarRules.named(s.mag, fovDeg)) {
+                val w = nameWidths[i]
+                val gap = r + 3 * dp
+                for (k in 0 until 4) {
+                    val x = when (k) { 0 -> p[0] + gap; 1 -> p[0] - gap - w; else -> p[0] - w / 2 }
+                    val y = when (k) { 2 -> p[1] - gap - descent; 3 -> p[1] + gap - ascent; else -> p[1] + 4 * dp }
+                    if (!nameSlots.take(x, y + ascent, x + w, y + descent)) continue
+                    paints.text.color = 0x8CC8D2FF.toInt()
+                    c.drawText(s.name, x, y, paints.text)
+                    break
+                }
             }
         }
     }

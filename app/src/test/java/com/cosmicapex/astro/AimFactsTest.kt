@@ -202,4 +202,42 @@ class AimFactsTest {
             assertTrue("$id: $text", text.endsWith("once in $turn"))
         }
     }
+
+    @Test fun aStarCardGivesItsSizeAndSpectralTypeWithTheirSources() {
+        val i = AimFacts.star(star("Betelgeuse"))
+        assertEquals("690 times the Sun's radius (± 13 %). In the Sun's place it would reach past Mars's orbit", row(i, "Size"))
+        assertEquals("M1-2Ia-Iab", row(i, "Spectral type"))
+        assertTrue(i.source, "Size: angular diameter 42.28 ± 0.41 mas (limb-darkened, optical interferometry, the K band, 2014A&A...572A..17M)" +
+            " from JMDC (Duvert 2016), times the distance." in i.source)
+        assertTrue(i.source, "Spectral type: Bright Star Catalogue (Hoffleit & Warren 1991)." in i.source)
+        // the rows come in this order: where it is, how large, what kind, how heavy
+        assertEquals(listOf("Distance", "Size", "Spectral type", "Mass"), i.rows.map { it.first })
+    }
+
+    @Test fun aDiameterKeepsTheDigitsItWasGivenWith() {
+        // l Carinae: 2.6947 ± 0.0003 mas (JMDC). Rounded to three decimals the error would read "± 0"
+        assertTrue(AimFacts.star(star("l Carinae")).source, "angular diameter 2.6947 ± 0.0003 mas" in AimFacts.star(star("l Carinae")).source)
+        assertEquals("42.28", AimFacts.mas(42.28))
+        assertEquals("20", AimFacts.mas(20.0))
+        assertEquals("0.0011", AimFacts.mas(0.0011))
+    }
+
+    @Test fun aStarWithoutAMeasuredDiameterSaysSo() {
+        val i = AimFacts.star(star("Hadar"))
+        assertEquals("not measured", row(i, "Size"))
+        assertTrue(i.source, "Size:" !in i.source)
+        val capella = AimFacts.star(star("Capella"))
+        assertTrue(row(capella, "Size").startsWith("11.87 ± 0.56 and 8.75"))
+        assertTrue(capella.source, "Size: Torres et al. 2009, arXiv:0906.0977." in capella.source)
+    }
+
+    @Test fun aGiantFromTheNewListHasACardLikeTheBrightStars() {
+        val i = AimFacts.star(star("Garnet Star"))
+        assertEquals("Garnet Star", i.title)
+        assertTrue(i.subtitle, i.subtitle.startsWith("Cepheus · magnitude "))
+        assertTrue(row(i, "Distance"), row(i, "Distance").startsWith("poorly known"))
+        assertTrue(row(i, "Size"), row(i, "Size").startsWith("poorly known"))
+        assertEquals("not sourced yet", row(i, "Mass"))
+        assertTrue(i.source, "Hipparcos parallax (van Leeuwen 2007)" in i.source && "JMDC (Duvert 2016)" in i.source)
+    }
 }

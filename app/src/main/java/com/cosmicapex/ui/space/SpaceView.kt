@@ -36,6 +36,7 @@ import com.cosmicapex.astro.SpaceCatalog
 import com.cosmicapex.astro.SpaceKind
 import com.cosmicapex.astro.SpaceScene
 import com.cosmicapex.astro.SpaceUnits
+import com.cosmicapex.astro.StarFacts
 import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.cmb.CmbChoice
@@ -251,6 +252,11 @@ class SpaceView(context: Context) : View(context) {
         vectorsLater = BodyVectors.all(Ctx(simMillis + ArrowLabelAnchor.PROBE_MS, latDeg, lonDeg)).associate { it.motion.id to it.velocityKmS }
     }
     private val starPos = Stars.all.mapNotNull { s -> SpaceScene.star(s)?.let { s to it } }
+    // the giants' pictures, as in the Sky view (null: the star is a point)
+    private val starIcons: Array<BodyIcon?> = Array(starPos.size) { i ->
+        val n = starPos[i].first.name
+        if (StarFacts.isGiant(n)) StarFacts.colour(n)?.let { BodyIcon.forGiant(it) } else null
+    }
 
     /** Opens the view at a scale and angle (used by the start intent for screenshots and by the stops). */
     fun setView(logDist: Double, yawDeg: Double? = null, pitchDeg: Double? = null, focus: Vec3? = null) {
@@ -572,12 +578,20 @@ class SpaceView(context: Context) : View(context) {
 
     private fun drawStars(c: Canvas, a: Float, named: Boolean) {
         if (a < 0.02f) return
-        for ((s, pos) in starPos) {
+        for (i in starPos.indices) {
+            val (s, pos) = starPos[i]
             val p = proj(pos) ?: continue
             if (!visible(p, 30f)) continue
-            val r = (1.1f + (2.2f - s.mag.toFloat()).coerceIn(0f, 3f) * 0.55f) * dp
-            glow(c, p[0], p[1], r * 3.5f, 0xFFCFE0FF.toInt(), 0.45f * a)
-            dot(c, p[0], p[1], r, 0xFFFFFFFF.toInt(), a)
+            val icon = starIcons[i]
+            val r: Float
+            if (icon != null) {
+                r = BodyIcon.SPACE_GIANT_DP / 2 * dp
+                icons.draw(c, icon, p[0], p[1], BodyIcon.SPACE_GIANT_DP * dp, a)
+            } else {
+                r = (1.1f + (2.2f - s.mag.toFloat()).coerceIn(0f, 3f) * 0.55f) * dp
+                glow(c, p[0], p[1], r * 3.5f, 0xFFCFE0FF.toInt(), 0.45f * a)
+                dot(c, p[0], p[1], r, 0xFFFFFFFF.toInt(), a)
+            }
             if (named && s.mag < 1.0 && a > 0.3f) pills.add("star:" + s.name, p[0], p[1], r + 2 * dp, s.name, SpaceFormat.length(pos.length, short = true), 0xFFB5C6F5.toInt(), tappable = true)
             picks.addPoint(p[0], p[1], "star:" + s.name)
         }

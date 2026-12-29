@@ -1,6 +1,7 @@
 package com.cosmicapex.astro
 
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -16,6 +17,10 @@ import kotlin.math.roundToLong
  *
  * Masses only where a published determination was found and its abstract read (arXiv number given). The method is stated, because a mass from
  * an orbit is solid and one from evolutionary models is an estimate. Every other star has no mass here: the info box says so instead of guessing.
+ * Size: the radius is half the measured angular diameter (JMDC, SkyObjectsData.kt) times the distance, with the errors of both. Spectral types
+ * are from the Bright Star Catalogue. The giants (V <= 6, at least [GIANT_RSUN] Suns, made by tools/make_sky_objects.py) carry their own
+ * parallaxes, chosen by the same rule.
+ *
  * See docs/SOURCES.md.
  */
 object StarFacts {
@@ -35,9 +40,93 @@ object StarFacts {
     class Mass(val value: String, val method: String, val source: String)
 
 
-    fun parallax(star: String): Parallax? = PARALLAX[star]
+    fun parallax(star: String): Parallax? = PARALLAX[star] ?: GIANT_PARALLAX[star]
     fun mass(star: String): Mass? = MASS[star]
     fun note(star: String): String? = NOTES[star]
+
+    /** The measured angular diameter used for a star, or null where it has none (or, as for Capella, none that is one star's). */
+    fun diameter(star: String): StarDiameter? = parallax(star)?.let { SkyObjectsData.DIAMETERS[it.hip] }
+
+    /** The spectral type as the Bright Star Catalogue gives it, or null. */
+    fun spectralType(star: String): String? = parallax(star)?.let { SkyObjectsData.SPECTRAL_TYPES[it.hip] }
+
+    /**
+     * A star's radius in solar radii: [rsun], with [relativeError] from the diameter's and the parallax's errors together, and the range
+     * that the parallax's error alone allows, [loRsun] to [hiRsun] (infinite when the error is as large as the parallax).
+     */
+    class Radius(val rsun: Double, val relativeError: Double, val loRsun: Double, val hiRsun: Double, val parallaxRelativeError: Double)
+
+    fun radius(star: String): Radius? {
+        val d = diameter(star) ?: return null
+        val p = parallax(star) ?: return null
+        val k = d.mas / 2 * RSUN_PER_AU
+        val hi = if (p.mas > p.errMas) k / (p.mas - p.errMas) else Double.POSITIVE_INFINITY
+        return Radius(k / p.mas, hypot(d.errMas / d.mas, p.relativeError), k / (p.mas + p.errMas), hi, p.relativeError)
+    }
+
+    /** Whether the star is drawn as a giant: a radius of at least [GIANT_RSUN] Suns (as tools/make_sky_objects.py chose them). */
+    fun isGiant(star: String): Boolean = (radius(star)?.rsun ?: 0.0) >= GIANT_RSUN
+
+    /** The colour of a star's class, from its spectral type: O, B and A blue-white; F and G yellow; K, M and the carbon and S stars red. */
+    enum class Colour { RED, YELLOW, BLUE_WHITE }
+
+    fun colourOf(spectralType: String): Colour? {
+        val t = spectralType.trim().replace(Regex("^(sd|[a-z])+"), "")
+        return when (t.firstOrNull()) {
+            'O', 'B', 'A' -> Colour.BLUE_WHITE
+            'F', 'G' -> Colour.YELLOW
+            'K', 'M', 'C', 'N', 'R', 'S' -> Colour.RED
+            else -> null
+        }
+    }
+
+    fun colour(star: String): Colour? = spectralType(star)?.let { colourOf(it) }
+
+    /** Capella's two giants, whose single measured disc is not used (see tools/make_sky_objects.py). */
+    private const val CAPELLA_SIZE = "11.87 ± 0.56 and 8.75 ± 0.32 times the Sun's radius: two giants in a 104-day orbit"
+    const val CAPELLA_SIZE_SOURCE = "Torres et al. 2009, arXiv:0906.0977"
+
+    /**
+     * The card's size: the radius in Suns, to two digits, with its error in percent, and how far it would reach in the Sun's place when
+     * that is past Mercury's orbit. With a distance known to worse than 30 % it is given as the range the parallax allows. Null when the
+     * star has no measured diameter.
+     */
+    fun sizeText(star: String): String? {
+        if (star == "Capella") return CAPELLA_SIZE
+        val r = radius(star) ?: return null
+        if (r.parallaxRelativeError > 0.3) {
+            val lo = sizeNumber(sig2(r.loRsun))
+            val range = if (r.hiRsun.isInfinite()) "at least $lo" else "roughly $lo to ${sizeNumber(sig2(r.hiRsun))}"
+            val reach = orbitPassed(r.loRsun)?.let { ". In the Sun's place it would reach at least past $it orbit" } ?: ""
+            return "poorly known, as its distance is: $range times the Sun's radius$reach"
+        }
+        val pct = Math.round(r.relativeError * 100).coerceAtLeast(1)
+        val reach = orbitPassed(r.rsun)?.let { ". In the Sun's place it would reach past $it orbit" } ?: ""
+        return "${sizeNumber(sig2(r.rsun))} times the Sun's radius (± $pct %)$reach"
+    }
+
+    private fun sizeNumber(x: Double) = f(x, if (x < 10) 1 else 0)
+
+    /** The outermost planet's orbit (as "Mars's") that a sphere of [rsun] solar radii round the Sun would reach past, or null. */
+    internal fun orbitPassed(rsun: Double): String? {
+        val au = rsun / RSUN_PER_AU
+        return ORBITS.lastOrNull { it.second < au }?.first
+    }
+
+    /** The planets' mean distances from the Sun, the semi-major axes of JPL's elements ([Planets]), in AU. */
+    private val ORBITS: List<Pair<String, Double>> by lazy {
+        (Planets.all + Planets.earth).sortedBy { it.elements[0] }.map { it.name + "'s" to it.elements[0] }
+    }
+
+    /** A giant here: at least this many solar radii (tools/make_sky_objects.py, GIANT_RSUN). */
+    const val GIANT_RSUN = 100.0
+
+    /** Solar radii in an AU: the AU (IAU 2012 B2) over the nominal solar radius (IAU 2015 B3), 149,597,870.7 / 695,700 km. */
+    const val RSUN_PER_AU = 149597870.7 / 695700.0
+
+    private val GIANT_PARALLAX: Map<String, Parallax> = SkyObjectsData.GIANTS.associate {
+        it.name to Parallax(it.hip, it.plxMas, it.errMas, if (it.esa1997) Reduction.ESA_1997 else Reduction.VAN_LEEUWEN_2007)
+    }
 
     /** Where the Hipparcos parallax is known to be off for a particular star. */
     private val NOTES: Map<String, String> = mapOf(

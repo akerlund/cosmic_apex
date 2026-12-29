@@ -5,7 +5,8 @@ import com.cosmicapex.ui.labels.Box
 /**
  * The places on the screen that the times along the paths of the Sun, the Moon and the planets have taken in this frame, so that a time
  * that would overlap one already written, or lie under the side menu, is left out. A frame starts with [reset] and each time asks [take]
- * before it is written. The boxes are kept in one array made once, so a frame allocates nothing. Pure Kotlin, unit tested.
+ * before it is written. The boxes are kept in one array made once, so a frame allocates nothing. Pure Kotlin, unit tested. The stars'
+ * names use one of their own ([SkyBackdrop.drawStars]).
  */
 class PathTimeSlots(private val capacity: Int = 96) {
     private val boxes = FloatArray(capacity * 4)

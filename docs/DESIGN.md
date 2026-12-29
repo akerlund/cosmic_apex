@@ -46,6 +46,10 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] Vectors with colour-coded markers, speed and arrows at the screen edge when the direction lies outside the view: the six
   main motions, the total, and the comparison vectors Andromeda and the heliosphere nose
 - [x] 103 bright stars, lines for the most common constellations, horizon, compass points, the ecliptic and the galactic plane
+- [x] The naked-eye giants: every star of magnitude 6 or brighter with a measured radius of at least 100 Suns (84, 74 of them added) is a
+  picture in the colour of its spectral class, in Sky and in Space; the faint ones appear once zoomed in below 50°. Every star with a
+  measured diameter has its size and spectral type on its card (`tools/make_sky_objects.py`, sources in `docs/SOURCES.md`)
+- [x] Star names that do not overlap: written from the brightest star down, to the right, left, above or below, or left out
 - [x] The Milky Way as a schematic band along the galactic plane, with the galactic centre and its distance
 - [x] The Andromeda Galaxy drawn at its real angular size (about six full Moons long) with a Moon comparison circle
 - [x] The Moon with its phase (Schlyter's series, parallax for the observer), no vector
@@ -92,7 +96,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 
 - [ ] Camera mode with the sky over the camera image
 - [x] A 3D view that shows how the vectors fit together, with the Earth, the Sun and the Milky Way to scale (the Space view, built; not yet looked at on a phone)
-- [ ] More stars and full constellation boundaries
+- [ ] More stars (the naked-eye star clusters and nebulae are next) and full constellation boundaries
 - [ ] A style linter (ktlint or detekt) if the long lines are reflowed first
 - [ ] Precession (the app is currently a J2000 model with sidereal time of the date)
 - [ ] The companions M32 and M110 next to Andromeda (reliable coordinates and position angles are needed first)

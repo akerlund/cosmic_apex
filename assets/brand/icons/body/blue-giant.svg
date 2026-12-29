@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+  <title>Blue-white giant</title>
+  <circle cx="24" cy="24" r="22.5" fill="#8FBEFF" fill-opacity="0.14"/>
+  <circle cx="24" cy="24" r="19.5" fill="#8FBEFF" fill-opacity="0.18"/>
+  <circle cx="24" cy="24" r="16.5" fill="#6E92DC"/>
+  <circle cx="23" cy="23" r="13.5" fill="#9DBBFF"/>
+  <circle cx="21" cy="21" r="8.5" fill="#C6D9FF" fill-opacity="0.85"/>
+  <circle cx="18.5" cy="18.5" r="3.6" fill="#F2F7FF" fill-opacity="0.9"/>
+  <circle cx="29.5" cy="27.5" r="3.4" fill="#C6D9FF" fill-opacity="0.75"/>
+  <circle cx="27.5" cy="17" r="2.2" fill="#F2F7FF" fill-opacity="0.6"/>
+  <circle cx="17" cy="29" r="2.4" fill="#C6D9FF" fill-opacity="0.6"/>
+</svg>

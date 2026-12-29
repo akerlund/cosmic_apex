@@ -178,7 +178,7 @@ class SkyView(context: Context) : View(context) {
     private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses, icons)
     private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits, icons)
     private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits, aim)
-    private val backdrop = SkyBackdrop(proj, paints, dp, aim)
+    private val backdrop = SkyBackdrop(proj, paints, dp, aim, icons)
 
     private var animK = 1f
     private var lastNanos = 0L
@@ -329,7 +329,7 @@ class SkyView(context: Context) : View(context) {
             dayPaths.drawMoon(c, ctx, aim.shown === AimFacts.MOON || selected == AimFacts.MOON)
         }
         if (layers[SkyLayer.CONSTELLATIONS]) backdrop.drawConstellations(c, frame)
-        if (layers[SkyLayer.STARS]) backdrop.drawStars(c, frame, fovDeg, starsByDistance)
+        if (layers[SkyLayer.STARS]) backdrop.drawStars(c, frame, fovDeg, starsByDistance, aim.shown, selected)
 
         val planetsShown = layers[SkyLayer.PLANETS]
         if (planetsShown && planets.draw(c, ctx, SkyBackdrop.zoomOf(fovDeg), showPlanetPaths, tSec)) pulseSeen = true

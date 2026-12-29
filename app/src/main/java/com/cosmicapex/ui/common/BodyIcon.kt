@@ -3,6 +3,7 @@ package com.cosmicapex.ui.common
 import com.cosmicapex.R
 import com.cosmicapex.astro.Kind
 import com.cosmicapex.astro.SpaceKind
+import com.cosmicapex.astro.StarFacts
 
 /**
  * The pictures drawn for bodies in Sky and Space: one for each planet, and one for each kind of deep-sky object. They are stylised drawings
@@ -26,7 +27,10 @@ enum class BodyIcon(val res: Int, val scale: Float = 1f) {
     BLACK_HOLE(R.drawable.ic_body_black_hole),
     QUASAR(R.drawable.ic_body_quasar),
     XRAY_BINARY(R.drawable.ic_body_xray_binary),
-    GALAXY_CLUSTER(R.drawable.ic_body_galaxy_cluster);
+    GALAXY_CLUSTER(R.drawable.ic_body_galaxy_cluster),
+    RED_GIANT(R.drawable.ic_body_red_giant),
+    YELLOW_GIANT(R.drawable.ic_body_yellow_giant),
+    BLUE_GIANT(R.drawable.ic_body_blue_giant);
 
     companion object {
         /** The picture of a planet by its id (`Planets.all` and `Planets.earth`), or null for an id this set has no picture for. */
@@ -90,6 +94,25 @@ enum class BodyIcon(val res: Int, val scale: Float = 1f) {
         const val SKY_PLANET_MIN_DP = 11f
         const val SKY_PLANET_MAX_DP = 24f
 
+        /** The picture of a giant star by the colour of its class (StarFacts.colourOf). */
+        fun forGiant(colour: StarFacts.Colour): BodyIcon = when (colour) {
+            StarFacts.Colour.RED -> RED_GIANT
+            StarFacts.Colour.YELLOW -> YELLOW_GIANT
+            StarFacts.Colour.BLUE_WHITE -> BLUE_GIANT
+        }
+
+        /**
+         * How wide a giant star's picture is drawn in the Sky view, in dp: from 14 dp at magnitude 0 (and brighter) to 9 dp at magnitude 6,
+         * growing with the zoom ([zoom] as for the planets), from [SKY_GIANT_MIN_DP] to [SKY_GIANT_MAX_DP].
+         */
+        fun skyGiantDp(mag: Double, zoom: Float): Float {
+            val base = 14f - 5f / 6f * mag.toFloat().coerceIn(0f, 6f)
+            return (base * zoom).coerceIn(SKY_GIANT_MIN_DP, SKY_GIANT_MAX_DP)
+        }
+
+        const val SKY_GIANT_MIN_DP = 8f
+        const val SKY_GIANT_MAX_DP = 20f
+
         /** A deep-sky picture in the Sky view, in dp: [base] at 60° and wider, growing with the zoom to at most [max]. */
         fun skyDeepDp(base: Float, max: Float, zoom: Float): Float = (base * zoom).coerceAtMost(max)
 
@@ -98,6 +121,8 @@ enum class BodyIcon(val res: Int, val scale: Float = 1f) {
         const val SPACE_PLANET_DP = 12f
         const val SPACE_EARTH_DP = 13f
         const val SPACE_GALAXY_DP = 16f
+        /** A giant star's picture in Space, a little smaller than a planet's. */
+        const val SPACE_GIANT_DP = 10f
         const val SPACE_DEEP_DP = 18f
         const val SPACE_BLACK_HOLE_DP = 14f
         const val SPACE_CLUSTER_DP = 22f

@@ -6,9 +6,13 @@ data class Star(val name: String, val ra: Double, val dec: Double, val mag: Doub
     val dir: Vec3 = Astro.fromRaDec(ra, dec)
 }
 
-/** Bright stars (J2000, epoch 2000, proper motion neglected) and lines for common constellations. */
+/**
+ * The stars of the Sky view: the [bright] stars (J2000, epoch 2000, proper motion neglected), and after them the naked-eye [giants] that
+ * are not among them (SkyObjectsData.kt, made by tools/make_sky_objects.py); and lines for common constellations.
+ */
 object Stars {
-    val all: List<Star> = listOf(
+    /** The 103 bright stars, down to magnitude 3.92. */
+    val bright: List<Star> = listOf(
         Star("Sirius", 101.287, -16.716, -1.46, "Canis Major"),
         Star("Canopus", 95.988, -52.696, -0.74, "Carina"),
         Star("Arcturus", 213.915, 19.182, -0.05, "Boötes"),
@@ -113,6 +117,11 @@ object Stars {
         Star("Mu Leo", 148.191, 26.007, 3.88, "Leo"),
         Star("Eps Her", 255.072, 30.926, 3.92, "Hercules"),
     )
+
+    /** The giants with V <= 6 and a radius of at least 100 Suns that are not bright stars, brightest first. */
+    val giants: List<Star> = SkyObjectsData.GIANTS.map { Star(it.name, it.raDeg, it.decDeg, it.vmag, it.constellation) }
+
+    val all: List<Star> = bright + giants
     private val byName = all.associateBy { it.name }
     val lines: List<Pair<Star, Star>> = listOf(
         "Betelgeuse" to "Bellatrix",
@@ -174,9 +183,9 @@ object Stars {
         "Aldebaran" to "Elnath",
     ).map { (a, b) -> byName.getValue(a) to byName.getValue(b) }
 
-    /** The nearest bright star and the angular distance in degrees. */
+    /** The nearest bright star and the angular distance in degrees (one of the [bright] stars, which a reader can find). */
     fun nearest(dir: Vec3): Pair<Star, Double> {
-        val s = all.maxBy { it.dir dot dir }
+        val s = bright.maxBy { it.dir dot dir }
         return s to acos((s.dir dot dir).coerceIn(-1.0, 1.0)) / DEG
     }
 }

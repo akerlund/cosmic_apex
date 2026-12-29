@@ -123,7 +123,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `astro/Vectors.kt`, `BodyVectors.kt` | The motions with their sources (`Motions.all`), the total, `Ctx` (time + place); which body each vector belongs to | no |
 | `astro/Planets.kt`, `Moon.kt`, `SunTimes.kt` | Mercury–Neptune (JPL Keplerian elements), the Moon (Schlyter's series, parallax, phase), rise, noon and set | no |
 | `astro/PlanetSpin.kt` | How fast each planet's equator turns: its equatorial radius and sidereal rotation period from NASA's planetary fact sheets | no |
-| `astro/Stars.kt`, `StarFacts.kt` | 103 bright stars, constellation lines, nearest-star search; distance and mass of each star with the publication | no |
+| `astro/Stars.kt`, `StarFacts.kt`, `SkyObjectsData.kt` | 103 bright stars and 74 naked-eye giants, constellation lines, nearest-star search; distance, size, spectral type and mass of each star with the publication (`SkyObjectsData.kt` is written by `tools/make_sky_objects.py`) | no |
 | `astro/Landmarks.kt`, `Probes.kt`, `Andromeda.kt`, `Galaxy.kt` | The landmarks and the space probes, the Andromeda Galaxy (position, size, tilt), the galactic centre and the Milky Way band | no |
 | `astro/SolarOscillation.kt` | The Sun's up and down through the galaxy's disc: a sine through its height, vertical speed and period, and the curve the Space view draws | no |
 | `astro/AimFacts.kt`, `NumberText.kt` | What the info box shows for each kind of object; the one number formatter (HALF_UP, English) | no |
@@ -160,7 +160,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `app/src/main/res/values-v31/themes.xml`, `res/drawable/starting_window.xml` | What Android shows while the app starts: the icon on the night sky, by the splash screen from Android 12 and by the starting window before |
 | `app/src/main/res/drawable/` | The icons as vector drawables, converted from the masters in `assets/brand/icons/` (checked against them, see `assets/brand/README.md`) |
 | `assets/brand/` | The icon layers, the wordmark and all other icons as SVG masters, and the design's reference files. The app reads none of them: the drawables in `res/drawable` are converted from the SVGs |
-| `tools/make_cmb_map.py`, `make_galaxy_field.py`, `make_space_catalog.py` | Rebuild the data files from the published sources, with the checks printed each time (the CMB map needs a 2 GB download that is not in the repository) |
+| `tools/make_cmb_map.py`, `make_galaxy_field.py`, `make_space_catalog.py`, `make_sky_objects.py` | Rebuild the data files from the published sources, with the checks printed each time (the CMB map needs a 2 GB download that is not in the repository) |
 | `tools/verify_galaxy_field.py`, `svg_to_vector.py`, `wordmark_to_vector.py` | Cross-check random galaxies against NED; convert a brand SVG to a VectorDrawable and compare the paints and the renderings pixel by pixel; convert the wordmark, whose star is made of gradients |
 | `tools/measure_cpu.sh` | Restarts the debug app on a connected phone and prints its CPU use per thread and the frames drawn; see `docs/PERFORMANCE.md` |
 | `docs/PERFORMANCE.md` | What was measured, what was found and what was changed to make the views cheaper; how to measure |
@@ -307,11 +307,11 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   0.072° from l = 0°, b = 0°, the origin of the galactic coordinates; the marker, the card, Aim there and the Space view all use the black hole's own position.
 - **Markers.** A vector is a small glowing orb, not a crosshair, so that it cannot be confused with the ring in the middle of the
   screen and so that several vectors in the same direction (Total, CMB, Local Group, Andromeda) do not pile up. The orb is a soft glow
-  in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, the planets and
+  in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, the giants (section 11), the planets and
   most landmarks small pictures (section 11), the ring is the aim. Nothing loops: when a vector is selected a thin ring locks on (0.25 s) and one ring
   fades outwards once (0.6 s).
 - **Stars by distance** (a switch in the side menu under Stars, off at first, saved; it only shows with the stars) colours each star by how far away it is, in one hue from
-  light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax. A key at the
+  light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax; a giant's picture gets a ring in that colour. A key at the
   lower left gives 4, 40, 400 and 4,000 ly, on a backdrop like the info box's so that a star under it does not run into its text, and the
   labels and the info box keep above it. The nearest of the 103 stars is Rigil Kent (Alpha Centauri) at 4.4 light-years, the farthest Alnilam at about
   2,000. The colours are nine steps of a sequential blue scale; the darkest has a contrast of 4.06 : 1 on the night sky and 3.6 : 1 on
@@ -439,7 +439,9 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   crosshair, from the frame the box appears in, so no pill slides under it. The switch "Labels" above that choice hides all labels in both views (saved); the markers and
   arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place along its edge, fades out
   and in when it goes to another edge, and fades in when it appears; what is drawn is what can be tapped. A label writes light-years "ly" to stay small (the card spells them out), and says nothing of
-  the horizon: the ground already shows what is below it. Stars, planets and the Sun keep their plain text next to the dot.
+  the horizon: the ground already shows what is below it. Stars, planets and the Sun keep their plain text next to the dot. A star's name
+  is written from the brightest star down: to the right of it, or else to the left, above or below, wherever it overlaps no name already
+  written, and left out where none is free. The brightest (magnitude below 1.3) are named at any zoom, the others below a field of 50°.
 
 ### 10. The object in the crosshair (the info box)
 
@@ -450,7 +452,7 @@ object's colour, and a box at the bottom (above the list) shows:
 
 | Object | Shown |
 | --- | --- |
-| Star | name, constellation, magnitude; **distance** (Hipparcos parallax, rounded to its error, "poorly known" for the worst) and **mass in solar masses** (20 stars, with publication and method; otherwise "not sourced yet"); where the numbers come from |
+| Star | name, constellation, magnitude; **distance** (Hipparcos parallax, rounded to its error, "poorly known" for the worst), **size** (the radius in Suns with its error, and how far out it would reach in the Sun's place; "not measured" without a measured diameter), **spectral type** and **mass in solar masses** (20 stars, with publication and method; otherwise "not sourced yet"); where the numbers come from |
 | Planet | distance now in AU, light-minutes and million km |
 | The Sun | **when it rises, when it sets**, length of the day, the highest point and the altitude now (local time, for your place and date, `SunTimes`; "does not set" / "does not rise" at the poles); distance now (the Earth's orbit is not circular, 0.983–1.017 AU); mass 1 (the unit) |
 | The Moon | distance now in km and light-seconds, phase, lit fraction |
@@ -500,9 +502,25 @@ and Andromeda's image keep their own marks. In the Sky view the deep-sky picture
 and grow a little with the zoom; in the Space view the planets are 12 dp (Earth 13 dp, inside its ring), the four large galaxies of
 the Local Group 16 dp and the structures 14 to 22 dp, and a planet's arrow starts at the edge of its picture (it is left out when it would
 not reach 7 dp past it). Each drawable is drawn
-once into a bitmap with mipmaps, at the largest size it is shown, and then scaled, so a frame allocates nothing for them. The 16
+once into a bitmap with mipmaps, at the largest size it is shown, and then scaled, so a frame allocates nothing for them. The 19
 drawings are SVG files in `assets/brand/icons/body/`, made into drawables by `tools/svg_to_vector.py` (see
 [assets/brand/README.md](assets/brand/README.md)); a test checks that every picture is the drawable made from its SVG.
+
+**Giant stars** (`SkyObjectsData.kt`, written by `tools/make_sky_objects.py`; `StarFacts.kt`). Every star that can be seen with the naked
+eye (V magnitude 6.0 or brighter in Hipparcos) and has a measured radius of at least 100 times the Sun's is drawn as a picture of its
+colour: red for spectral classes K and M and the carbon and S stars, yellow for F and G, blue-white for O, B and A. They are 84: 10 of the
+bright stars (Betelgeuse, Antares, Deneb, Wezen, Atria, Sadr, Enif, Scheat, Menkar and Tarazed) and 74 more, 68 of them red. The radius is
+the star's angular diameter, measured directly (JMDC, by interferometry or a lunar occultation), times its distance (the Hipparcos parallax
+with the smaller error, as for the bright stars). The name is the IAU's where it has one (Garnet Star, Rasalgethi, La Superba), else its
+Bayer or Flamsteed designation written out (Rho Cassiopeiae, 119 Tauri), else its variable-star name (R Doradus, V509 Cassiopeiae), else
+its number in the Bright Star Catalogue (HR 2169); the constellation is the one its position lies in by the IAU's boundaries. In the Sky
+view the picture is 8 to 20 dp, larger for a brighter star and with the zoom; a star fainter than magnitude 4.0, as 55 of the 74 are,
+appears once the field is below 50°; one found with the search has its card open and is drawn at any zoom, and one in the box
+stays while it is there. In the Space view the picture is 10 dp. The card
+gives the size ("690 times the Sun's radius (± 13 %). In the Sun's place it would reach past Mars's orbit" for Betelgeuse) and the
+spectral type, for every star with a measured diameter (75 of the 103 bright stars; Capella's card gives the two radii of its pair
+instead). Where the distance is known to worse than 30 %, as for the Garnet Star, the size is the range the parallax allows. How each
+value is chosen, and what was left out and why, is in [docs/SOURCES.md](docs/SOURCES.md).
 
 **The Moon** (`Moon.kt`). Schlyter's simplified series: orbital elements with twelve longitude, five latitude and two
 distance perturbations. The result is ecliptic of date, which is corrected with the general precession (1.3970° per
@@ -571,7 +589,7 @@ unknown card id leaves the card open and says so in a toast.
 | --- | --- | --- |
 | The Sun | out to 300,000 ly, gone by 3 million ly | A disc with a wide glow among the planets, shrinking to the size of a bright star as the rest of the solar system fades, so that it is still there among the stars and where the arrows and the Sun's path start at the Galaxy stop |
 | The solar system | fades out between 300 and 3,000 AU | The planets with their real orbits around the Sun (`Planets.orbitHeliocentricEquatorial`, following the time button), the Earth, rings of 1, 10 and 100 AU. Each planet's label shows its distance from the Sun and **how fast it goes round it** (`Planets.orbitalSpeedKmS`, checked against JPL Horizons), with a thin arrow whose length is that speed × T like the vectors' arrows (left out when it would be shorter than about 9 dp) |
-| Stars | from about 3,000 AU to 300,000 ly | The 103 stars in 3D: direction times Hipparcos distance |
+| Stars | from about 3,000 AU to 300,000 ly | The 103 bright stars and the 74 giants in 3D: direction times Hipparcos distance; the giants as their pictures, 10 dp |
 | The Milky Way | about 3,000 ly to 30 million ly | A schematic disc and the galactic centre at 26,674 ly, the Sun's orbit as a dashed ring (all marked schematic), and one cycle of the Sun's up and down through the disc, drawn 20 times taller |
 | The Local Group | 30,000 to 300 million ly | The 101 galaxies of McConnachie 2012, Andromeda, dotted ring of 1.06 Mpc (the zero-velocity surface) |
 | Nearby galaxies | from 300,000 ly | 40 bright galaxies within 12 Mpc |
@@ -708,7 +726,7 @@ not change with the unit. The folded row "How these speeds add up" holds the old
 a sentence about the long press and the lines. Total starts off, the others on, as before.
 
 *Search* has a field and, as you type, a list of what matches, at most 40 rows: the Sun, the Moon and the planets, the landmarks, the
-vectors, the 103 bright stars and the galaxies of the Space view. Each word you type must begin a word of the name, or of what it is (a
+vectors, the 103 bright stars and the 74 giants ("Giant star in …"; "giant" with a constellation, as "giant cepheus", lists the giants in it), and the galaxies of the Space view. Each word you type must begin a word of the name, or of what it is (a
 star's constellation, so "orion" also lists Rigel and Betelgeuse, after the Orion Nebula); case and accents do not matter ("bootes"
 finds Boötes). A name with " · " in it is two names of one thing, and a name that is the whole query comes first, so "andromeda" finds the
 Andromeda Galaxy (M31) before the vector "Andromeda approaching" and the dwarf galaxies Andromeda I, II and so on (`ui/search/SearchIndex.kt`,
@@ -883,7 +901,7 @@ Andromeda, the Magellanic Clouds and M33 are the D25 ellipses of RC3, read from 
 | Sidereal time (GMST) | The formula above | Meeus / Astronomical Almanac | ~1 s 1950–2050 |
 | The Sun's longitude | The formula above | Astronomical Almanac, low precision. USNO "Computing Approximate Solar Coordinates" gives the same formula (about 1′ accuracy) with constants that differ in the last digits | Better than 0.02° 1950–2050 |
 | Obliquity of the ecliptic | 23.439° | J2000 value | |
-| Stars' RA/Dec and magnitudes | 103 stars, J2000 | The original source was never recorded. Checked afterwards against HYG v4.1 (Hipparcos + Yale BSC + Gliese): all 103 within 0.0046°, magnitudes within 0.12 | Verified a posteriori. Proper motion neglected |
+| Stars' RA/Dec and magnitudes | 103 bright stars, J2000 (the giants: see section 11) | The original source was never recorded. Checked afterwards against HYG v4.1 (Hipparcos + Yale BSC + Gliese): all 103 within 0.0046°, magnitudes within 0.12 | Verified a posteriori. Proper motion neglected |
 | Distance to the galactic centre | 8.178 kpc (≈ 26,700 light-years) | GRAVITY Collaboration 2019, A&A 625, L10: 8.178 ± 0.013 (stat) ± 0.022 (syst) kpc | Shown in the label, rounded to 100 light-years |
 | Brightness of the Milky Way band | 0.3 + 0.7·exp(−(l/45°)²) | My own construction | Schematic, no source. The position (b = 0°) is exact |
 | Diameter of the full Moon | 0.52° | Mean value, varies 0.49–0.56° | Only used for the comparison circle |
@@ -948,7 +966,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 837 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 858 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

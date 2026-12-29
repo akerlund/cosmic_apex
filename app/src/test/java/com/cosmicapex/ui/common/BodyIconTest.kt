@@ -73,7 +73,7 @@ class BodyIconTest {
     @Test fun theBitmapsAreLargeEnoughForTheWidestPicture() {
         val widestScale = BodyIcon.entries.maxOf { it.scale }
         assertTrue(BodyIcon.LARGEST_DP >= BodyIcon.SKY_PLANET_MAX_DP * widestScale)
-        for (d in listOf(BodyIcon.SPACE_PLANET_DP * widestScale, BodyIcon.SPACE_EARTH_DP, BodyIcon.SPACE_GALAXY_DP, BodyIcon.SPACE_DEEP_DP,
+        for (d in listOf(BodyIcon.SPACE_PLANET_DP * widestScale, BodyIcon.SPACE_EARTH_DP, BodyIcon.SPACE_GALAXY_DP, BodyIcon.SPACE_GIANT_DP, BodyIcon.SPACE_DEEP_DP,
                          BodyIcon.SPACE_BLACK_HOLE_DP, BodyIcon.SPACE_CLUSTER_DP,
                          SkyLandmarks.DEEP_MAX_DP, SkyLandmarks.REGION_MAX_DP, SkyLandmarks.BLACK_HOLE_MAX_DP)) assertTrue("$d", d <= BodyIcon.LARGEST_DP)
     }
@@ -91,5 +91,16 @@ class BodyIconTest {
         }
         val drawables = File("src/main/res/drawable").list()!!.filter { it.startsWith("ic_body_") }.toSet()
         assertEquals(BodyIcon.entries.map { "ic_body_${it.name.lowercase()}.xml" }.toSet(), drawables)
+    }
+
+    @Test fun aGiantIsDrawnInTheColourOfItsClassAndSizedByItsBrightness() {
+        assertEquals(BodyIcon.RED_GIANT, BodyIcon.forGiant(com.cosmicapex.astro.StarFacts.Colour.RED))
+        assertEquals(BodyIcon.YELLOW_GIANT, BodyIcon.forGiant(com.cosmicapex.astro.StarFacts.Colour.YELLOW))
+        assertEquals(BodyIcon.BLUE_GIANT, BodyIcon.forGiant(com.cosmicapex.astro.StarFacts.Colour.BLUE_WHITE))
+        assertTrue(BodyIcon.skyGiantDp(0.4, 1f) > BodyIcon.skyGiantDp(5.9, 1f))
+        assertEquals(BodyIcon.SKY_GIANT_MIN_DP, BodyIcon.skyGiantDp(6.0, 0.3f), 1e-4f)
+        assertEquals(BodyIcon.SKY_GIANT_MAX_DP, BodyIcon.skyGiantDp(0.0, 3f), 1e-4f)
+        assertTrue(BodyIcon.skyGiantDp(3.0, 1.4f) > BodyIcon.skyGiantDp(3.0, 1f))
+        assertTrue(BodyIcon.LARGEST_DP >= BodyIcon.SKY_GIANT_MAX_DP)
     }
 }

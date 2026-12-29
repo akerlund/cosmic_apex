@@ -241,6 +241,51 @@ The Sun and the planets in the info box need no source for the mass (the Sun is 
 models as their positions (`Planets.distanceAu`, `Moon.topocentricDistanceKm`), and the light-minute conversion is the IAU 2012 AU
 divided by the speed of light (499.004784 s).
 
+### Giant stars and the stars' sizes
+
+`tools/make_sky_objects.py` writes `SkyObjectsData.kt`: the naked-eye giants that are not among the 103 bright stars, the measured
+angular diameter of every star it uses, and their spectral types. It was run on 2026-12-29. Each VizieR table is asked for at CDS in
+Strasbourg first and at the Harvard mirror (`https://vizier.cfa.harvard.edu`) when CDS does not answer; that day CDS was down, so all
+came from Harvard. The tool stops when a table's number of rows is not the one it expects (the counts below), so a changed source is
+seen before it is used.
+
+| What | Source | How it is used | Status |
+| --- | --- | --- | --- |
+| Which stars are seen with the naked eye, and where | Hipparcos, ESA 1997 (VizieR I/239, `hip_main`: HIP, Vmag, HD, RAICRS, DEICRS, pmRA, pmDE, Plx, e_Plx; Vmag < 6.5, 8,789 rows) | V 6.0 or brighter. The position, at epoch 1991.25, is moved to J2000 by its proper motion | Read from the catalogue |
+| Distance | Hipparcos, van Leeuwen 2007 (VizieR I/311, `hip2`: Hpmag < 7.5, 23,268 rows) and ESA 1997 | The parallax with the smaller formal error, as for the bright stars (see Distances above). Two giants have the 1997 value: Almaaz and R Doradus | Read from the catalogues |
+| Angular diameter | JMDC, the JMMC Measured Stellar Diameters Catalogue (Duvert 2016, VizieR II/345, 2,013 rows) | Measured directly: by optical or intensity interferometry or a lunar occultation. Matched to a Hipparcos star within 30″. See the rules below | Read from the catalogue; two errors in it found and handled (below) |
+| Radius | Computed | Half the angular diameter over the parallax, times 215.032 solar radii per AU (the AU, IAU 2012 B2, over the nominal solar radius, IAU 2015 B3: 149,597,870.7 / 695,700 km). The error is the two relative errors added in quadrature. A star is a giant at 100 solar radii | Computed |
+| Spectral type | The Bright Star Catalogue, 5th edition (Hoffleit & Warren 1991, VizieR V/50, 9,110 rows), matched by HD number | As printed, except that a luminosity class 0 written straight after the subtype is set apart: "G20e" (Rho Cassiopeiae) is shown "G2 0e", "G40" (V509 Cassiopeiae) "G4 0". The picture's colour: O, B and A blue-white; F and G yellow; K, M, C and S red | Read from the catalogue |
+| Name | The IAU WGSN's list of star names (`https://exopla.net/star-names/modern-iau-star-names/`, names adopted up to 2026-07-01); the BSC's names; the GCVS (VizieR B/gcvs, 60,894 rows, within 10″); the IAU's list of the 88 constellations with their genitives (`https://www.iau.org/IAU/IAU/Astronomy-FAQs/Constellations.aspx`) | The IAU name; else the Bayer letter or Flamsteed number written out with the genitive ("Omicron¹ Orionis", "119 Tauri"); else the variable star's name ("R Doradus", "V509 Cassiopeiae", without the zero that GCVS 5.1 pads the V number with); else "HR" and the BSC number. Two IAU names on one Hipparcos star (Izar and Pulcherrima) are told apart by the HR number | Read from the lists |
+| Constellation | The IAU boundaries, Roman 1987 (VizieR VI/42, 357 rows) | The position precessed to B1875.0 (IAU 1976), then the boundary table. Checked on the 103 bright stars: all 103 agree with `Stars.kt`. A designation's genitive agrees with the computed constellation for every giant | Computed, checked |
+
+**Which diameter.** A star can have several rows in JMDC. Only rows with an error, in a band from U to K and without the flag for an
+imprecise identifier are used. In the L, M, N and Q bands the dust and molecules round a cool giant make it look larger than its
+surface, so Theta Apodis, U Antliae and X Trianguli Australis, measured only in N, are left out. Of the rows left, a limb-darkened
+diameter in H or K comes first, then the limb-darkened one with the smallest error, then the uniform disc with the smallest error. VV
+Cephei has no row in JMDC and is left out.
+
+**Errors in JMDC.**
+
+- For one paper (van Belle et al. 2009, `2009MNRAS.394.1925V`, 74 rows) the column of limb-darkened diameters holds the factor from a
+  uniform disc to a limb-darkened one, about 1.02, and not a diameter: Deneb's row gives 1.017 next to its uniform disc of 2.285 mas.
+  A limb-darkened value that is not 0.95 to 1.25 times the uniform disc of its row is therefore not used, and the row's uniform disc
+  is. That leaves out 46 rows, among them a 1991 row for Aldebaran (12.21 mas against a uniform disc of 19.689).
+- 15 rows have the bibcode `1997AJ....112.294D`, which is not a bibcode's 19 characters. AJ volume 112 is 1996's, and its page 294
+  begins Dyck, van Belle & Benson 1996, "Angular Diameters and Effective Temperatures of Carbon Stars" (doi:10.1086/118014, found
+  with Crossref); the rows are carbon stars, and the rows under `1996AJ....112..294D` are for 12 of the same stars, 10 with the same
+  uniform disc and error. The tool writes `1996AJ....112..294D`, and stops at any other bibcode that is not 19 characters.
+
+**Capella** is two giants of nearly the same brightness in a 104-day orbit, so a single disc fitted to both is neither star's size.
+Its card gives the two radii of Torres et al. 2009 (arXiv:0906.0977; abstract read): 11.87 ± 0.56 and 8.75 ± 0.32 solar radii.
+
+**The result.** 149 stars have a diameter: 75 of the 103 bright stars and the 74 giants. 84 stars are drawn as giants: 10 of the
+bright stars (Betelgeuse, Antares, Deneb, Wezen, Atria, Sadr, Enif, Scheat, Menkar and Tarazed) and the 74, 68 of them red. Betelgeuse
+is 690 ± 13 % solar radii (42.28 ± 0.41 mas, K band, `2014A&A...572A..17M`, at 6.55 ± 0.83 mas). For 8 giants the parallax is
+known to worse than 30 % (Almaaz, the Garnet Star, Rho Cassiopeiae, 47 Cygni, V509 Cassiopeiae, UU Aurigae, 41 Geminorum and
+HR 2169); their cards give the size as the range the parallax allows, and for UU Aurigae, whose error is larger than its
+parallax, only the lower bound. The size is for the star the measurement is of: for Rigil Kent that is Alpha Centauri A.
+
 ### The galaxy, Andromeda, the Milky Way band
 
 | Item | In code | Source | Status |
@@ -524,6 +569,7 @@ are listed here.
 | 2MASS Large Galaxy Atlas | `https://irsa.ipac.caltech.edu/TAP/sync` with `QUERY=SELECT ... FROM lga_v2 WHERE name IN ('M31','M33')` |
 | Gaia DR3 | `https://gea.esac.esa.int/tap-server/tap/sync` with `REQUEST=doQuery`, `LANG=ADQL`, `FORMAT=csv` and a cone search on `gaiadr3.gaia_source` |
 | Hipparcos parallaxes (star distances) | New reduction: `https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/311/hip2&-out=HIP,Plx,e_Plx&HIP=<comma-separated HIP numbers>` (or the same at `vizier.cds.unistra.fr`). Original catalogue: the same Gaia archive service, table `public.hipparcos` (columns `hip`, `plx`, `e_plx` in mas): `SELECT hip, plx, e_plx FROM public.hipparcos WHERE hip IN (...)`; its double-star flags with `-source=I/239/hip_main&-out=HIP,CCDM,MultFlag` at VizieR |
+| Giants, diameters, spectral types, names | `python3 tools/make_sky_objects.py --data <a directory outside the repository>`: it downloads VizieR I/239, I/311, II/345, V/50, B/gcvs and VI/42 (CDS, else the Harvard mirror), the WGSN list and the IAU's constellation page, keeps them there, and rewrites `SkyObjectsData.kt`; `--refresh` downloads again |
 | Star masses | arXiv API `http://export.arxiv.org/api/query?search_query=...` (or `id_list=<id>`) to find a paper and read its abstract; the ids are in the mass table above |
 | HEASARC catalogues (the galaxy field, nearby galaxies) | `https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` with `REQUEST=doQuery`, `LANG=ADQL` and an ADQL query on `neargalcat`, `zcat` or `rc3`. The answer is a binary VOTable (the service refuses `FORMAT=csv`), which `tools/make_galaxy_field.py` decodes |
 | Planck CMB map | `https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/` (the SMICA, Commander, NILC and SEVEM maps at Nside 2048), also at the ESA Planck Legacy Archive (`pla.esac.esa.int`) and NASA LAMBDA. Papers: arXiv 1807.06208 (Planck 2018 IV), 1807.06209 (VI), 1906.02552 (VII), astro-ph/0310273 (Vielva), 0911.1955 (Fixsen) |

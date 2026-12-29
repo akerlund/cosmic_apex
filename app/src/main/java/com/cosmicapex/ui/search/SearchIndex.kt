@@ -96,7 +96,9 @@ object SearchIndex {
         for (v in Motions.all) out += SearchEntry(v.id, v.name, "Motion vector", v.color, 3, "vector motion speed")
         for (s in Stars.all) {
             val far = StarFacts.parallax(s.name)?.let { " \u00b7 " + SpaceFormat.length(it.distanceLy, short = true) } ?: ""
-            out += SearchEntry("star:" + s.name, s.name, "Star in ${s.constellation}$far", 0xFFE4EDFF.toInt(), 4, "star ${s.constellation}")
+            val giant = StarFacts.isGiant(s.name)
+            out += SearchEntry("star:" + s.name, s.name, (if (giant) "Giant star in " else "Star in ") + s.constellation + far, 0xFFE4EDFF.toInt(), 4,
+                if (giant) "star giant ${s.constellation}" else "star ${s.constellation}")
         }
         // the Space view's galaxies and structures; those with a landmark (the same id, or a landmark of their own) are already in
         for (b in SpaceCatalog.all) {

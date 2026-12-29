@@ -40,15 +40,31 @@ object AimFacts {
     fun star(s: Star): AimInfo {
         val p = StarFacts.parallax(s.name)
         val m = StarFacts.mass(s.name)
+        val d = StarFacts.diameter(s.name)
+        val type = StarFacts.spectralType(s.name)
         val rows = listOfNotNull(
             "Distance" to (p?.let { StarFacts.distanceText(it) } ?: "unknown"),
+            "Size" to (StarFacts.sizeText(s.name) ?: "not measured"),
+            type?.let { "Spectral type" to it },
             "Mass" to (m?.let { "${it.value} solar masses" } ?: "not sourced yet"),
             StarFacts.note(s.name)?.let { "Note" to it },
         )
-        val src = (p?.let { "Distance: Hipparcos parallax (${it.reduction.citation})." } ?: "") + (m?.let { " Mass: ${it.source}, ${it.method}." } ?: "")
+        val size = when {
+            s.name == "Capella" -> " Size: ${StarFacts.CAPELLA_SIZE_SOURCE}."
+            d != null -> " Size: angular diameter ${mas(d.mas)} ± ${mas(d.errMas)} mas (" +
+                listOfNotNull(if (d.limbDarkened) "limb-darkened" else "uniform disc", d.method, d.band, d.bibcode).joinToString(", ") +
+                ") from JMDC (Duvert 2016), times the distance."
+            else -> ""
+        }
+        val src = (p?.let { "Distance: Hipparcos parallax (${it.reduction.citation})." } ?: "") + size +
+            (type?.let { " Spectral type: Bright Star Catalogue (Hoffleit & Warren 1991)." } ?: "") +
+            (m?.let { " Mass: ${it.source}, ${it.method}." } ?: "")
         val mag = String.format(Locale.US, "%.2f", s.mag).replace('-', '−')
         return AimInfo(s.name, "${s.constellation} · magnitude $mag", rows, src, 0xFFE8ECFF.toInt())
     }
+
+    /** A diameter or its error in mas with the digits JMDC gives and no more: 42.28, not 42.280; 0.0003, not 0. */
+    internal fun mas(x: Double): String = BigDecimal(x.toString()).stripTrailingZeros().toPlainString()
 
     /** Earth as a body of the Space view: where it is on its orbit and how fast it goes (the planet card's "distance now" would be from itself). */
     fun earth(ctx: Ctx): AimInfo {
