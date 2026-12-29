@@ -46,4 +46,16 @@ class PathTimeSlotsTest {
         for (i in 0 until 3) assertTrue(s.take(i * 50f, 0f, i * 50f + 40f, 14f))
         assertFalse(s.take(500f, 500f, 540f, 514f))     // free, but there is no room left to remember it
     }
+
+    @Test fun aBlockedBoxIsTakenWhateverItOverlapsAndKeepsLaterBoxesOff() {
+        // the stars' dots and pictures are blocked first, so a name keeps clear of a star drawn beside it
+        val s = PathTimeSlots(capacity = 3)
+        s.reset(null)
+        assertTrue(s.block(100f, 100f, 120f, 120f))     // a star's picture
+        assertTrue(s.block(110f, 110f, 130f, 130f))     // another overlapping it: both are there
+        assertFalse(s.take(115f, 95f, 160f, 108f))      // a name over the first picture
+        assertTrue(s.take(121f, 95f, 160f, 108f))       // the same name just right of the first picture, clear of the second
+        assertFalse(s.block(0f, 0f, 1f, 1f))            // the array is full
+        assertFalse(s.take(500f, 500f, 510f, 510f))
+    }
 }

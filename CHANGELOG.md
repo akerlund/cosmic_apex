@@ -11,6 +11,12 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Star names clear of the stars
+
+- **Fixed:** a star's name could be written over another star's dot or picture, as "Caph" under Rho Cassiopeiae's. The stars are now
+  all drawn first, and then their names, from the brightest star down, each where it overlaps no star and no name already written
+  (to the right, left, above or below); where none is free it is left out. 1 new JVM test.
+
 ### Giant stars, and the size of every measured star
 
 - **Added:** every star seen with the naked eye (V 6.0 or brighter in Hipparcos) that has a measured radius of at least 100 times the

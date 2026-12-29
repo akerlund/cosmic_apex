@@ -440,8 +440,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   arrows can still be tapped. A thin leader line joins each pill to its orb. The pill glides to its place along its edge, fades out
   and in when it goes to another edge, and fades in when it appears; what is drawn is what can be tapped. A label writes light-years "ly" to stay small (the card spells them out), and says nothing of
   the horizon: the ground already shows what is below it. Stars, planets and the Sun keep their plain text next to the dot. A star's name
-  is written from the brightest star down: to the right of it, or else to the left, above or below, wherever it overlaps no name already
-  written, and left out where none is free. The brightest (magnitude below 1.3) are named at any zoom, the others below a field of 50°.
+  is written after all the stars are drawn, from the brightest star down: to the right of it, or else to the left, above or below,
+  wherever it overlaps no star's dot or picture and no name already written, and left out where none is free. The brightest (magnitude below 1.3) are named at any zoom, the others below a field of 50°.
 
 ### 10. The object in the crosshair (the info box)
 
@@ -966,7 +966,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 858 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 859 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

@@ -52,7 +52,12 @@ class SkyBackdrop(
     // The stars from the brightest to the faintest, so that where two names would overlap the brighter star's is the one written; the
     // names' widths at the size they are drawn in, measured once
     private val byBrightness = Stars.all.indices.sortedBy { Stars.all[it].mag }.toIntArray()
-    private val nameSlots = PathTimeSlots(Stars.all.size)
+    // room for every star's dot or picture and every name; where each star drawn in this frame is, in the order drawn
+    private val nameSlots = PathTimeSlots(Stars.all.size * 2)
+    private val drawnStars = IntArray(Stars.all.size)
+    private val drawnX = FloatArray(Stars.all.size)
+    private val drawnY = FloatArray(Stars.all.size)
+    private val drawnR = FloatArray(Stars.all.size)
     private val nameWidths = FloatArray(Stars.all.size)
     private var nameWidthsAt = 0f
     private val keyTicks = (0..3).map { k -> NumberText.format(StarDistanceColour.NEAR_LY * Math.pow(10.0, k.toDouble()), 0) + if (k == 3) " ly" else "" }
@@ -97,8 +102,9 @@ class SkyBackdrop(
     /**
      * The stars, white or, [byDistance], in their colour by distance (see [drawDistanceKey]); a star below the horizon is dimmed. A giant is
      * its picture, with a ring in its colour by distance when [byDistance]. The faint stars wait for the zoom ([SkyStarRules]), unless one
-     * is [chosen] (the object shown in the box) or [selectedId] (the card's). They are drawn from the brightest. A name goes to the right of
-     * its star, or else to the left, above or below it, wherever it overlaps no name already written; where none is free it is left out.
+     * is [chosen] (the object shown in the box) or [selectedId] (the card's). All the stars are drawn first, and then their names from the
+     * brightest star down. A name goes to the right of its star, or else to the left, above or below it, wherever it overlaps no star's dot
+     * or picture and no name already written; where none is free it is left out.
      */
     fun drawStars(c: Canvas, frame: LocalFrame, fovDeg: Double, byDistance: Boolean, chosen: Any?, selectedId: String?) {
         val zoom = zoomOf(fovDeg)
@@ -110,6 +116,7 @@ class SkyBackdrop(
         nameSlots.reset(null)
         val ascent = paints.text.ascent()
         val descent = paints.text.descent()
+        var drawn = 0
         for (i in byBrightness) {
             val s = Stars.all[i]
             if (!SkyStarRules.shown(s.mag, fovDeg, s === chosen || starIds[i] == selectedId)) continue
@@ -137,17 +144,23 @@ class SkyBackdrop(
                 }
                 c.drawCircle(p[0], p[1], r, paints.fill)
             }
-            if (SkyStarRules.named(s.mag, fovDeg)) {
-                val w = nameWidths[i]
-                val gap = r + 3 * dp
-                for (k in 0 until 4) {
-                    val x = when (k) { 0 -> p[0] + gap; 1 -> p[0] - gap - w; else -> p[0] - w / 2 }
-                    val y = when (k) { 2 -> p[1] - gap - descent; 3 -> p[1] + gap - ascent; else -> p[1] + 4 * dp }
-                    if (!nameSlots.take(x, y + ascent, x + w, y + descent)) continue
-                    paints.text.color = 0x8CC8D2FF.toInt()
-                    c.drawText(s.name, x, y, paints.text)
-                    break
-                }
+            nameSlots.block(p[0] - r, p[1] - r, p[0] + r, p[1] + r)
+            drawnStars[drawn] = i; drawnX[drawn] = p[0]; drawnY[drawn] = p[1]; drawnR[drawn] = r
+            drawn++
+        }
+        paints.text.color = 0x8CC8D2FF.toInt()
+        for (d in 0 until drawn) {
+            val i = drawnStars[d]
+            if (!SkyStarRules.named(Stars.all[i].mag, fovDeg)) continue
+            val px = drawnX[d]; val py = drawnY[d]
+            val w = nameWidths[i]
+            val gap = drawnR[d] + 3 * dp
+            for (k in 0 until 4) {
+                val x = when (k) { 0 -> px + gap; 1 -> px - gap - w; else -> px - w / 2 }
+                val y = when (k) { 2 -> py - gap - descent; 3 -> py + gap - ascent; else -> py + 4 * dp }
+                if (!nameSlots.take(x, y + ascent, x + w, y + descent)) continue
+                c.drawText(Stars.all[i].name, x, y, paints.text)
+                break
             }
         }
     }
