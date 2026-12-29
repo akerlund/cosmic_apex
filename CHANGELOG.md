@@ -11,6 +11,11 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Notifications
+
+- **Added:** `tools/make_earth_year.py` writes `astro/EarthYearData.kt`, the Earth's perihelion and aphelion for 2027–2049, from USNO's
+  seasons API (the app's own orbit follows the Earth–Moon barycentre and gives the wrong day). 9 new tool tests.
+
 ### Star names clear of the stars
 
 - **Fixed:** a star's name could be written over another star's dot or picture, as "Caph" under Rho Cassiopeiae's. The stars are now
