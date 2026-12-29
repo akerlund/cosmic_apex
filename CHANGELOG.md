@@ -11,6 +11,23 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Pictures of the planets and the deep sky
+
+- **Added:** the planets are drawn as small pictures instead of coloured points: in the Sky view about 14 dp, a little larger for a bright
+  planet and smaller for a faint one, growing with the zoom to at most 24 dp; in the Space view 12 dp (Earth 13 dp, inside its ring).
+  Saturn and Uranus are drawn wider, for their rings. The galaxies, the Orion Nebula, the Pleiades, the three regions, M87*, the quasar
+  3C 273 and Cygnus X-1 have a picture of their kind in the Sky view, and the structures, M87*, the quasar and the four large galaxies of
+  the Local Group in the Space view. M87* is drawn smaller than the others, as it sits at the centre of the Virgo Cluster. An object larger
+  on the sky than its picture keeps its soft blob and dashed ring at its true angular size. The poles, Barnard's Star, the Moon, the space
+  probes and Andromeda's image are as before. The 16 pictures are stylised drawings, not to scale and not lit or turned the way the body
+  is (`assets/brand/icons/body/`, `ui/common/BodyIcon.kt`); each is drawn once into a bitmap and then scaled (`BodyIconAtlas`), so a frame
+  allocates nothing for them. A planet's arrow in Space starts at the edge of its picture, and is left out when it would not reach 7 dp
+  past it (before, 9 dp from the centre).
+- **Changed:** `tools/svg_to_vector.py` accepts `fill-opacity` and `stroke-opacity` (written as `fillAlpha` and `strokeAlpha`), and
+  `--verify` also compares the paints (colour, opacity, width, cap, join) shape by shape in drawing order, which the pixel check cannot
+  see. The 33 drawables made before come out byte for byte the same. A new tool test converts every drawable the tool made again and
+  requires the same file and the same paints. 7 new JVM tests and 8 new tool tests.
+
 ### A choice of projection
 
 - **Added:** "Projection" in the Sky view's side menu (saved under the new key `projection`, *Rectilinear* until chosen): *Rectilinear*

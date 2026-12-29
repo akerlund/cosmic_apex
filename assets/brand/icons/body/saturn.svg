@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+  <title>Saturn</title>
+  <g transform="translate(24 24) rotate(-18)">
+    <path d="M-18.5 0 A18.5 6 0 0 1 18.5 0" fill="none" stroke="#D6C597" stroke-width="3.4" stroke-opacity="1"/>
+    <path d="M-22.2 0 A22.2 7.2 0 0 1 22.2 0" fill="none" stroke="#BFAE80" stroke-width="1.8" stroke-opacity="0.95"/>
+    <circle cx="0" cy="0" r="13" fill="#E6CF95"/>
+    <path d="M-8.87 -9.5 L8.87 -9.5 A13 13 0 0 1 11.53 -6 L-11.53 -6 A13 13 0 0 1 -8.87 -9.5 Z" fill="#CFB274"/>
+    <path d="M-12.76 -2.5 L12.76 -2.5 A13 13 0 0 1 12.98 0.8 L-12.98 0.8 A13 13 0 0 1 -12.76 -2.5 Z" fill="#D8BE84"/>
+    <path d="M-12.52 3.5 L12.52 3.5 A13 13 0 0 1 11.26 6.5 L-11.26 6.5 A13 13 0 0 1 -12.52 3.5 Z" fill="#C9AA6C"/>
+    <g transform="rotate(53 0 0)">
+      <path d="M0 -13 A13 13 0 0 1 0 13 A4.55 13 0 0 0 0 -13 Z" fill="#070B1E" fill-opacity="0.55"/>
+    </g>
+    <path d="M18.5 0 A18.5 6 0 0 1 -18.5 0" fill="none" stroke="#D6C597" stroke-width="3.4" stroke-opacity="1"/>
+    <path d="M22.2 0 A22.2 7.2 0 0 1 -22.2 0" fill="none" stroke="#BFAE80" stroke-width="1.8" stroke-opacity="0.95"/>
+  </g>
+</svg>

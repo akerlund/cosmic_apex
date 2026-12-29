@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/uranus.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <group
+        android:translateX="24"
+        android:translateY="24">
+        <group
+            android:pivotX="0"
+            android:pivotY="0"
+            android:rotation="18">
+            <path
+                android:pathData="M0 -22A4.2 22 0 0 0 0 22"
+                android:strokeAlpha="0.7"
+                android:strokeColor="#FFD4F4F6"
+                android:strokeWidth="1.2" />
+            <path
+                android:fillColor="#FFA6DFE3"
+                android:pathData="M-17 0A17 17 0 1 0 17 0A17 17 0 1 0 -17 0Z" />
+            <path
+                android:fillAlpha="0.7"
+                android:fillColor="#FFC2ECEE"
+                android:pathData="M-11.5 -3A7.5 7.5 0 1 0 3.5 -3A7.5 7.5 0 1 0 -11.5 -3Z" />
+            <group
+                android:pivotX="0"
+                android:pivotY="0"
+                android:rotation="17">
+                <path
+                    android:fillAlpha="0.55"
+                    android:fillColor="#FF070B1E"
+                    android:pathData="M0 -17A17 17 0 0 1 0 17A5.95 17 0 0 0 0 -17Z" />
+            </group>
+            <path
+                android:pathData="M0 -22A4.2 22 0 0 1 0 22"
+                android:strokeAlpha="0.8"
+                android:strokeColor="#FFD4F4F6"
+                android:strokeWidth="1.2" />
+        </group>
+    </group>
+</vector>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+  <title>Cluster of galaxies</title>
+  <ellipse cx="24" cy="24" rx="7.36" ry="5.76" transform="rotate(-20 24 24)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="13" cy="17" rx="4.8" ry="3.2" transform="rotate(30 13 17)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="35" cy="15" rx="5.12" ry="3.52" transform="rotate(-40 35 15)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="37" cy="30" rx="5.76" ry="3.84" transform="rotate(15 37 30)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="14" cy="32" rx="5.12" ry="3.84" transform="rotate(-10 14 32)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="25" cy="38" rx="4.16" ry="2.88" transform="rotate(40 25 38)" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="25" cy="10" rx="3.84" ry="2.56" fill="#FFC46B" fill-opacity="0.16"/>
+  <ellipse cx="24" cy="24" rx="4.6" ry="3.6" transform="rotate(-20 24 24)" fill="#FFE2AE" fill-opacity="1"/>
+  <ellipse cx="24" cy="24" rx="2.07" ry="1.62" transform="rotate(-20 24 24)" fill="#FFF6E4"/>
+  <ellipse cx="13" cy="17" rx="3" ry="2" transform="rotate(30 13 17)" fill="#FFE2AE" fill-opacity="0.9"/>
+  <ellipse cx="13" cy="17" rx="1.35" ry="0.9" transform="rotate(30 13 17)" fill="#FFF6E4"/>
+  <ellipse cx="35" cy="15" rx="3.2" ry="2.2" transform="rotate(-40 35 15)" fill="#FFE2AE" fill-opacity="0.9"/>
+  <ellipse cx="35" cy="15" rx="1.44" ry="0.99" transform="rotate(-40 35 15)" fill="#FFF6E4"/>
+  <ellipse cx="37" cy="30" rx="3.6" ry="2.4" transform="rotate(15 37 30)" fill="#FFE2AE" fill-opacity="0.9"/>
+  <ellipse cx="37" cy="30" rx="1.62" ry="1.08" transform="rotate(15 37 30)" fill="#FFF6E4"/>
+  <ellipse cx="14" cy="32" rx="3.2" ry="2.4" transform="rotate(-10 14 32)" fill="#FFE2AE" fill-opacity="0.9"/>
+  <ellipse cx="14" cy="32" rx="1.44" ry="1.08" transform="rotate(-10 14 32)" fill="#FFF6E4"/>
+  <ellipse cx="25" cy="38" rx="2.6" ry="1.8" transform="rotate(40 25 38)" fill="#FFE2AE" fill-opacity="0.85"/>
+  <ellipse cx="25" cy="38" rx="1.17" ry="0.81" transform="rotate(40 25 38)" fill="#FFF6E4"/>
+  <ellipse cx="25" cy="10" rx="2.4" ry="1.6" fill="#FFE2AE" fill-opacity="0.85"/>
+  <ellipse cx="25" cy="10" rx="1.08" ry="0.72" fill="#FFF6E4"/>
+  <circle cx="19" cy="26" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="30" cy="23" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="31" cy="37" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="8" cy="24" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="40" cy="22" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="19" cy="42" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+  <circle cx="42" cy="38" r="0.9" fill="#FFE9C4" fill-opacity="0.9"/>
+</svg>

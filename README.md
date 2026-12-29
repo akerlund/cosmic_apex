@@ -149,7 +149,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/intro/IntroView.kt`, `IntroTimeline.kt` | The intro after a start: the splash screen's icon turns and rises above the wordmark and the question, and fades into the sky; its timing | yes / no |
 | `ui/howto/HowTo.kt`, `HowToLayout.kt`, `HowToOverlay.kt` | How to use: the steps, their words and when the offer is due; where the box goes beside the ring; the overlay that draws the dim, the ring and the box | no / no / yes |
 | `ui/panels/` | The About page and its text, the debug build's terminal (`TerminalPage`), the object and vector cards (`Cards`), the info card's row of actions (`ActionRow`), the shared panel style | yes (`About`, `Cards`: no) |
-| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`), line breaking for the Space view's notes (`TextWrap`), the screen reader's text for the two drawn views (`ViewDescription`) | no |
+| `ui/common/` | Number formatting, colour mixing, the text and ENU caches, clipping against the camera's near plane, a load that runs once in the background (`OneShotLoad`), line breaking for the Space view's notes (`TextWrap`), the screen reader's text for the two drawn views (`ViewDescription`), the pictures of the planets and the deep sky (`BodyIcon`, drawn by `BodyIconAtlas`) | no |
 
 ### Resources and tools
 
@@ -161,7 +161,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `app/src/main/res/drawable/` | The icons as vector drawables, converted from the masters in `assets/brand/icons/` (checked against them, see `assets/brand/README.md`) |
 | `assets/brand/` | The icon layers, the wordmark and all other icons as SVG masters, and the design's reference files. The app reads none of them: the drawables in `res/drawable` are converted from the SVGs |
 | `tools/make_cmb_map.py`, `make_galaxy_field.py`, `make_space_catalog.py` | Rebuild the data files from the published sources, with the checks printed each time (the CMB map needs a 2 GB download that is not in the repository) |
-| `tools/verify_galaxy_field.py`, `svg_to_vector.py`, `wordmark_to_vector.py` | Cross-check random galaxies against NED; convert a brand SVG to a VectorDrawable and compare the renderings pixel by pixel; convert the wordmark, whose star is made of gradients |
+| `tools/verify_galaxy_field.py`, `svg_to_vector.py`, `wordmark_to_vector.py` | Cross-check random galaxies against NED; convert a brand SVG to a VectorDrawable and compare the paints and the renderings pixel by pixel; convert the wordmark, whose star is made of gradients |
 | `tools/measure_cpu.sh` | Restarts the debug app on a connected phone and prints its CPU use per thread and the frames drawn; see `docs/PERFORMANCE.md` |
 | `docs/PERFORMANCE.md` | What was measured, what was found and what was changed to make the views cheaper; how to measure |
 | `app/lint.xml` | The Android Lint decisions (what is ignored and why) |
@@ -307,8 +307,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   0.072° from l = 0°, b = 0°, the origin of the galactic coordinates; the marker, the card, Aim there and the Space view all use the black hole's own position.
 - **Markers.** A vector is a small glowing orb, not a crosshair, so that it cannot be confused with the ring in the middle of the
   screen and so that several vectors in the same direction (Total, CMB, Local Group, Andromeda) do not pile up. The orb is a soft glow
-  in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, landmarks
-  diamonds and soft blobs, the ring is the aim. Nothing loops: when a vector is selected a thin ring locks on (0.25 s) and one ring
+  in the vector's colour, a solid core (3.2 dp plus 0.9 dp per tenfold of speed) and a white centre. Stars are dots, the planets and
+  most landmarks small pictures (section 11), the ring is the aim. Nothing loops: when a vector is selected a thin ring locks on (0.25 s) and one ring
   fades outwards once (0.6 s).
 - **Stars by distance** (a switch in the side menu under Stars, off at first, saved; it only shows with the stars) colours each star by how far away it is, in one hue from
   light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax. A key at the
@@ -369,10 +369,10 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
   circle shows the full Moon (0.52°) alongside for comparison when it becomes visible. The label gives the distance.
   Andromeda is also a vector ("Andromeda approaching") with a marker, an arrow and an info card. The companions M32 and M110 are
   left out on purpose because I have no reliable coordinates and angles for them.
-- **The planets** (Mercury–Neptune) are drawn as coloured points with names, without vectors. The position is computed from
+- **The planets** (Mercury–Neptune) are drawn as small pictures with names (section 11), without vectors. The position is computed from
   JPL's Keplerian elements (Standish, Table 1, valid 1800–2050): mean anomaly → Kepler's equation → orbit → ecliptic J2000 →
-  geocentric (minus Earth's position) → equatorial J2000, that is the same frame as the stars. The size follows a typical
-  magnitude (no phase). They are always on and are not in the list. During time-lapse the header shows the date. Their cards (and the
+  geocentric (minus Earth's position) → equatorial J2000, that is the same frame as the stars. The picture is about 14 dp wide, a little
+  larger for a bright planet and smaller for a faint one, from a typical magnitude (no phase), and grows with the zoom to at most 24 dp. They are always on and are not in the list. During time-lapse the header shows the date. Their cards (and the
   Earth's) also say how fast the equator turns and how often: 2π times the equatorial radius over the sidereal rotation period, both from
   NASA's planetary fact sheets (`PlanetSpin`; Venus and Uranus turn backwards).
 - **Model limits** apply to Sky and Space. At 1 January 2050 00:00 UTC the simulation stops and the time button
@@ -478,16 +478,31 @@ Distances and masses come from `StarFacts.kt` and are documented, with every pub
 
 Landmarks (`Landmarks.kt`) have a marker, a label (the same system as the vectors, so they never overlap) and an info card
 with distance, size, position right now, uncertainty and source. They are always on and cannot be switched off.
-Extended objects (galaxies, nebulae, the Pleiades) are drawn as soft blobs at their true angular size, and the orientation
-(position angle) is not drawn, so the size is the mean of the long and short axes. Large-scale regions (Virgo Cluster,
-Great Attractor, Shapley) are drawn as a muted ring. The Great Attractor marker sits on the Norma Cluster, which the literature
+Most landmarks are drawn as a picture of their kind (below). An extended object (a galaxy, a nebula, the Pleiades) that is larger on
+the sky than its picture also gets a soft blob and a dashed ring at its true angular size, and the orientation (position angle) is not
+drawn, so the size is the mean of the long and short axes. Large-scale regions (Virgo Cluster, Great Attractor, Shapley) also have a
+muted glow, and a dashed ring where they are large enough. The Great Attractor marker sits on the Norma Cluster, which the literature
 identifies as its core; the Shapley marker sits on its core cluster Abell 3558; the Virgo marker on the NED position next to M87.
 
-**The black holes the Event Horizon Telescope has imaged**: M87* (2019) and Sgr A* (2022) have markers (a glowing ring round a dark centre) and cards
+**The black holes the Event Horizon Telescope has imaged**: M87* (2019) and Sgr A* (2022) have markers (M87* the picture of a black hole, smaller than the
+others, so that the Virgo Cluster's galaxies show round it) and cards
 with size of the ring, mass and distance and their papers (EHT Collaboration, arXiv:1906.11238, 1906.11243 and 2311.08680, see
 [docs/SOURCES.md](docs/SOURCES.md)). They have no vectors. The Sgr A* marker is the galactic-centre label (tap it for the card); M87* sits
 about a degree from the Virgo marker, because it is at the heart of the cluster's dominant galaxy. In the Space view M87* is placed
 at the EHT distance of 16.8 Mpc.
+
+**Pictures** (`ui/common/BodyIcon.kt`, `BodyIconAtlas.kt`). Each planet has its own picture, and so does each kind of deep-sky object:
+a spiral galaxy (M33, and Andromeda and Triangulum in Space), an irregular galaxy (the Magellanic Clouds), a nebula (M42), a star
+cluster (the Pleiades), a cluster of galaxies (the three regions), a black hole (M87*), a quasar (3C 273) and an X-ray binary (Cygnus
+X-1). They are stylised drawings: not to scale, not lit or turned the way the body is now (Saturn's rings are not at their real tilt),
+and the same picture for every object of a kind. The poles, Barnard's Star with its trail, the Moon with its phase, the space probes
+and Andromeda's image keep their own marks. In the Sky view the deep-sky pictures are 18 dp (the regions 22 dp, the black hole 14 dp)
+and grow a little with the zoom; in the Space view the planets are 12 dp (Earth 13 dp, inside its ring), the four large galaxies of
+the Local Group 16 dp and the structures 14 to 22 dp, and a planet's arrow starts at the edge of its picture (it is left out when it would
+not reach 7 dp past it). Each drawable is drawn
+once into a bitmap with mipmaps, at the largest size it is shown, and then scaled, so a frame allocates nothing for them. The 16
+drawings are SVG files in `assets/brand/icons/body/`, made into drawables by `tools/svg_to_vector.py` (see
+[assets/brand/README.md](assets/brand/README.md)); a test checks that every picture is the drawable made from its SVG.
 
 **The Moon** (`Moon.kt`). Schlyter's simplified series: orbital elements with twelve longitude, five latitude and two
 distance perturbations. The result is ecliptic of date, which is corrected with the general precession (1.3970° per
@@ -933,7 +948,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 829 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 836 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

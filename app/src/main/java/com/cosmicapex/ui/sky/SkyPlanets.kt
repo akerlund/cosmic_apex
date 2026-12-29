@@ -4,18 +4,21 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Planets
+import com.cosmicapex.ui.common.BodyIcon
+import com.cosmicapex.ui.common.BodyIconAtlas
 import com.cosmicapex.ui.common.EnuCache
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * The planets of the Sky view: each as a coloured point with its name, and its real orbit round the Sun as seen from Earth now (a dotted closed
+ * The planets of the Sky view: each as its picture ([BodyIcon]) with its name, and its real orbit round the Sun as seen from Earth now (a dotted closed
  * curve with two arrowheads for the direction of travel). The orbits are recomputed every 15 simulated minutes.
  */
 class SkyPlanets(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float,
     private val aim: SkyAim, private val dayPaths: SkyDayPaths, private val pulses: SkyPulses,
+    private val icons: BodyIconAtlas,
 ) {
 
     /** The dots of the orbits: one every 6.5 dp, the first of them 0.75 dp along (the middle of what was a 1.5 dp dash with round ends). */
@@ -64,8 +67,9 @@ class SkyPlanets(
     }
 
     /**
-     * The planets as coloured points with names. The size follows a typical magnitude, no phase or exact brightness. Returns true if a light
-     * pulse along an orbit may have shown.
+     * The planets as pictures with names ([BodyIcon], about 14 dp, growing with the zoom: [BodyIcon.skyPlanetDp]). A bright planet is drawn a
+     * little larger than a faint one, from a typical magnitude, with no phase or exact brightness. A planet without a picture stays a coloured
+     * point. Returns true if a light pulse along an orbit may have shown.
      */
     fun draw(c: Canvas, ctx: Ctx, zoom: Float, showPaths: Boolean, tSec: Double): Boolean {
         if (showPaths) dayPaths.drawPlanets(c, ctx, aim.shown)
@@ -76,10 +80,18 @@ class SkyPlanets(
             val p = proj.projectOnScreen(e, -5f) ?: continue
             aim.considerAim(pl, p, proj.cx, proj.cy); aim.addPick(pl, p)
             val dim = if (e.z < 0) 0.45f else 1f
-            val r = max(2.4f * dp, ((3.2 - pl.typicalMag * 0.55).toFloat() * zoom * dp).coerceAtMost(8 * dp))
-            paints.fill.shader = null
-            paints.fill.color = (pl.color and 0x00FFFFFF) or ((255 * dim).toInt() shl 24)
-            c.drawCircle(p[0], p[1], r, paints.fill)
+            val icon = BodyIcon.forPlanet(pl.id)
+            val r: Float
+            if (icon != null) {
+                val size = BodyIcon.skyPlanetDp(pl.typicalMag, zoom) * icon.scale * dp
+                icons.draw(c, icon, p[0], p[1], size, dim)
+                r = size / 2
+            } else {
+                r = max(2.4f * dp, ((3.2 - pl.typicalMag * 0.55).toFloat() * zoom * dp).coerceAtMost(8 * dp))
+                paints.fill.shader = null
+                paints.fill.color = (pl.color and 0x00FFFFFF) or ((255 * dim).toInt() shl 24)
+                c.drawCircle(p[0], p[1], r, paints.fill)
+            }
             paints.haloText(c, pl.name, p[0] + r + 4 * dp, p[1] + 4 * dp, (pl.color and 0x00FFFFFF) or ((235 * dim).toInt() shl 24), dim)
         }
         return pulseSeen

@@ -72,7 +72,7 @@ app: the build reads nothing in this folder, and the Android drawables are self-
 design says that any time mode other than real time hides the point and closes the circle.
 
 The Android drawables are made with `python3 tools/svg_to_vector.py <in.svg> <out.xml>`, and `--verify` renders the SVG and the XML
-independently and counts the pixels that differ (0 for all nine). The converter accepts only what these icons use and stops at anything
+independently and counts the pixels that differ (0 for all nine), and compares their paints shape by shape. The converter accepts only what these icons use and stops at anything
 else. Colours: icon `#BACEFF`, label `#C3D2F7`, line `#5887AC`, active icon `#8AFAFF`, selected label `#E0FFFF`; the app sets the icon colours
 in code, so the drawables carry the artwork's own colours.
 
@@ -117,6 +117,35 @@ because `svg_to_vector.py` has no gradients; Android draws the gradients, so no 
 keeps its white core. The halo is a radial gradient, so the XML was written by hand (the circles as arcs, the stop opacities in the
 colours' alpha). [reference/card-actions.svg](reference/card-actions.svg) is the design's row of actions: normal, Aim there pressed,
 Close pressed and a card with Close only. The app follows it in `ui/panels/ActionRow.kt`.
+
+## Pictures of the planets and the deep sky
+
+| Picture | SVG | Android |
+| --- | --- | --- |
+| Mercury | [mercury.svg](icons/body/mercury.svg) | [ic_body_mercury.xml](../../app/src/main/res/drawable/ic_body_mercury.xml) |
+| Venus | [venus.svg](icons/body/venus.svg) | [ic_body_venus.xml](../../app/src/main/res/drawable/ic_body_venus.xml) |
+| Earth | [earth.svg](icons/body/earth.svg) | [ic_body_earth.xml](../../app/src/main/res/drawable/ic_body_earth.xml) |
+| Mars | [mars.svg](icons/body/mars.svg) | [ic_body_mars.xml](../../app/src/main/res/drawable/ic_body_mars.xml) |
+| Jupiter | [jupiter.svg](icons/body/jupiter.svg) | [ic_body_jupiter.xml](../../app/src/main/res/drawable/ic_body_jupiter.xml) |
+| Saturn | [saturn.svg](icons/body/saturn.svg) | [ic_body_saturn.xml](../../app/src/main/res/drawable/ic_body_saturn.xml) |
+| Uranus | [uranus.svg](icons/body/uranus.svg) | [ic_body_uranus.xml](../../app/src/main/res/drawable/ic_body_uranus.xml) |
+| Neptune | [neptune.svg](icons/body/neptune.svg) | [ic_body_neptune.xml](../../app/src/main/res/drawable/ic_body_neptune.xml) |
+| Spiral galaxy (M33; Andromeda and Triangulum in Space) | [spiral-galaxy.svg](icons/body/spiral-galaxy.svg) | [ic_body_spiral_galaxy.xml](../../app/src/main/res/drawable/ic_body_spiral_galaxy.xml) |
+| Irregular galaxy (the Magellanic Clouds) | [irregular-galaxy.svg](icons/body/irregular-galaxy.svg) | [ic_body_irregular_galaxy.xml](../../app/src/main/res/drawable/ic_body_irregular_galaxy.xml) |
+| Nebula (M42) | [nebula.svg](icons/body/nebula.svg) | [ic_body_nebula.xml](../../app/src/main/res/drawable/ic_body_nebula.xml) |
+| Star cluster (the Pleiades) | [star-cluster.svg](icons/body/star-cluster.svg) | [ic_body_star_cluster.xml](../../app/src/main/res/drawable/ic_body_star_cluster.xml) |
+| Cluster of galaxies (Virgo, Great Attractor, Shapley) | [galaxy-cluster.svg](icons/body/galaxy-cluster.svg) | [ic_body_galaxy_cluster.xml](../../app/src/main/res/drawable/ic_body_galaxy_cluster.xml) |
+| Black hole (M87*) | [black-hole.svg](icons/body/black-hole.svg) | [ic_body_black_hole.xml](../../app/src/main/res/drawable/ic_body_black_hole.xml) |
+| Quasar (3C 273) | [quasar.svg](icons/body/quasar.svg) | [ic_body_quasar.xml](../../app/src/main/res/drawable/ic_body_quasar.xml) |
+| X-ray binary (Cygnus X-1) | [xray-binary.svg](icons/body/xray-binary.svg) | [ic_body_xray_binary.xml](../../app/src/main/res/drawable/ic_body_xray_binary.xml) |
+
+24 × 24 dp on a 48-unit view box, drawn in colour (the app does not tint them) and shown in the Sky and Space views by
+`ui/common/BodyIcon.kt` and `BodyIconAtlas.kt`. They are stylised: a planet's disc is lit from the upper left with a translucent night
+side, Saturn and Uranus are wider for their rings (the app draws them 1.4 and 1.15 times as wide), and nothing is to scale or turned
+the way the body is. The bands of a disc are drawn as the part of the circle between two lines, not clipped, because the converter has
+no clip paths, and the soft parts are translucent fills (`fill-opacity`, `stroke-opacity`, which become `fillAlpha` and `strokeAlpha`).
+All sixteen were made and checked with `python3 tools/svg_to_vector.py --verify` (0 differing pixels, and the paints agree shape by
+shape); the longest path is under Lint's limit of 800 characters.
 
 ## Light trails (the vectors' arrows in the Space view)
 

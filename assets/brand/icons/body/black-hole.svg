@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+  <title>Black hole</title>
+  <circle cx="24" cy="24" r="21" fill="#FF8A2A" fill-opacity="0.14"/>
+  <circle cx="24" cy="24" r="16" fill="#FF8A2A" fill-opacity="0.18"/>
+  <circle cx="24" cy="24" r="11.5" fill="none" stroke="#E8701E" stroke-width="6.5" stroke-opacity="0.95"/>
+  <path d="M12.5 24 A11.5 11.5 0 0 0 35.5 24" fill="none" stroke="#FFC56A" stroke-width="5" stroke-opacity="0.95" stroke-linecap="round"/>
+  <path d="M16 32.2 A11.5 11.5 0 0 0 32 32.2" fill="none" stroke="#FFF0C8" stroke-width="2.4" stroke-opacity="0.9" stroke-linecap="round"/>
+  <circle cx="24" cy="24" r="8.3" fill="#050816"/>
+  <circle cx="24" cy="24" r="8.6" fill="none" stroke="#FFE3A8" stroke-width="0.9" stroke-opacity="0.8"/>
+</svg>

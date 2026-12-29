@@ -211,7 +211,13 @@ The planets, the Moon, Andromeda's image and the landmarks (Virgo Cluster, Great
 Magellanic Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star, the poles) are drawn as places
 on the sky only. They have markers, labels and info cards with distance, size, position now and source, but no motion vector
 of their own, and the Moon in particular has none. Where a source gives no position angle for an extended object (the
-Magellanic Clouds, M33), it is drawn as a circle with the mean diameter.
+Magellanic Clouds, M33), its true extent is drawn as a circle with the mean diameter.
+
+The planets, and the landmarks of the kinds galaxy, nebula, cluster, region and black hole, with the quasar and the X-ray binary, are
+drawn as small pictures (`BodyIcon`), in the Space view too where they have a place there. A picture says what kind of thing is
+there, not how it looks now: each is a stylised drawing, the same for every object of a kind, not to scale and not lit or turned the
+way the body is. An object larger on the sky than its picture also keeps its true extent, as a soft blob and a dashed ring. The poles,
+Barnard's Star, the Moon with its phase and Andromeda's image keep their own marks.
 
 The details of the positions, the sources and the checks against JPL Horizons are in the [README](../README.md).
 
@@ -273,7 +279,7 @@ The layers are drawn in this order:
 2. The schematic Milky Way band, altitude circles at 30° and 60°, the horizon line, the ecliptic (yellow, dashed) with the
    Sun's light pulse
 3. Constellation lines and the stars themselves, where the size follows the magnitude and names are shown below magnitude 1.3
-4. The Andromeda Galaxy, the landmarks, the planets' orbits and planets, the Moon
+4. The Andromeda Galaxy, the landmarks, the planets' orbits and planets (the planets and most landmarks as pictures), the Moon
 5. Compass points, the zenith and the Sun
 6. Vector markers (a glowing orb in the vector's colour, never a crosshair) with a pill-shaped label (name and speed). The labels do not
    sit next to their markers but along the screen edges, never in the middle (`ui/labels/GutterLayout.kt`): in two columns along the

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/black-hole.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillAlpha="0.14"
+        android:fillColor="#FFFF8A2A"
+        android:pathData="M3 24A21 21 0 1 0 45 24A21 21 0 1 0 3 24Z" />
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#FFFF8A2A"
+        android:pathData="M8 24A16 16 0 1 0 40 24A16 16 0 1 0 8 24Z" />
+    <path
+        android:pathData="M12.5 24A11.5 11.5 0 1 0 35.5 24A11.5 11.5 0 1 0 12.5 24Z"
+        android:strokeAlpha="0.95"
+        android:strokeColor="#FFE8701E"
+        android:strokeWidth="6.5" />
+    <path
+        android:pathData="M12.5 24A11.5 11.5 0 0 0 35.5 24"
+        android:strokeAlpha="0.95"
+        android:strokeColor="#FFFFC56A"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M16 32.2A11.5 11.5 0 0 0 32 32.2"
+        android:strokeAlpha="0.9"
+        android:strokeColor="#FFFFF0C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#FF050816"
+        android:pathData="M15.7 24A8.3 8.3 0 1 0 32.3 24A8.3 8.3 0 1 0 15.7 24Z" />
+    <path
+        android:pathData="M15.4 24A8.6 8.6 0 1 0 32.6 24A8.6 8.6 0 1 0 15.4 24Z"
+        android:strokeAlpha="0.8"
+        android:strokeColor="#FFFFE3A8"
+        android:strokeWidth="0.9" />
+</vector>

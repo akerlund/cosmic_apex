@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+  <title>Quasar</title>
+  <circle cx="24" cy="24" r="15" fill="#7EE0FF" fill-opacity="0.12"/>
+  <path d="M25.26 25.8 L42.02 11.38 L22.74 22.2 Z" fill="#8FE6FF" fill-opacity="0.75"/>
+  <path d="M25.26 25.8 L5.98 36.62 L22.74 22.2 Z" fill="#8FE6FF" fill-opacity="0.75"/>
+  <circle cx="24" cy="24" r="8" fill="#B8F0FF" fill-opacity="0.35"/>
+  <circle cx="24" cy="24" r="4.6" fill="#E6FAFF"/>
+  <circle cx="24" cy="24" r="2.6" fill="#FFFFFF"/>
+</svg>

@@ -41,6 +41,8 @@ import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
 import com.cosmicapex.ui.cmb.CmbVisibility
+import com.cosmicapex.ui.common.BodyIcon
+import com.cosmicapex.ui.common.BodyIconAtlas
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.NearClip
 import com.cosmicapex.ui.common.SpeedUnit
@@ -97,6 +99,8 @@ class SpaceView(context: Context) : View(context) {
     private var cmbAlpha = 0f
     private val cmbRot = DoubleArray(9)
     private val pFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    /** The pictures of the planets and of the named deep-sky bodies ([BodyIcon]), drawn once into bitmaps. */
+    private val icons = BodyIconAtlas(context, dp)
     private val pLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val pText = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
     private val pPts = Paint().apply { strokeCap = Paint.Cap.SQUARE }
@@ -519,9 +523,12 @@ class SpaceView(context: Context) : View(context) {
             val p = proj(g.position) ?: continue
             if (!visible(p, 30f)) continue
             val big = g.id in special
+            val icon = BodyIcon.forSpace(g.kind, g.id)
             glow(c, p[0], p[1], (if (big) 11f else 5f) * dp, g.color, (if (big) 0.7f else 0.4f) * a)
-            dot(c, p[0], p[1], (if (big) 2.6f else 1.5f) * dp, 0xFFFFFFFF.toInt(), a)
-            if (big && a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 6 * dp, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = true)
+            if (icon != null) icons.draw(c, icon, p[0], p[1], BodyIcon.SPACE_GALAXY_DP * dp, a)
+            else dot(c, p[0], p[1], (if (big) 2.6f else 1.5f) * dp, 0xFFFFFFFF.toInt(), a)
+            val half = if (icon != null) BodyIcon.SPACE_GALAXY_DP / 2 * dp else 6 * dp
+            if (big && a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], half, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = true)
             picks.addPoint(p[0], p[1], g.landmarkId ?: g.id)
         }
         proj(centre)?.let { p ->
@@ -537,16 +544,28 @@ class SpaceView(context: Context) : View(context) {
             val p = proj(g.position) ?: continue
             if (!visible(p, 40f)) continue
             glow(c, p[0], p[1], 20 * dp, g.color, 0.45f * a)
-            pLine.strokeWidth = 1.4f * dp; pLine.color = withAlpha(g.color, 0.9f * a)
-            when (g.kind) {
-                SpaceKind.QUASAR -> {
-                    path.reset(); path.moveTo(p[0], p[1] - 7 * dp); path.lineTo(p[0] + 7 * dp, p[1]); path.lineTo(p[0], p[1] + 7 * dp); path.lineTo(p[0] - 7 * dp, p[1]); path.close()
-                    c.drawPath(path, pLine)
+            val icon = BodyIcon.forSpace(g.kind, g.id)
+            var half = 9 * dp
+            if (icon != null) {
+                val size = when (g.kind) {
+                    SpaceKind.STRUCTURE -> BodyIcon.SPACE_CLUSTER_DP
+                    SpaceKind.BLACK_HOLE -> BodyIcon.SPACE_BLACK_HOLE_DP
+                    else -> BodyIcon.SPACE_DEEP_DP
+                } * dp
+                icons.draw(c, icon, p[0], p[1], size, a)
+                half = size / 2
+            } else {
+                pLine.strokeWidth = 1.4f * dp; pLine.color = withAlpha(g.color, 0.9f * a)
+                when (g.kind) {
+                    SpaceKind.QUASAR -> {
+                        path.reset(); path.moveTo(p[0], p[1] - 7 * dp); path.lineTo(p[0] + 7 * dp, p[1]); path.lineTo(p[0], p[1] + 7 * dp); path.lineTo(p[0] - 7 * dp, p[1]); path.close()
+                        c.drawPath(path, pLine)
+                    }
+                    SpaceKind.BLACK_HOLE -> { c.drawCircle(p[0], p[1], 5 * dp, pLine); dot(c, p[0], p[1], 2.8f * dp, bg, 1f) }
+                    else -> c.drawCircle(p[0], p[1], 8 * dp, pLine)
                 }
-                SpaceKind.BLACK_HOLE -> { c.drawCircle(p[0], p[1], 5 * dp, pLine); dot(c, p[0], p[1], 2.8f * dp, bg, 1f) }
-                else -> c.drawCircle(p[0], p[1], 8 * dp, pLine)
             }
-            if (a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], 9 * dp, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = g.landmarkId != null)
+            if (a > 0.3f) pills.add(g.landmarkId ?: g.id, p[0], p[1], half, g.name, SpaceFormat.length(g.distanceLy, short = true), g.color, tappable = g.landmarkId != null)
             g.landmarkId?.let { picks.addPoint(p[0], p[1], it) }
         }
     }
@@ -565,15 +584,16 @@ class SpaceView(context: Context) : View(context) {
     }
 
     /** A thin arrow for a planet's velocity round the Sun, on the same scale as the vectors' arrows (speed × T). Not drawn when it is too short to read. */
-    private fun drawPlanetArrow(c: Canvas, x: Float, y: Float, world: Vec3, v: Vec3, color: Int, a: Float) {
+    private fun drawPlanetArrow(c: Canvas, x: Float, y: Float, world: Vec3, v: Vec3, color: Int, a: Float, from: Float) {
         val sp = v.length
         if (sp <= 0.0) return
         val end = proj(world + v * (SpaceUnits.travelLy(sp, arrowYears) / sp), tmp3) ?: return
         val dx = end[0] - x; val dy = end[1] - y
         val len = hypot(dx, dy)
-        if (len < 9 * dp || len > 3f * width) return
+        if (len < max(9 * dp, from + 7 * dp) || len > 3f * width) return
         pLine.pathEffect = null; pLine.strokeCap = Paint.Cap.ROUND; pLine.strokeWidth = 1.6f * dp; pLine.color = withAlpha(color or 0xFF000000.toInt(), 0.85f * a)
-        c.drawLine(x, y, end[0], end[1], pLine)
+        // from the edge of the planet's picture ([from] px from its centre), so that the picture stays clear
+        c.drawLine(x + dx / len * from, y + dy / len * from, end[0], end[1], pLine)
         planetArrowDrawn = true
         val ang = atan2(dy, dx)
         for (s in intArrayOf(-1, 1)) c.drawLine(end[0], end[1], end[0] - 7 * dp * cos(ang + s * 0.5).toFloat(), end[1] - 7 * dp * sin(ang + s * 0.5).toFloat(), pLine)
@@ -639,10 +659,19 @@ class SpaceView(context: Context) : View(context) {
             val pl = st.planet; val world = st.world; val vel = st.vel; val isEarth = st.isEarth
             val p = proj(world) ?: continue
             if (!visible(p, 20f)) continue
-            dot(c, p[0], p[1], (if (isEarth) 3.6f else 2.6f) * dp, pl.color, a)
-            if (isEarth) { pLine.strokeWidth = 1.2f * dp; pLine.color = withAlpha(pl.color, 0.8f * a); c.drawCircle(p[0], p[1], 7 * dp, pLine) }
-            if (a > 0.3f) pills.add("planet:" + pl.id, p[0], p[1], 5 * dp, pl.name, st.line2, pl.color, optional = !isEarth, tappable = true)
-            if (!isEarth && a > 0.3f) drawPlanetArrow(c, p[0], p[1], world, vel, pl.color, a)
+            val icon = BodyIcon.forPlanet(pl.id)
+            val half: Float
+            if (icon != null) {
+                val size = (if (isEarth) BodyIcon.SPACE_EARTH_DP else BodyIcon.SPACE_PLANET_DP) * icon.scale * dp
+                icons.draw(c, icon, p[0], p[1], size, a)
+                half = size / 2
+            } else {
+                half = (if (isEarth) 3.6f else 2.6f) * dp
+                dot(c, p[0], p[1], half, pl.color, a)
+            }
+            if (isEarth) { pLine.strokeWidth = 1.2f * dp; pLine.color = withAlpha(pl.color, 0.8f * a); c.drawCircle(p[0], p[1], max(7 * dp, half + 3 * dp), pLine) }
+            if (a > 0.3f) pills.add("planet:" + pl.id, p[0], p[1], max(5 * dp, half), pl.name, st.line2, pl.color, optional = !isEarth, tappable = true)
+            if (!isEarth && a > 0.3f) drawPlanetArrow(c, p[0], p[1], world, vel, pl.color, a, half)
             picks.addPoint(p[0], p[1], "planet:" + pl.id)
         }
     }

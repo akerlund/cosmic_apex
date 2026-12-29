@@ -19,6 +19,7 @@ import com.cosmicapex.astro.Vec3
 import com.cosmicapex.sensors.OrientationProvider
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.cmb.CmbLayer
+import com.cosmicapex.ui.common.BodyIconAtlas
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.common.ViewDescription
@@ -172,8 +173,10 @@ class SkyView(context: Context) : View(context) {
     private val dayPaths = SkyDayPaths(proj, paints, dp)
     private val deepSky = SkyDeepSky(proj, paints, dp, labels, aim, hits)
     private val pulses = SkyPulses(proj, paints, dp)
-    private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses)
-    private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits)
+    /** The pictures of the planets and of the deep-sky objects, drawn once into bitmaps. */
+    private val icons = BodyIconAtlas(context, dp)
+    private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses, icons)
+    private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits, icons)
     private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits, aim)
     private val backdrop = SkyBackdrop(proj, paints, dp, aim)
 
@@ -354,7 +357,7 @@ class SkyView(context: Context) : View(context) {
     private fun drawVectors(c: Canvas, ctx: Ctx, nowMs: Long) {
         labels.clearQueue()
         val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
-        landmarks.draw(c, ctx, selected, frameMs, layers)
+        landmarks.draw(c, ctx, selected, frameMs, layers, SkyBackdrop.zoomOf(fovDeg))
         if (layers[SkyLayer.MILKY_WAY]) deepSky.drawGalacticCentre(c, ctx, selected)
         deepSky.queueM31Label("m31" in enabled)
         if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()

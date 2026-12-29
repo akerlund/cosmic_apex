@@ -8,8 +8,9 @@ The converter is strict: it knows only what the project's icons use, and stops a
 
 Supported
   elements    svg, title, g, path, circle, ellipse
-  attributes  fill, stroke, stroke-width, stroke-linecap, stroke-linejoin (inherited down the groups, as in SVG, and written on every
-              path, because a VectorDrawable group has no paint of its own), transform (translate, rotate, scale), d, cx, cy, r, rx, ry
+  attributes  fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, fill-opacity, stroke-opacity (inherited down the groups, as
+              in SVG, and written on every path, because a VectorDrawable group has no paint of its own), transform (translate, rotate,
+              scale), d, cx, cy, r, rx, ry
   path data   absolute M L H V C S Q A Z (relative commands are refused)
 
 How it maps
@@ -18,10 +19,13 @@ How it maps
   * circle and ellipse have no counterpart in the vector format: they become two arcs. Neighbouring circles with the same paint are
     joined into one path, up to 700 characters of path data (every arc runs the same way, so they never cancel each other).
   * `fill="none"` is the absence of a fillColor, and the default cap and join (butt, miter) are the same in both formats.
+  * fill-opacity and stroke-opacity (0 to 1) become fillAlpha and strokeAlpha; an opacity of 1 is the default and is not written.
 
 --verify draws the SVG and the XML with the same simple rasteriser (Pillow) and prints how many pixels differ. The two sides are read
 independently: the SVG's transforms as matrices by the SVG rules, the XML's groups by the Android rules (scale, then rotate about the
-pivot, then translate). A wrong pivot or a lost style shows up as a difference. It needs Pillow (PIL).
+pivot, then translate). A wrong pivot or a lost style shows up as a difference. The rasteriser sees only where there is paint, not its
+colour, so --verify also compares the paints (colours, opacities, widths, caps) shape by shape in drawing order, which needs no Pillow
+([paints_differ]). The pixel part needs Pillow (PIL).
 """
 import math
 import re
@@ -30,7 +34,7 @@ import xml.etree.ElementTree as ET
 
 SVG = '{http://www.w3.org/2000/svg}'
 ANDROID = '{http://schemas.android.com/apk/res/android}'
-PAINT = ('fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin')
+PAINT = ('fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-opacity', 'stroke-opacity')
 NUM = re.compile(r'[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?')
 
 
@@ -102,6 +106,18 @@ def parse_color(c):
     if len(c) == 3:
         c = ''.join(ch * 2 for ch in c)
     return '#FF' + c.upper()
+
+
+def parse_opacity(v):
+    """An opacity as a number from 0 to 1; anything else (a percentage, a word, a value out of range) is refused."""
+    if v is None:
+        return 1.0
+    if not re.fullmatch(r'(?:\d*\.\d+|\d+\.?)', v.strip()):
+        raise Unsupported(f'opacity {v!r} (only a number from 0 to 1 is supported)')
+    x = float(v)
+    if x > 1:
+        raise Unsupported(f'opacity {v!r} (only a number from 0 to 1 is supported)')
+    return x
 
 
 def parse_transform(t):
@@ -186,9 +202,15 @@ def path_xml(data, style, indent):
     a = []
     if fill not in (None, 'none'):
         a.append(f'android:fillColor="{parse_color(fill)}"')
+        fa = parse_opacity(style.get('fill-opacity'))
+        if fa != 1:
+            a.append(f'android:fillAlpha="{fmt(fa)}"')
     a.append(f'android:pathData="{data}"')
     if stroke not in (None, 'none'):
         a.append(f'android:strokeColor="{parse_color(stroke)}"')
+        sa = parse_opacity(style.get('stroke-opacity'))
+        if sa != 1:
+            a.append(f'android:strokeAlpha="{fmt(sa)}"')
         if style.get('stroke-linecap') not in (None, 'butt'):
             a.append(f'android:strokeLineCap="{style["stroke-linecap"]}"')
         if style.get('stroke-linejoin') not in (None, 'miter'):
@@ -370,9 +392,14 @@ def shapes_from_svg(svg_path):
             else:
                 toks = tokens(circle_path(float(el.get('cx', 0)), float(el.get('cy', 0)), float(el.get('rx')), float(el.get('ry'))))
             polys = [apply(m, p) for p in flatten(toks)]
-            stroked = style.get('stroke') not in (None, 'none')
-            out.append((polys, style.get('fill', 'none'), style.get('stroke', 'none'),
-                        eff_width(float(style.get('stroke-width', 1)), m, stroked), style.get('stroke-linecap', 'butt')))
+            fill, stroke = style.get('fill', 'none'), style.get('stroke', 'none')
+            stroked = stroke != 'none'
+            sw = eff_width(float(style.get('stroke-width', 1)), m, stroked)
+            cap = style.get('stroke-linecap', 'butt')
+            paint = (('#' + parse_color(fill)[3:]) if fill != 'none' else 'none', parse_opacity(style.get('fill-opacity')) if fill != 'none' else None,
+                     ('#' + parse_color(stroke)[3:]) if stroked else 'none', parse_opacity(style.get('stroke-opacity')) if stroked else None,
+                     round(sw, 4) if stroked else None, cap if stroked else None, style.get('stroke-linejoin', 'miter') if stroked else None)
+            out.append((polys, fill, stroke, sw, cap, paint))
     walk(root, {}, IDENT)
     return out
 
@@ -396,8 +423,13 @@ def shapes_from_xml(xml_path):
             elif ch.tag == 'path':
                 polys = [apply(m, p) for p in flatten(tokens(a(ch, 'pathData')))]
                 col = lambda s: None if s is None else '#' + s[3:]
-                out.append((polys, col(a(ch, 'fillColor')) or 'none', col(a(ch, 'strokeColor')) or 'none',
-                            eff_width(float(a(ch, 'strokeWidth', 1)), m, a(ch, 'strokeColor') is not None), a(ch, 'strokeLineCap', 'butt')))
+                fill, stroke = col(a(ch, 'fillColor')) or 'none', col(a(ch, 'strokeColor')) or 'none'
+                stroked = stroke != 'none'
+                sw = eff_width(float(a(ch, 'strokeWidth', 1)), m, stroked)
+                cap = a(ch, 'strokeLineCap', 'butt')
+                paint = (fill, float(a(ch, 'fillAlpha', 1)) if fill != 'none' else None, stroke, float(a(ch, 'strokeAlpha', 1)) if stroked else None,
+                         round(sw, 4) if stroked else None, cap if stroked else None, a(ch, 'strokeLineJoin', 'miter') if stroked else None)
+                out.append((polys, fill, stroke, sw, cap, paint))
     walk(root, IDENT)
     vw, vh = float(root.get(ANDROID + 'viewportWidth')), float(root.get(ANDROID + 'viewportHeight'))
     return out, (vw, vh)
@@ -407,7 +439,7 @@ def raster(shapes, vw, vh, scale=8):
     from PIL import Image, ImageDraw
     img = Image.new('L', (int(vw * scale), int(vh * scale)), 0)
     d = ImageDraw.Draw(img)
-    for polys, fill, stroke, sw, cap in shapes:
+    for polys, fill, stroke, sw, cap, _ in shapes:
         for p in polys:
             pts = [(x * scale, y * scale) for x, y in p]
             if len(pts) < 2:
@@ -423,11 +455,31 @@ def raster(shapes, vw, vh, scale=8):
     return img
 
 
+def paint_runs(shapes):
+    """The paints of the shapes in drawing order, with neighbours of the same paint counted once: the converter joins neighbouring circles
+    of the same paint into one path, so the number of shapes may differ between the two sides, but never the order of the paints."""
+    runs = []
+    for sh in shapes:
+        if not runs or runs[-1] != sh[5]:
+            runs.append(sh[5])
+    return runs
+
+
+def paints_differ(svg_path, xml_path):
+    """The first place where the paints of the SVG and of the XML part, as (index, svg paint, xml paint), or None if they agree."""
+    a, b = paint_runs(shapes_from_svg(svg_path)), paint_runs(shapes_from_xml(xml_path)[0])
+    for i in range(max(len(a), len(b))):
+        pa = a[i] if i < len(a) else None
+        pb = b[i] if i < len(b) else None
+        if pa != pb:
+            return i, pa, pb
+    return None
+
+
 def verify(svg_path, xml_path):
     from PIL import ImageChops
     sh_svg = shapes_from_svg(svg_path)
     sh_xml, (vw, vh) = shapes_from_xml(xml_path)
-    # the paint of every shape, in drawing order, has to be the same: merged circles are the one place where the count differs
     a, b = raster(sh_svg, vw, vh), raster(sh_xml, vw, vh)
     diff = ImageChops.difference(a, b)
     bad = sum(1 for v in diff.getdata() if v > 127)
@@ -451,8 +503,12 @@ def main(argv):
         f.write(text)
     msg = f'{svg_path} -> {out_path}'
     if '--verify' in argv:
+        wrong = paints_differ(svg_path, out_path)
+        if wrong:
+            print(f'{msg}: the paints part at shape run {wrong[0]}: SVG {wrong[1]}, XML {wrong[2]}')
+            return 1
         bad, ink = verify(svg_path, out_path)
-        msg += f': {bad} of {ink} drawn pixels differ ({100.0 * bad / max(ink, 1):.4f} %)'
+        msg += f': {bad} of {ink} drawn pixels differ ({100.0 * bad / max(ink, 1):.4f} %), the paints agree'
         print(msg)
         return 0 if bad <= max(2, ink // 2000) else 1
     print(msg)

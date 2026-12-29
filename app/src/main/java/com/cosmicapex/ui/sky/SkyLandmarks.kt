@@ -13,6 +13,8 @@ import com.cosmicapex.astro.Kind
 import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.Moon
 import com.cosmicapex.astro.Vec3
+import com.cosmicapex.ui.common.BodyIcon
+import com.cosmicapex.ui.common.BodyIconAtlas
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.TextCache
 import com.cosmicapex.ui.labels.HitTargets
@@ -25,23 +27,26 @@ import kotlin.math.tan
 
 /**
  * The landmarks of the Sky view: large-scale structure, galaxies, nebulae, single objects, the poles and the Moon with its phase.
- * Extended objects are soft blobs at their true angular size, regions are a muted ring, point-like objects are small marks. Their labels go through
+ * Galaxies, nebulae, clusters, regions, black holes and the quasar and X-ray binary are drawn as their pictures ([BodyIcon]); an object larger
+ * on the sky than its picture also gets a soft blob and a dashed ring at its true angular size. The poles, Barnard's Star and the Moon keep
+ * their drawn marks. Their labels go through
  * [SkyLabels] with the lowest priority, so a vector's label wins when there is no room for both.
  */
 class SkyLandmarks(
     private val proj: SkyProjection, private val paints: SkyPaints, private val dp: Float,
     private val aim: SkyAim, private val labels: SkyLabels, private val labelTexts: TextCache,
-    private val hits: HitTargets,
+    private val hits: HitTargets, private val icons: BodyIconAtlas,
 ) {
     private val moonRect = RectF()
 
     /**
-     * Draws the landmarks. Extended objects (galaxies, nebulae, clusters) are drawn as soft blobs at their true
-     * angular size, large-scale regions as a muted ring, point-like objects as small marks. The labels go through the
+     * Draws the landmarks, as their pictures where they have one ([BodyIcon.forLandmark]), growing a little with [zoom]
+     * (`SkyBackdrop.zoomOf`). Extended objects (galaxies, nebulae, clusters) larger on the sky than their picture also get a soft blob
+     * and a dashed ring at their true angular size, and large-scale regions a muted glow. The labels go through the
      * same system as the vectors', so they never overlap. Drawn after the vectors, so they get lower priority. A landmark whose layer is off
      * ([SkyLayer.of]) is left out before anything is projected, so it has no marker, label or tap target either.
      */
-    fun draw(c: Canvas, ctx: Ctx, selected: String?, frameMs: Long, layers: SkyLayers) {
+    fun draw(c: Canvas, ctx: Ctx, selected: String?, frameMs: Long, layers: SkyLayers, zoom: Float) {
         for (lm in Landmarks.all) {
             if (!lm.marker) continue
             val layer = SkyLayer.of(lm)
@@ -58,8 +63,16 @@ class SkyLandmarks(
             var markerR = 5 * dp
             val col = lm.color
             fun ink(a: Float) = (col and 0x00FFFFFF) or ((255 * a * dim).toInt().coerceIn(0, 255) shl 24)
+            val icon = BodyIcon.forLandmark(lm.id, lm.kind)
+            /** Draws the picture [base] dp wide (growing with the zoom to [most] dp) and makes it the marker. */
+            fun picture(icon: BodyIcon, base: Float, most: Float) {
+                val size = BodyIcon.skyDeepDp(base, most, zoom) * dp
+                icons.draw(c, icon, p[0], p[1], size, dim)
+                markerR = size / 2
+            }
             when (lm.kind) {
                 Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER -> {
+                    val half = if (icon != null) BodyIcon.skyDeepDp(DEEP_DP, DEEP_MAX_DP, zoom) * dp / 2 else 0f
                     val rr = max(rPx, 6 * dp)
                     fun stamp(radius: Float, alpha: Int) {
                         paints.galaxy.alpha = (alpha * dim).toInt().coerceIn(0, 255)
@@ -68,12 +81,15 @@ class SkyLandmarks(
                         c.drawCircle(0f, 0f, 1f, paints.galaxy)
                         c.restore()
                     }
-                    stamp(rr * 1.1f, 150); stamp(rr * 0.6f, 170); stamp(max(2 * dp, rr * 0.18f), 255)
-                    if (rPx > 14 * dp) {  // true extent as a thin dashed ring
+                    // the true extent as a soft blob, where it is larger than the picture
+                    if (icon == null || rPx > half) { stamp(rr * 1.1f, 150); stamp(rr * 0.6f, 170) }
+                    if (icon == null) stamp(max(2 * dp, rr * 0.18f), 255)
+                    if (rPx > max(14 * dp, half)) {  // true extent as a thin dashed ring
                         paints.line.color = ink(0.45f); paints.line.strokeWidth = 1 * dp; paints.line.pathEffect = paints.dash
                         c.drawCircle(p[0], p[1], rPx, paints.line); paints.line.pathEffect = null
                     }
                     markerR = 4 * dp
+                    if (icon != null) picture(icon, DEEP_DP, DEEP_MAX_DP)
                 }
                 Kind.REGION -> {
                     paints.glow.shader = RadialGradient(p[0], p[1], 26 * dp, ink(0.45f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
@@ -82,12 +98,15 @@ class SkyLandmarks(
                         paints.line.color = ink(0.6f); paints.line.strokeWidth = 1.5f * dp; paints.line.pathEffect = paints.dash
                         c.drawCircle(p[0], p[1], rPx, paints.line); paints.line.pathEffect = null
                     }
-                    drawDiamond(c, p[0], p[1], 5 * dp, ink(1f))
+                    if (icon != null) picture(icon, REGION_DP, REGION_MAX_DP) else drawDiamond(c, p[0], p[1], 5 * dp, ink(1f))
                 }
                 Kind.OBJECT -> {
-                    drawDiamond(c, p[0], p[1], 4.5f * dp, ink(1f))
-                    paints.fill.color = ink(1f); c.drawCircle(p[0], p[1], 1.6f * dp, paints.fill)
-                    markerR = 6 * dp
+                    if (icon != null) picture(icon, DEEP_DP, DEEP_MAX_DP)
+                    else {
+                        drawDiamond(c, p[0], p[1], 4.5f * dp, ink(1f))
+                        paints.fill.color = ink(1f); c.drawCircle(p[0], p[1], 1.6f * dp, paints.fill)
+                        markerR = 6 * dp
+                    }
                 }
                 Kind.POLE -> {
                     paints.line.color = ink(0.9f); paints.line.strokeWidth = 1.5f * dp
@@ -104,7 +123,7 @@ class SkyLandmarks(
                     markerR = 7 * dp
                 }
                 Kind.MOON -> markerR = drawMoon(c, ctx, p, e, dim)
-                Kind.BLACK_HOLE -> {
+                Kind.BLACK_HOLE -> if (icon != null) picture(icon, BLACK_HOLE_DP, BLACK_HOLE_MAX_DP) else {
                     // a glowing ring round a dark centre: the look of the Event Horizon Telescope's pictures
                     paints.glow.shader = RadialGradient(p[0], p[1], 16 * dp, ink(0.5f), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
                     c.drawCircle(p[0], p[1], 16 * dp, paints.glow); paints.glow.shader = null
@@ -188,5 +207,19 @@ class SkyLandmarks(
         paints.line.color = (((160 * dim).toInt().coerceIn(0, 255)) shl 24) or 0xE8ECFF; paints.line.strokeWidth = 1 * dp
         c.drawCircle(p[0], p[1], r, paints.line)
         return r
+    }
+
+    companion object {
+        /** The width of a deep-sky picture at 60° and wider, and at the closest zoom, in dp. */
+        const val DEEP_DP = 18f
+        const val DEEP_MAX_DP = 28f
+
+        /** The same for a region (a cluster of galaxies), drawn a little larger, in the middle of its glow. */
+        const val REGION_DP = 22f
+        const val REGION_MAX_DP = 32f
+
+        /** The same for a black hole, drawn smaller: M87* is at the centre of the Virgo Cluster, whose galaxies then show round it. */
+        const val BLACK_HOLE_DP = 14f
+        const val BLACK_HOLE_MAX_DP = 22f
     }
 }

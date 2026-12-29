@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/saturn.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <group
+        android:translateX="24"
+        android:translateY="24">
+        <group
+            android:pivotX="0"
+            android:pivotY="0"
+            android:rotation="-18">
+            <path
+                android:pathData="M-18.5 0A18.5 6 0 0 1 18.5 0"
+                android:strokeColor="#FFD6C597"
+                android:strokeWidth="3.4" />
+            <path
+                android:pathData="M-22.2 0A22.2 7.2 0 0 1 22.2 0"
+                android:strokeAlpha="0.95"
+                android:strokeColor="#FFBFAE80"
+                android:strokeWidth="1.8" />
+            <path
+                android:fillColor="#FFE6CF95"
+                android:pathData="M-13 0A13 13 0 1 0 13 0A13 13 0 1 0 -13 0Z" />
+            <path
+                android:fillColor="#FFCFB274"
+                android:pathData="M-8.87 -9.5L8.87 -9.5A13 13 0 0 1 11.53 -6L-11.53 -6A13 13 0 0 1 -8.87 -9.5Z" />
+            <path
+                android:fillColor="#FFD8BE84"
+                android:pathData="M-12.76 -2.5L12.76 -2.5A13 13 0 0 1 12.98 0.8L-12.98 0.8A13 13 0 0 1 -12.76 -2.5Z" />
+            <path
+                android:fillColor="#FFC9AA6C"
+                android:pathData="M-12.52 3.5L12.52 3.5A13 13 0 0 1 11.26 6.5L-11.26 6.5A13 13 0 0 1 -12.52 3.5Z" />
+            <group
+                android:pivotX="0"
+                android:pivotY="0"
+                android:rotation="53">
+                <path
+                    android:fillAlpha="0.55"
+                    android:fillColor="#FF070B1E"
+                    android:pathData="M0 -13A13 13 0 0 1 0 13A4.55 13 0 0 0 0 -13Z" />
+            </group>
+            <path
+                android:pathData="M18.5 0A18.5 6 0 0 1 -18.5 0"
+                android:strokeColor="#FFD6C597"
+                android:strokeWidth="3.4" />
+            <path
+                android:pathData="M22.2 0A22.2 7.2 0 0 1 -22.2 0"
+                android:strokeAlpha="0.95"
+                android:strokeColor="#FFBFAE80"
+                android:strokeWidth="1.8" />
+        </group>
+    </group>
+</vector>

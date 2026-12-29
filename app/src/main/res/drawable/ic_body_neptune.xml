@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/neptune.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF3B63D3"
+        android:pathData="M3 24A21 21 0 1 0 45 24A21 21 0 1 0 3 24Z" />
+    <path
+        android:fillAlpha="0.9"
+        android:fillColor="#FF2F51B4"
+        android:pathData="M6.11 13L41.89 13A21 21 0 0 1 43.8 17L4.2 17A21 21 0 0 1 6.11 13Z" />
+    <path
+        android:fillAlpha="0.9"
+        android:fillColor="#FF3557C2"
+        android:pathData="M4.2 31L43.8 31A21 21 0 0 1 41.89 35L6.11 35A21 21 0 0 1 4.2 31Z" />
+    <group
+        android:pivotX="17"
+        android:pivotY="29"
+        android:rotation="-8">
+        <path
+            android:fillColor="#FF1D2F7A"
+            android:pathData="M12.5 29A4.5 2.6 0 1 0 21.5 29A4.5 2.6 0 1 0 12.5 29Z" />
+    </group>
+    <path
+        android:pathData="M25 19.5C26 19.33 29 18.45 31 18.5C33 18.55 36 19.58 37 19.8"
+        android:strokeAlpha="0.85"
+        android:strokeColor="#FFEAF1FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+    <group
+        android:pivotX="24"
+        android:pivotY="24"
+        android:rotation="35">
+        <path
+            android:fillAlpha="0.55"
+            android:fillColor="#FF070B1E"
+            android:pathData="M24 3A21 21 0 0 1 24 45A7.35 21 0 0 0 24 3Z" />
+    </group>
+</vector>
