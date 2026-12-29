@@ -313,8 +313,8 @@ Marker: a glowing orb whose solid core has the radius `3.2 + 0.9·log10(speed + 
 - **Stars by distance** (a switch in the side menu under Stars, off at first, saved; it only shows with the stars) colours each star by how far away it is, in one hue from
   light blue (4 light-years and nearer) to dark blue (4,000 and farther) on a logarithmic scale, from its Hipparcos parallax. A key at the
   lower left gives 4, 40, 400 and 4,000 ly, on a backdrop like the info box's so that a star under it does not run into its text, and the
-  labels and the info box keep above it. The nearest of the 103 stars is Rigil Kent (Alpha Centauri) at 4.4 light-years, the farthest Deneb at about
-  3,200. The colours are nine steps of a sequential blue scale; the darkest has a contrast of 4.06 : 1 on the night sky and 3.6 : 1 on
+  labels and the info box keep above it. The nearest of the 103 stars is Rigil Kent (Alpha Centauri) at 4.4 light-years, the farthest Alnilam at about
+  2,000. The colours are nine steps of a sequential blue scale; the darkest has a contrast of 4.06 : 1 on the night sky and 3.6 : 1 on
   the ground below the horizon (`ui/sky/StarDistanceColour.kt`, unit tested).
 - **The selected vector's arc.** A faint arc runs from "where we come from" (a hollow orb, the opposite direction, `−e`) to the marker and
   grows brighter towards it (`ui/TravelArc.kt`, unit tested). The two points are opposite, so infinitely many half circles join them;
@@ -948,7 +948,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 836 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 837 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

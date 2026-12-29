@@ -187,16 +187,28 @@ second after Alpha Centauri.
 
 When a star is in the crosshair the info box shows its distance and mass (`StarFacts.kt`, `AimFacts.kt`).
 
-**Distances.** Parallax (mas) and its error for all 103 stars come from the Hipparcos Catalogue (ESA 1997, the original reduction),
-read on 2026-12-20 from the table `public.hipparcos` in the ESA Gaia archive (`https://gea.esac.esa.int/tap-server/tap/sync`,
-ADQL, one query on the 103 HIP numbers). The HIP number of each star was found by matching its position and magnitude in the HYG
-database; all 103 matched within 0.02° and 0.5 mag. Distance = 1000 / parallax parsecs × 3.2615638 light-years per parsec (the
+**Distances.** Parallax (mas) and its error for all 103 stars come from Hipparcos, in two reductions, and each star has the one
+with the smaller formal error:
+
+- **The new reduction** (van Leeuwen 2007, A&A 474, 653, VizieR I/311, table `hip2`, columns `Plx` and `e_Plx`) for 90 stars. It was
+  read on 2026-12-29 from the CDS mirror at the Harvard–Smithsonian Center for Astrophysics (`https://vizier.cfa.harvard.edu`), because
+  the CDS servers in Strasbourg were down. The catalogue's ReadMe and the abstract of van Leeuwen's validation paper (arXiv:0708.1752)
+  were read: the new reduction gains a factor 2.2 in total weight, and its formal errors are confirmed.
+- **The original catalogue** (ESA 1997), read on 2026-12-20 from the table `public.hipparcos` in the ESA Gaia archive
+  (`https://gea.esac.esa.int/tap-server/tap/sync`, ADQL, one query on the 103 HIP numbers), for the 13 stars where the new reduction
+  has the larger error: Canopus, Rigil Kent, Procyon, Mimosa, Castor, Sargas, Delta Vel, Rasalhague, Algol, Almach, Mizar, Dschubba
+  and Delta Cyg. All but Canopus have a double-star entry (CCDM number and a C, O or G solution) in the 1997 catalogue (VizieR I/239,
+  columns `CCDM` and `MultFlag`). For Rigil Kent the new reduction gives 754.81 ± 4.11 mas against 742.12 ± 1.40 mas in the old one
+  and 743 mas from the orbit (Pourbaix & Boffin 2016).
+
+The card names the reduction. The switch moved the median star by 2 % and 19 stars by more than 10 %; Deneb went from 1.01 ± 0.57 mas (3,229 light-years, "poorly
+known") to 2.31 ± 0.32 mas (1,412 light-years), and no star is now known to worse than 30 %. The HIP number of each star was found by
+matching its position and magnitude in the HYG database; all 103 matched within 0.02° and 0.5 mag. Distance = 1000 / parallax parsecs × 3.2615638 light-years per parsec (the
 parsec is 648000/π AU, the AU is 149,597,870,700 m, the light-year is 9,460,730,472,580,800 m). The error is propagated to
 first order. The result is shown rounded to the size of its error, marked "(uncertain)" above 10 % and given only as a range
-("poorly known") above 30 %. Status: **read from the catalogue; cross-checked on Rigil Kent (742.12 mas here, 743 mas in Pourbaix &
-Boffin 2016) and Capella (12.94 pc here, 13.042 ± 0.028 pc from its orbit, Torres et al. 2009)**. The newer Hipparcos reduction
-(van Leeuwen 2007, VizieR I/311) is better for bright stars but the CDS servers were not reachable from this machine, and Gaia's own
-parallaxes are unreliable for stars this bright, so neither is used.
+("poorly known") above 30 %. Status: **read from the catalogues; cross-checked on Rigil Kent (742.12 mas here, 743 mas in Pourbaix &
+Boffin 2016) and Capella (13.12 pc here, 13.042 ± 0.028 pc from its orbit, Torres et al. 2009)**. Gaia's own parallaxes are
+unreliable for stars this bright, so they are not used.
 
 **Masses.** Only where a published determination was found. Each was found with the arXiv API and its **abstract was read**; the
 number is as printed there. The method is stated on the card, because an orbit gives a solid mass and a model fit gives an
@@ -452,11 +464,11 @@ are listed here.
    Brunthaler; the right one is 2001.04386). Neither was ever written into the code or docs. Always open an identifier
    before citing it.
 
-8. **Hipparcos 1997 parallaxes are poor for a few of the brightest stars (shown as such).** Deneb 1.01 ± 0.57 mas, Rigel
-   4.22 ± 0.81 mas and Betelgeuse 7.63 ± 1.64 mas (21 %) give distances with errors of 20–60 %, so the box says "poorly known"
-   or "(uncertain)" and shows a range for Deneb. For Hadar (6.21 ± 0.56 mas, 525 light-years) the orbit of the close binary gives
-   102.3 pc, 334 light-years (Davis et al. 2005, arXiv:astro-ph/0411054), a disagreement that is noted on the card. Better numbers
-   exist in the newer reduction and in the literature but were not fetched.
+8. **Hipparcos parallaxes are still uncertain for a few of the brightest stars (shown as such).** With the more precise of the
+   two reductions, 11 stars have errors of 10–27 %, and the box marks them "(uncertain)": Alnilam (1.65 ± 0.45 mas), Wezen,
+   Antares, Sadr, Alnitak, Deneb, Shaula, Betelgeuse (6.55 ± 0.83 mas), Mintaka, Dschubba and Regor. For Hadar (8.32 ± 0.50 mas,
+   392 light-years) the orbit of the close binary gives 102.3 pc, 334 light-years (Davis et al. 2005, arXiv:astro-ph/0411054), a
+   disagreement that is noted on the card. Better distances exist in the literature for some of them but were not fetched.
 9. **Capella's masses disagree between papers.** Torres et al. 2009 (arXiv:0906.0977) give 2.466 ± 0.018 and 2.443 ± 0.013;
    Weber & Strassmeier 2011 (arXiv:1104.0342) give 2.573 ± 0.009 and 2.488 ± 0.008, a difference of several standard errors. The
    box shows the first and names the second.
@@ -511,7 +523,7 @@ are listed here.
 | NED positions and redshifts | `https://ned.ipac.caltech.edu/srs/ObjectLookup?name=<name>&of=ascii_bar` (JSON) |
 | 2MASS Large Galaxy Atlas | `https://irsa.ipac.caltech.edu/TAP/sync` with `QUERY=SELECT ... FROM lga_v2 WHERE name IN ('M31','M33')` |
 | Gaia DR3 | `https://gea.esac.esa.int/tap-server/tap/sync` with `REQUEST=doQuery`, `LANG=ADQL`, `FORMAT=csv` and a cone search on `gaiadr3.gaia_source` |
-| Hipparcos parallaxes (star distances) | the same Gaia archive service, table `public.hipparcos` (columns `hip`, `plx`, `e_plx` in mas): `SELECT hip, plx, e_plx FROM public.hipparcos WHERE hip IN (...)` |
+| Hipparcos parallaxes (star distances) | New reduction: `https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/311/hip2&-out=HIP,Plx,e_Plx&HIP=<comma-separated HIP numbers>` (or the same at `vizier.cds.unistra.fr`). Original catalogue: the same Gaia archive service, table `public.hipparcos` (columns `hip`, `plx`, `e_plx` in mas): `SELECT hip, plx, e_plx FROM public.hipparcos WHERE hip IN (...)`; its double-star flags with `-source=I/239/hip_main&-out=HIP,CCDM,MultFlag` at VizieR |
 | Star masses | arXiv API `http://export.arxiv.org/api/query?search_query=...` (or `id_list=<id>`) to find a paper and read its abstract; the ids are in the mass table above |
 | HEASARC catalogues (the galaxy field, nearby galaxies) | `https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` with `REQUEST=doQuery`, `LANG=ADQL` and an ADQL query on `neargalcat`, `zcat` or `rc3`. The answer is a binary VOTable (the service refuses `FORMAT=csv`), which `tools/make_galaxy_field.py` decodes |
 | Planck CMB map | `https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/` (the SMICA, Commander, NILC and SEVEM maps at Nside 2048), also at the ESA Planck Legacy Archive (`pla.esac.esa.int`) and NASA LAMBDA. Papers: arXiv 1807.06208 (Planck 2018 IV), 1807.06209 (VI), 1906.02552 (VII), astro-ph/0310273 (Vielva), 0911.1955 (Fixsen) |

@@ -6,7 +6,7 @@ import kotlin.math.log10
 /**
  * The colour of a star when the stars are coloured by distance (the setting "Star colours by distance"): one hue, blue, from light for the
  * nearest to dark for the farthest, so that a far star recedes into the sky. The distance is on a log scale over three decades, [NEAR_LY]
- * to [FAR_LY]; the bright stars run from 4.4 ly (Rigil Kent) to about 3,200 ly (Deneb). The steps are a sequential blue from a validated
+ * to [FAR_LY]; the bright stars run from 4.4 ly (Rigil Kent) to about 2,000 ly (Alnilam). The steps are a sequential blue from a validated
  * chart palette, its steps 100 to 500: the darkest has a contrast of 4.1:1 against the sky (#050816) and 3.6:1 against the ground, so
  * that the smallest dots still show. Pure Kotlin, unit tested.
  */

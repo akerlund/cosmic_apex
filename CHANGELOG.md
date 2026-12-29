@@ -11,6 +11,16 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Star distances from the new Hipparcos reduction
+
+- **Changed:** each of the 103 stars has the Hipparcos parallax with the smaller formal error: the new reduction (van Leeuwen 2007,
+  VizieR I/311) for 90 stars, and the original catalogue (ESA 1997) for the 13 where the new one is less precise, all but Canopus
+  double or multiple stars. For Rigil Kent the old value matches the 743 mas of its orbit (Pourbaix & Boffin 2016) and the new one,
+  754.81 mas, does not. The median distance moved by 2 %, and 19 stars by more than 10 %; Deneb is now 1,412 light-years instead of
+  3,229, Alnilam 1,977 instead of 1,342 and Eta Leonis 1,269 instead of 2,132. No star is "poorly known" any more (before, 5), and
+  11 are "uncertain" (before, 21). The card names the reduction, and the colours of "Stars by distance" and the stars' places in the
+  Space view follow. 1 new JVM test.
+
 ### Pictures of the planets and the deep sky
 
 - **Added:** the planets are drawn as small pictures instead of coloured points: in the Sky view about 14 dp, a little larger for a bright

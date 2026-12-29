@@ -45,7 +45,7 @@ object AimFacts {
             "Mass" to (m?.let { "${it.value} solar masses" } ?: "not sourced yet"),
             StarFacts.note(s.name)?.let { "Note" to it },
         )
-        val src = "Distance: Hipparcos parallax (ESA 1997)." + (m?.let { " Mass: ${it.source}, ${it.method}." } ?: "")
+        val src = (p?.let { "Distance: Hipparcos parallax (${it.reduction.citation})." } ?: "") + (m?.let { " Mass: ${it.source}, ${it.method}." } ?: "")
         val mag = String.format(Locale.US, "%.2f", s.mag).replace('-', '−')
         return AimInfo(s.name, "${s.constellation} · magnitude $mag", rows, src, 0xFFE8ECFF.toInt())
     }

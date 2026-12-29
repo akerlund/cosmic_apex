@@ -63,7 +63,7 @@ object About {
                 "The Sun's up and down through the disc is a sine through its height (Bennett & Bovy 2019), its vertical speed and a period of 95 million years (Konietzka et al. 2024), drawn 20 times taller.",
             "The galaxy field is real galaxies, but it is drawn in redshift space: clusters are stretched along the line of sight. The catalogues cover the sky unevenly, so a gap is not a void. " +
                 "A spot check of 59 of the galaxies against NED found a median difference below 1 km/s in velocity, but 4 of them differed by more than 500 km/s: the old catalogue has a few percent of bad entries.",
-            "Star distances from Hipparcos are poor for a few stars (Deneb, Betelgeuse, Hadar), and only 20 of the 103 stars have a sourced mass.",
+            "Star distances from Hipparcos are uncertain by 10–27 % for 11 stars (among them Deneb, Betelgeuse and Alnilam), Hadar's disagrees with its orbit, and only 20 of the 103 stars have a sourced mass.",
             "The CMB map is an all-sky picture of the oldest light there is, from when the universe was about 1,090 times smaller (redshift 1090, Planck 2018 VI), in colours that show only the tiny differences, ±300 µK, around 2.7255 K. " +
                 "It is drawn as a backdrop at infinity, so no parallax is shown. Planck's SMICA map is filled in where the Galactic plane and bright point sources spoil it (a pale arc near the galactic centre, a few smooth patches): " +
                 "that is made-up detail, kept for presentation, and the pipeline's authors say not to analyse it. The colour palette is our own.",

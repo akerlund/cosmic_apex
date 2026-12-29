@@ -14,9 +14,10 @@ class AimFactsTest {
         val i = AimFacts.star(star("Arcturus"))
         assertEquals("Arcturus", i.title)
         assertTrue(i.subtitle, "Boötes" in i.subtitle)
-        assertEquals("36.7 ± 0.3 light-years", row(i, "Distance"))
+        assertEquals("36.7 ± 0.2 light-years", row(i, "Distance"))
         assertEquals("1.08 ± 0.06 solar masses", row(i, "Mass"))
-        assertTrue(i.source, "arXiv:1109.4425" in i.source && "Hipparcos" in i.source)
+        assertTrue(i.source, "arXiv:1109.4425" in i.source && "Hipparcos parallax (van Leeuwen 2007)" in i.source)
+        assertTrue("ESA 1997" in AimFacts.star(star("Rigil Kent")).source)
     }
 
     @Test fun aStarWithoutAMassSaysSoInsteadOfGuessing() {
