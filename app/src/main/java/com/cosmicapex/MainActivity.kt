@@ -333,9 +333,11 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
-        // a tap on a notification: what it tells of, at once (the intro is left out for it); the plan runs at every start of the app
+        // a tap on a notification: what it tells of, once the sensors run (onResume; the intro is left out for it); the plan runs at every
+        // start of the app
         val fromNotification = savedInstanceState == null && NotifyDone.target(intent?.getStringExtra(NotifyCore.EXTRA_TARGET)) != null
-        if (savedInstanceState == null) { openTarget(intent); NotifyCore.runInBackground(this, "start") }
+        if (fromNotification) pendingTarget = intent
+        if (savedInstanceState == null) NotifyCore.runInBackground(this, "start")
 
         // The intro, on a start of the app: not when the activity is made anew (the phone was turned), not for a start of the debug build that
         // sets up a screenshot, and not with a screen reader, for which it is only a picture in the way.
@@ -434,13 +436,24 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (!debugPlace && location.hasPermission()) location.start()      // the updates stop in onPause
         showRate()
         applyScene()
+        showPendingTarget()                                               // after applyScene, which starts the sensors
         refreshNotify()                                                   // the permission or a channel may have changed meanwhile
     }
+
+    /**
+     * The intent of a tap on a notification, until the activity is resumed with its sensors running: before that (in onCreate, or in
+     * onNewIntent for an activity that is stopped or made anew) the view is in manual mode, so the Sky would be turned and the card left
+     * open, and the sensors would then take the view over, with no arrow to show the way.
+     */
+    private var pendingTarget: Intent? = null
+
+    private fun showPendingTarget() { pendingTarget?.let { pendingTarget = null; openTarget(it) } }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openTarget(intent)
+        pendingTarget = intent
+        if (resumed) showPendingTarget()
     }
 
     override fun onPause() {
@@ -1026,8 +1039,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     }
 
     /**
-     * A tap on a notification ([NotifyCore.EXTRA_TARGET]), at a fresh start or in [onNewIntent], used once: a re-creation of the activity
-     * does not show it again. The Great Attractor, the Sun and the Moon are shown in Sky in real time, the way a search shows them; the
+     * A tap on a notification ([NotifyCore.EXTRA_TARGET]), at a fresh start or in [onNewIntent], once the activity is resumed
+     * ([pendingTarget]), and used once: a re-creation of the activity does not show it again. The Great Attractor, the Sun and the Moon are shown in Sky in real time, the way a search shows them; the
      * year's notifications open the card of the Earth's orbit or of the total motion, in the view that is open.
      */
     private fun openTarget(i: Intent?) {

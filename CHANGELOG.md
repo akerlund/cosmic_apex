@@ -43,6 +43,9 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 - **Added:** `tools/make_earth_year.py` writes `astro/EarthYearData.kt`, the Earth's perihelion and aphelion for 2027–2049, from USNO's
   seasons API (the app's own orbit follows the Earth–Moon barycentre and gives the wrong day). 9 new tool tests.
 - **Changed:** the Great Attractor's card says that it "pulls on the Local Group, and on us" instead of that it drags us in its direction.
+- **Fixed:** a tap on a notification that starts the app, or reaches it while it is stopped and Android makes it anew, showed no arrow
+  with the sensors on: the target was shown in `onCreate` or `onNewIntent`, before the sensors start in `onResume`, so the Sky was
+  turned as in manual mode, the card left open, and the sensors then took the view over. It now waits until the activity is resumed.
 
 ### Star names clear of the stars
 
