@@ -27,10 +27,16 @@ class BodyVectorsTest {
         assertEquals(0.0, (a.getValue("lg").position - SpaceScene.localGroupBarycentre).length, 1e-6)
     }
 
-    /** Only the Milky Way's and the Local Group's motions, and the three parts of the Local Sheet's, are kept visible beyond the Local Group. */
+    /** Only the Milky Way's and the Local Group's motions, and the three parts of the Local Sheet's, are kept visible beyond the stars. */
     @Test fun onlyTheMilkyWayAndTheLocalGroupAreLargeScale() {
         val large = BodyVectors.all(ctx).filter { it.anchor.largeScale }.map { it.motion.id }.toSet()
         assertEquals(setOf("mw", "lg") + Motions.LOCAL_SHEET_PARTS, large)
+    }
+
+    /** Only the Earth's and the Sun's arrows are drawn as stubs near the solar system; the other bodies are far behind the scene there. */
+    @Test fun onlyTheEarthAndTheSunAreInTheSolarSystem() {
+        assertEquals(setOf(Anchor.EARTH, Anchor.SUN), Anchor.entries.filter { it.inSolarSystem }.toSet())
+        for (a in Anchor.entries) assertTrue("$a", !(a.inSolarSystem && a.largeScale))
     }
 
     @Test fun theSpeedOfEveryVectorIsTheListedSpeed() {

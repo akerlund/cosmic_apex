@@ -130,7 +130,10 @@ Milky Way, and beyond the Local Group T would have to be longer than the age of 
 light-years, evenly on the log scale (`SpaceLod.directionOnly`, `ArrowTime.lengthPx`); in that blend the readout says "Arrows are not to
 scale here" (`ArrowTime.notToScaleNote`), since no arrow there is speed × T. Which arrows are drawn is still decided to scale:
 a motion that would be a stub is left out that far out unless it is selected, or is the Milky Way's, the Local Group's or a part of the
-Local Sheet's; its length for that is the one seen from the side, so that an arrow seen end-on is not taken for a small one.
+Local Sheet's; its length for that is the one seen from the side, so that an arrow seen end-on is not taken for a small one. Nearer in,
+from the Earth stop to 3,000 light-years, only the arrows that start at the Earth or the Sun get a stub: those that start at the Milky
+Way's centre, the Local Group or Andromeda are left out unless selected (the owner's choice), since they would start 26,000 to 2.5 million
+light-years behind the scene (`ArrowTime.drawsStub`, `Anchor.inSolarSystem`).
 
 **Light trails.** The arrows are drawn in style 02 (`ui/space/LightTrail.kt` for the geometry and the timing, pure Kotlin and unit tested;
 `ui/space/LightTrailPainter.kt` for the drawing): a thin glowing line, small points of light that run from the origin to a double open arrowhead

@@ -820,7 +820,7 @@ class SpaceView(context: Context) : View(context) {
         val scaled = ArrowGeometry.place(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z, stubPx) ?: return null
         // Which arrows are drawn is decided to scale, also when they only show directions: a motion too small for the scene, a stub, stays out.
         // A stub is short seen from the side, so an arrow the view looks along (short on the screen, but not small) stays in.
-        if (scaled.exaggerated && !ArrowTime.drawsStub(b.anchor.largeScale, selected, SpaceLod.solarSystem(camera.logDist))) return null
+        if (scaled.exaggerated && !ArrowTime.drawsStub(b.anchor, selected, camera.logDist)) return null
         val g = if (w <= 0.0) scaled else {
             // both lengths are as seen from the side, so that the arrow is foreshortened once, by the projection, however far the blend has gone
             val toScale = if (scaled.exaggerated) stubPx else ArrowGeometry.sideOnPx(camera, b.position.x, b.position.y, b.position.z, end.x, end.y, end.z)

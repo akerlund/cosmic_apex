@@ -11,6 +11,15 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Space: no far-away arrows near the solar system
+
+- **Changed:** at the Earth, Planets and Stars stops the arrows that start far behind the scene are no longer drawn: "Towards Virgo",
+  "Away from the Local Void", "Large-scale pull" and "Local Group vs CMB" at the Local Group's barycentre 1.2 million light-years away,
+  "Milky Way vs CMB" at the galactic centre and "Andromeda approaching" at Andromeda. They were stubs, 10 dp and not to scale. Near the
+  solar system only the arrows that start at the Earth or the Sun get a stub now, and the Milky Way's and the Local Group's come in
+  beyond 3,000 light-years, where the view goes over to directions; a selected one is still always drawn (`ArrowTime.drawsStub`,
+  `Anchor.inSolarSystem`). 1 new JVM test.
+
 ### Notifications
 
 - **Added:** four kinds of notification, each with its own switch in Settings, all off until switched on, and none between 22:00 and

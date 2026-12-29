@@ -617,7 +617,10 @@ looks along, short on the screen but not small, stays in. Near the solar system 
 - The lengths are proportional to the speeds and in the world's scale, so the Earth's orbital velocity is a long arrow next to the
   Earth in the inner solar system and a dot next to the Sun's motion in the Milky Way. An arrow under 10 dp seen from the side is replaced by a
   stub 10 dp long seen from the side, along the arrow, marked "not to scale" in its label and crossed by a short break mark, so that it is recognisable even when its label
-  is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). A stub runs along the
+  is left out; a line under the scale axis explains the mark while one is on the screen (it is no longer drawn dashed). Only the arrows
+  that start at the Earth or the Sun get a stub there (`ArrowTime.drawsStub`): those of the Milky Way's centre, the Local Group and
+  Andromeda would start 26,000 to 2.5 million light-years behind the scene, so from the Earth stop to the Stars stop they are left out
+  unless selected, and the Milky Way's and the Local Group's (with the Local Sheet's parts) come in beyond 3,000 light-years. A stub runs along the
   arrow in the world, so that seen along its length it is shorter, like everything in the scene, and keeps its direction as the view turns.
   A long arrow that is only cut by the screen edge or the camera, or short on the screen because the view looks along it, is not a stub:
   it gets no head where it is cut, and no break mark.
@@ -1000,7 +1003,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 888 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 889 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

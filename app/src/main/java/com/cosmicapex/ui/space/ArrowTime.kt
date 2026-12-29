@@ -1,5 +1,6 @@
 package com.cosmicapex.ui.space
 
+import com.cosmicapex.astro.Anchor
 import com.cosmicapex.astro.SpaceUnits
 import kotlin.math.abs
 import kotlin.math.exp
@@ -88,10 +89,20 @@ object ArrowTime {
     }
 
     /**
-     * Whether a stub is drawn. Far out a stub says nothing (the Earth's rotation next to the Local Group), so it is only drawn near the solar system
-     * ([solarSystem], the solar system's fade-in from [SpaceLod.solarSystem], at least 0.3) or when [selected]. The Milky Way's and the Local
-     * Group's motions are the exception: far out they are what there is to see. The same test decides which arrows are drawn as directions:
-     * a motion that would be a stub to scale is too small for the scene.
+     * Whether a stub is drawn for an arrow that starts at [anchor], with the camera [logDist] (log10 of light-years) from its focus. A stub only
+     * says something where its body is part of the scene:
+     *  - the Earth's and the Sun's ([Anchor.inSolarSystem]) near the solar system, while its fade-in [SpaceLod.solarSystem] is at least 0.3.
+     *    Far out they say nothing (the Earth's rotation next to the Local Group);
+     *  - the Milky Way's and the Local Group's motions and the parts of the Local Sheet's ([Anchor.largeScale]) once the view goes over to
+     *    directions ([SpaceLod.directionOnly] above 0, beyond 3,000 light-years), since far out they are what there is to see. Nearer in, at
+     *    the Earth, Planets and Stars stops, they would start 26,000 to 1.2 million light-years behind the scene;
+     *  - Andromeda's never: near the solar system it would start 2.5 million light-years away, and far out it is not a large-scale motion.
+     * One that is [selected] is always drawn. The same test decides which arrows are drawn as directions: a motion that would be a stub to
+     * scale is too small for the scene.
      */
-    fun drawsStub(largeScale: Boolean, selected: Boolean, solarSystem: Double): Boolean = largeScale || selected || solarSystem >= 0.3
+    fun drawsStub(anchor: Anchor, selected: Boolean, logDist: Double): Boolean = selected || when {
+        anchor.inSolarSystem -> SpaceLod.solarSystem(logDist) >= 0.3
+        anchor.largeScale -> SpaceLod.directionOnly(logDist) > 0.0
+        else -> false
+    }
 }

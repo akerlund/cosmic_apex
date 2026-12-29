@@ -1,5 +1,6 @@
 package com.cosmicapex.ui.space
 
+import com.cosmicapex.astro.Anchor
 import com.cosmicapex.astro.BodyVectors
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.SpaceUnits
@@ -89,16 +90,32 @@ class ArrowTimeTest {
         for (i in 0..100) { val w = SpaceLod.directionOnly(3.0 + i * 0.02); assertTrue(w >= last); last = w }
     }
 
-    /** Far out a stub is only drawn when it is the Milky Way's or the Local Group's, or selected; near the solar system every stub is drawn. */
-    @Test fun farOutOnlyTheLargeScaleOrSelectedStubsAreDrawn() {
-        val farOut = SpaceLod.solarSystem(log10(2e8))
-        assertEquals(0.0, farOut, 0.0)
-        assertTrue(ArrowTime.drawsStub(largeScale = true, selected = false, solarSystem = farOut))
-        assertTrue(ArrowTime.drawsStub(largeScale = false, selected = true, solarSystem = farOut))
-        assertFalse(ArrowTime.drawsStub(largeScale = false, selected = false, solarSystem = farOut))
-        assertFalse(ArrowTime.drawsStub(largeScale = false, selected = false, solarSystem = 0.29))
-        assertTrue(ArrowTime.drawsStub(largeScale = false, selected = false, solarSystem = 0.3))
-        assertTrue(ArrowTime.drawsStub(largeScale = false, selected = false, solarSystem = SpaceLod.solarSystem(log10(1.58e-5))))   // 1 AU out
+    /**
+     * A stub is only drawn where its body is part of the scene: the Earth's and the Sun's near the solar system; the Milky Way's, the Local
+     * Group's and the Local Sheet's parts from 3,000 light-years out; Andromeda's never; and one that is selected always. So the Earth, Planets
+     * and Stars stops have no stubs far behind the scene, such as "Towards Virgo" at the Local Group's barycentre 1.2 million light-years away.
+     */
+    @Test fun aStubIsOnlyDrawnWhereItsBodyIsPartOfTheScene() {
+        val stops = SpaceStops.all.associateBy { it.label }
+        val inner = listOf("Earth", "Planets").map { stops.getValue(it).logDist }
+        val stars = stops.getValue("Stars").logDist
+        val outer = listOf("Galaxy", "Group", "Virgo", "Cosmos").map { stops.getValue(it).logDist }
+        val far = listOf(Anchor.GALAXY, Anchor.LOCAL_GROUP, Anchor.ANDROMEDA)
+        for (d in inner + log10(1.58e-5)) {                                                        // and 1 AU out
+            assertTrue(ArrowTime.drawsStub(Anchor.EARTH, selected = false, logDist = d))
+            assertTrue(ArrowTime.drawsStub(Anchor.SUN, selected = false, logDist = d))
+            for (a in far) assertFalse("$a at $d", ArrowTime.drawsStub(a, selected = false, logDist = d))
+        }
+        for (a in Anchor.entries) assertFalse("$a at the Stars stop", ArrowTime.drawsStub(a, selected = false, logDist = stars))
+        for (d in outer) {
+            assertTrue(ArrowTime.drawsStub(Anchor.GALAXY, selected = false, logDist = d))
+            assertTrue(ArrowTime.drawsStub(Anchor.LOCAL_GROUP, selected = false, logDist = d))
+            for (a in listOf(Anchor.EARTH, Anchor.SUN, Anchor.ANDROMEDA)) assertFalse("$a at $d", ArrowTime.drawsStub(a, selected = false, logDist = d))
+        }
+        // the large-scale ones come in with the blend to directions, at 3,000 light-years
+        assertFalse(ArrowTime.drawsStub(Anchor.LOCAL_GROUP, selected = false, logDist = log10(2.9e3)))
+        assertTrue(ArrowTime.drawsStub(Anchor.LOCAL_GROUP, selected = false, logDist = log10(3.1e3)))
+        for (a in Anchor.entries) for (d in inner + stars + outer) assertTrue("$a at $d", ArrowTime.drawsStub(a, selected = true, logDist = d))
     }
 
     /**
@@ -118,7 +135,7 @@ class ArrowTimeTest {
         val stub = ArrowTime.STUB_DP * 2.625
         val scaled = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, stub)!!
         assertTrue(scaled.exaggerated)
-        assertTrue(ArrowTime.drawsStub(lg.anchor.largeScale, selected = false, solarSystem = SpaceLod.solarSystem(cam.logDist)))
+        assertTrue(ArrowTime.drawsStub(lg.anchor, selected = false, logDist = cam.logDist))
         val px = ArrowTime.lengthPx(stub, ArrowTime.DIRECTION_DP * 2.625, SpaceLod.directionOnly(cam.logDist))
         assertEquals(147.0, px, 1e-9)
         val g = ArrowGeometry.place(cam, lg.position.x, lg.position.y, lg.position.z, end.x, end.y, end.z, stub, px)!!
