@@ -1,6 +1,11 @@
 package com.cosmicapex
 
 import android.content.Context
+import com.cosmicapex.notify.GaEvery
+import com.cosmicapex.notify.GaWhere
+import com.cosmicapex.notify.NotifyDone
+import com.cosmicapex.notify.NotifyKind
+import com.cosmicapex.notify.NotifyPlace
 import com.cosmicapex.ui.cmb.CmbChoice
 import com.cosmicapex.ui.common.SpeedUnit
 import com.cosmicapex.ui.labels.GutterLayout
@@ -27,6 +32,39 @@ class Settings(context: Context) {
     fun savePosition(lat: Double, lon: Double) {
         prefs.edit().putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply()
     }
+
+    /**
+     * The last position saved from a real fix, or null before the first one: the notifications are worked out for it. [latitude] and
+     * [longitude] give Stockholm until then; a debug build's place is never saved, so it is never this.
+     */
+    fun savedPlace(): NotifyPlace? = if (prefs.contains("lat") && prefs.contains("lon")) NotifyPlace(latitude, longitude) else null
+
+    /** Whether a kind of notification is on (Settings' switches); all are off until chosen. */
+    fun notifyOn(k: NotifyKind): Boolean = prefs.getBoolean("notify_${k.key}", false)
+
+    fun setNotifyOn(k: NotifyKind, on: Boolean) { prefs.edit().putBoolean("notify_${k.key}", on).apply() }
+
+    /** Where the Great Attractor's notification asks for it: automatic until chosen. */
+    var notifyGaWhere: GaWhere
+        get() = GaWhere.parse(runCatching { prefs.getString("notify_ga_where", null) }.getOrNull())
+        set(v) { prefs.edit().putString("notify_ga_where", v.key).apply() }
+
+    /** How often the Great Attractor's notification comes: every day until chosen. */
+    var notifyGaEvery: GaEvery
+        get() = GaEvery.parse(runCatching { prefs.getString("notify_ga_every", null) }.getOrNull())
+        set(v) { prefs.edit().putString("notify_ga_every", v.key).apply() }
+
+    /** The ids of the notifications' events that have been handled (shown or let go of), from the last [NotifyDone.KEEP_MS]. */
+    fun notifyDone(): Set<String> = NotifyDone.ids(doneEntries())
+
+    fun addNotifyDone(ids: Collection<String>, nowMs: Long) {
+        val before = doneEntries()
+        val after = NotifyDone.add(before, ids, nowMs)
+        if (after != before) prefs.edit().putStringSet("notify_done", after).apply()
+    }
+
+    /** A copy: the set that SharedPreferences gives must not be changed. */
+    private fun doneEntries(): Set<String> = HashSet(runCatching { prefs.getStringSet("notify_done", null) }.getOrNull().orEmpty())
 
     var speedUnit: SpeedUnit
         get() = runCatching { SpeedUnit.valueOf(prefs.getString("unit", null) ?: "KM_S") }.getOrDefault(SpeedUnit.KM_S)

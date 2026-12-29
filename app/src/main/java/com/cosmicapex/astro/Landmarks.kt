@@ -149,7 +149,7 @@ object Landmarks {
                     "Source" to "NED (Norma cluster, Abell 3627: position, z); Woudt & Kraan-Korteweg, arXiv:astro-ph/9909094; Kraan-Korteweg & Riad 2011, arXiv:1107.1069; Planck 2018 Results VI, arXiv:1807.06209",
                 )
             },
-            "A great pull of mass hidden behind the dust of our own galaxy (the Zone of Avoidance). Together with the Shapley Supercluster it drags the Local Group, and us, in this direction.",
+            "A great pull of mass hidden behind the dust of our own galaxy (the Zone of Avoidance). Together with the Shapley Supercluster it pulls on the Local Group, and on us.",
         ),
         Landmark(
             "shapley", "Shapley Supercluster", Kind.REGION, 0xFFFF8F5C.toInt(), { shapleyDir },

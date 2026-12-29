@@ -32,6 +32,8 @@ import kotlin.math.log10
  * - Side menu of the Sky view: `--ez side_menu true` opens it, `--es side_column grid` with that second column (`stars`, `planets`, `grid` or
  *   `cmb`; another name opens the menu alone). Neither does anything in Space, with a card open or in How to use's tour.
  * - How to use: `--es howto offer` shows its offer (after the intro, if that is asked for too), `--es howto 3` its third step.
+ * - Notifications: `--es notify ga|sunset|moon|year` shows the next one of that kind at once; `--el notify_now <ms>` runs the plan as if it
+ *   were that moment and shows what it would show. Neither marks anything handled nor touches the alarm, and no clock is changed.
  * - Intro: a start with any of the extras above is for a screenshot or a measurement, so the intro is left out; `--ez intro true` shows it
  *   all the same ([leavesOutIntro]).
  *
@@ -51,6 +53,8 @@ class DebugIntent(
     private val showTerminal: () -> Unit,
     private val showHowTo: (String) -> Unit,
     private val showSideMenu: (String?) -> Unit,
+    private val notify: (String) -> Unit,
+    private val notifyAt: (Long) -> Unit,
 ) {
     fun apply(intent: Intent?) {
         if (intent == null) return
@@ -95,6 +99,8 @@ class DebugIntent(
         val column = intent.getStringExtra("side_column")
         if (intent.getBooleanExtra("side_menu", false) || column != null) showSideMenu(column)
         intent.getStringExtra("howto")?.let(showHowTo)                  // after that: the tour sets up its own view and card
+        intent.getStringExtra("notify")?.let(notify)
+        if (intent.hasExtra("notify_now")) notifyAt(intent.getLongExtra("notify_now", 0L))
     }
 
     private fun float(intent: Intent, name: String): Float? = intent.getFloatExtra(name, Float.NaN).takeIf { !it.isNaN() }
@@ -103,7 +109,7 @@ class DebugIntent(
         /** Every extra that [apply] reads. */
         val EXTRAS = setOf(
             "about", "terminal", "az", "alt", "fov", "lat", "lon", "panel", "explain", "labels", "mode", "stop", "dist_ly", "yaw", "pitch", "select", "howto",
-            "side_menu", "side_column", "path_times", "horizon", "projection",
+            "side_menu", "side_column", "path_times", "horizon", "projection", "notify", "notify_now",
         )
 
         /** Whether a start with these extras leaves out the intro: it does when it gives any of [EXTRAS], unless it asks for the intro. */

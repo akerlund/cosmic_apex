@@ -13,12 +13,27 @@ accuracy in the field is still to be measured (the gate for 1.1 is Polaris withi
 
 ### Notifications
 
+- **Added:** four kinds of notification, each with its own switch in Settings, all off until switched on, and none between 22:00 and
+  08:00. **Great Attractor:** once a day, or once a week ("How often"), when the marker of the Norma Cluster is under your feet, over
+  your head or on the horizon ("Where": Automatic chooses what the place allows, and the row says how near it comes there); when that
+  falls in the night, it is told of at its highest or lowest point that day, even below the horizon. Its channel is silent. **Sunset:** a
+  quarter of an hour before the Sun sets, and which way to look. **Full Moon:** a quarter of an hour before the full Moon rises, the
+  evening before for a rise before 08:15, and at 18:00 where it is up all night. **Earth's year:** perihelion, aphelion, and the year's
+  fastest and slowest day against the cosmic microwave background. They are worked out on the phone for the last saved place, so the
+  app never asks for the location in the background. The alarm is inexact and needs no permission; as Android may let such an alarm come
+  three quarters of the time until it late, a far event is reached in steps, so that the last comes at most 12 minutes late, and an
+  event that is no longer valid is let go of. It is set again after a restart of the phone, a change of the clock or the time zone, and
+  an update. A tap
+  opens the Sky view in real time at the Great Attractor, the Sun or the Moon, the way a search does, or the card of the Earth's orbit or
+  the total motion. From Android 13 the app asks for permission when one is switched on; when notifications or a channel are off in
+  Android's settings, the row says so and links there. 3 new JVM tests (`NotifyDoneTest`).
 - **Added:** `notify/NotifyPlan.kt`, `GaSky.kt` and `NotifyText.kt`, in plain Kotlin: when each notification comes and what it says.
   Each event has the moment it is planned for, the moment it tells of, how long it may still be shown and a stable id, so that one is
   shown at most once. The full Moons are where the Moon's apparent longitude is 180° from the Sun's (USNO's definition); `DayPath` gives
   all the Moon's rises and sets in a span. 26 new JVM tests (`NotifyPlanTest`), against USNO's full Moons and moonrises of 2027.
 - **Added:** `tools/make_earth_year.py` writes `astro/EarthYearData.kt`, the Earth's perihelion and aphelion for 2027–2049, from USNO's
   seasons API (the app's own orbit follows the Earth–Moon barycentre and gives the wrong day). 9 new tool tests.
+- **Changed:** the Great Attractor's card says that it "pulls on the Local Group, and on us" instead of that it drags us in its direction.
 
 ### Star names clear of the stars
 

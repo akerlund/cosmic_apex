@@ -1,8 +1,11 @@
 package com.cosmicapex
 
+import android.Manifest
 import android.annotation.TargetApi
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Typeface
@@ -32,6 +35,12 @@ import com.cosmicapex.astro.Planets
 import com.cosmicapex.astro.Probes
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.location.LocationTracker
+import com.cosmicapex.notify.GaEvery
+import com.cosmicapex.notify.GaSky
+import com.cosmicapex.notify.GaWhere
+import com.cosmicapex.notify.NotifyCore
+import com.cosmicapex.notify.NotifyDone
+import com.cosmicapex.notify.NotifyKind
 import com.cosmicapex.sensors.OrientationProvider
 import com.cosmicapex.sensors.SensorControl
 import com.cosmicapex.ui.cmb.CmbChoice
@@ -143,6 +152,10 @@ private const val STATE_HOW_TO_FROM_SPACE = "howToFromSpace"
 private const val STATE_HOW_TO_VECTOR = "howToVector"
 private const val STATE_SIDE_MENU = "sideMenu"
 private const val STATE_SIDE_COLUMN = "sideColumn"
+private const val STATE_NOTIFY_PENDING = "notifyPending"
+private const val STATE_NOTIFY_REFUSED = "notifyRefused"
+private const val REQUEST_LOCATION = 1
+private const val REQUEST_NOTIFY = 2
 
 class MainActivity : Activity(), OrientationProvider.Listener {
 
@@ -313,18 +326,22 @@ class MainActivity : Activity(), OrientationProvider.Listener {
                 setSensors = { setSensors(it) }, showAbout = { aboutView.show() },
                 openPanel = { panels.open = it; applyPanels() }, unfoldExplain = { explain.setExpanded(true) }, setMode = ::setMode, setPlace = ::setPlace,
                 select = ::select, showTerminal = { terminalView?.show() }, showHowTo = ::debugHowTo, showSideMenu = ::debugSideMenu,
+                notify = { NotifyCore.debugShow(this, it) }, notifyAt = { NotifyCore.debugRun(this, it) },
             ).apply(intent)
             labelsRow.setChecked(sky.showLabels); placementRow.select(sky.labelPlacement)   // shown as chosen, but not saved
         }
 
         if (!orient.available) toast("This phone has no rotation sensor. Drag with your finger to look around (manual mode).")
         if (!debugPlace) requestLocation()
+        // a tap on a notification: what it tells of, at once (the intro is left out for it); the plan runs at every start of the app
+        val fromNotification = savedInstanceState == null && NotifyDone.target(intent?.getStringExtra(NotifyCore.EXTRA_TARGET)) != null
+        if (savedInstanceState == null) { openTarget(intent); NotifyCore.runInBackground(this, "start") }
 
         // The intro, on a start of the app: not when the activity is made anew (the phone was turned), not for a start of the debug build that
         // sets up a screenshot, and not with a screen reader, for which it is only a picture in the way.
         // Such a start is not offered How to use either (see offerDue).
         setUp = BuildConfig.DEBUG && DebugIntent.leavesOutIntro(intent?.extras?.keySet().orEmpty(), intent?.getBooleanExtra("intro", false) == true)
-        if (savedInstanceState == null && !setUp && !accessibility.isTouchExplorationEnabled) {
+        if (savedInstanceState == null && !setUp && !fromNotification && !accessibility.isTouchExplorationEnabled) {
             introShowing = true
             IntroView.showOver(window.decorView as ViewGroup) { introShowing = false }
             // From Android 12 the system's splash screen would fade out over the intro, which begins with the same picture: it goes at once instead.
@@ -363,6 +380,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // the step of How to use's tour that is shown; its offer is not kept, as it comes back by itself until it is answered
         // the side menu as it is, in Sky; a step of the tour sets up its own
         if (tour == null && !spaceMode && sideState.open) { out.putBoolean(STATE_SIDE_MENU, true); out.putString(STATE_SIDE_COLUMN, sideState.column) }
+        out.putString(STATE_NOTIFY_PENDING, notifyPending?.key); out.putBoolean(STATE_NOTIFY_REFUSED, notifyRefused)
         tour?.let { out.putString(STATE_HOW_TO, it.step.name); out.putBoolean(STATE_HOW_TO_FROM_SPACE, tourFromSpace); out.putString(STATE_HOW_TO_VECTOR, tourVector) }
     }
 
@@ -370,6 +388,8 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         // a place given by the debug start intent stays in force, so that no permission is asked for and no real fix is listened to
         if (BuildConfig.DEBUG) b.getDoubleArray(STATE_DEBUG_PLACE)?.takeIf { it.size == 2 }?.let { setPlace(it[0], it[1]) }
         clock.restore(b.getInt(STATE_RATE), b.getLong(STATE_MILLIS))
+        notifyPending = NotifyKind.entries.firstOrNull { it.key == b.getString(STATE_NOTIFY_PENDING) }
+        notifyRefused = b.getBoolean(STATE_NOTIFY_REFUSED)
         sky.simMillis = clock.millis; space.simMillis = clock.millis
         if (!b.getBoolean(STATE_SENSORS, true)) setSensors(false)
         sky.camAz = b.getDouble(STATE_AZ, sky.camAz); sky.camAlt = CameraLimits.clampAlt(b.getDouble(STATE_ALT, sky.camAlt))
@@ -414,6 +434,13 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         if (!debugPlace && location.hasPermission()) location.start()      // the updates stop in onPause
         showRate()
         applyScene()
+        refreshNotify()                                                   // the permission or a channel may have changed meanwhile
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openTarget(intent)
     }
 
     override fun onPause() {
@@ -654,7 +681,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     /** Asks for the permission if it is missing. With it, [onResume] starts the updates (and [onPause] stops them). */
     private fun requestLocation() {
-        if (!location.hasPermission()) { permissionPending = true; requestPermissions(LocationTracker.PERMISSIONS, 1) }
+        if (!location.hasPermission()) { permissionPending = true; requestPermissions(LocationTracker.PERMISSIONS, REQUEST_LOCATION) }
     }
 
     /** The location permission has been asked for and not yet answered: How to use waits, as the system's question is over the app. */
@@ -662,6 +689,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == REQUEST_NOTIFY) return answerNotify(res)               // its own question, before the location's
         permissionPending = false
         when (LocationTracker.outcome(res)) {
             LocationTracker.Companion.Outcome.GRANTED -> location.start()
@@ -685,8 +713,10 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.latDeg = l.latitude; sky.lonDeg = l.longitude
         space.latDeg = l.latitude; space.lonDeg = l.longitude
         orient.updateLocation(l.latitude, l.longitude, l.altitude)
+        val first = settings.savedPlace() == null
         settings.savePosition(l.latitude, l.longitude)
         refreshSubtitle()
+        if (first) refreshNotify()                                         // the notifications can be switched on now
     }
 
     // ---------------------------------------------------------------- UI
@@ -844,6 +874,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
             this, R.drawable.ic_menu_cmb, "Cosmic microwave background (Planck 2018 map)", CmbChoice.entries, cmbChoice, { it.label }, { it.help },
         ) { choice -> setCmb(choice) }
         box.addView(cmbRow)
+        buildNotifyRows(box)
         box.addView(LinkRow(this, R.drawable.ic_menu_how_to, "How to use") { startTour() })
         box.addView(LinkRow(this, R.drawable.ic_menu_info, "About & sources") { aboutView.show() })
         if (BuildConfig.DEBUG) box.addView(LinkRow(this, R.drawable.ic_menu_terminal, "Terminal") { terminalView?.show() })
@@ -869,6 +900,153 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         vectorsPanel = vectors; settingsPanel = settings
         applyPanels()
         return sheet
+    }
+
+    // ---------------------------------------------------------------- notifications
+    // A switch for each kind in Settings, the Great Attractor's two choices, and a line that says what they need. A switch is on only once
+    // Android lets the app show notifications (asked for from Android 13) and a place has been saved; the plan runs in NotifyCore.
+    private val notifyRows = HashMap<NotifyKind, SettingRow>()
+    private lateinit var gaWhereRow: ChoiceRow<GaWhere>
+    private lateinit var gaEveryRow: ChoiceRow<GaEvery>
+    private lateinit var notifyStatus: TextView
+    private lateinit var notifyLink: LinkRow
+    private var notifyLinkAction: () -> Unit = {}
+    private var notifyPending: NotifyKind? = null       // the switch that waits for the answer to Android's question
+    private var notifyRefused = false                    // the question was answered no: Android's settings are where to turn them on
+
+    private fun buildNotifyRows(box: LinearLayout) {
+        for (k in NotifyKind.entries) {
+            val row = SettingRow(this, R.drawable.ic_menu_notifications, notifyTitle(k), notifyHelp(k), settings.notifyOn(k)) { on -> switchNotify(k, on) }
+            notifyRows[k] = row
+            box.addView(row)
+            if (k != NotifyKind.GA) continue
+            gaWhereRow = ChoiceRow(this, R.drawable.ic_menu_notifications, "Where the Great Attractor is told of", GaWhere.entries, settings.notifyGaWhere,
+                { it.label }, ::gaWhereHelp) { w -> settings.notifyGaWhere = w; notifyChoiceChanged() }
+            gaEveryRow = ChoiceRow(this, R.drawable.ic_menu_notifications, "How often", GaEvery.entries, settings.notifyGaEvery,
+                { it.label }, ::gaEveryHelp) { e -> settings.notifyGaEvery = e; notifyChoiceChanged() }
+            box.addView(gaWhereRow); box.addView(gaEveryRow)
+        }
+        notifyStatus = TextView(this).apply { textSize = 12.25f; setTextColor(MenuStyle.HELP); setPadding(0, 8.dp(), 0, 6.dp()) }
+        box.addView(notifyStatus)
+        notifyLink = LinkRow(this, R.drawable.ic_menu_notifications, "Notifications in Android\u2019s settings") { notifyLinkAction() }
+        box.addView(notifyLink)
+        refreshNotify()
+    }
+
+    private fun notifyTitle(k: NotifyKind) = "${k.title} notification"
+
+    private fun notifyHelp(k: NotifyKind) = when (k) {
+        NotifyKind.GA -> "Once a day: the Great Attractor under your feet, over your head or on the horizon"
+        NotifyKind.SUNSET -> "A quarter of an hour before the Sun sets, and which way to look"
+        NotifyKind.MOON -> "On the day of a full Moon, a quarter of an hour before it rises"
+        NotifyKind.YEAR -> "Closest to and farthest from the Sun, and the year\u2019s fastest and slowest day"
+    }
+
+    private fun gaWhereHelp(w: GaWhere): String =
+        settings.savedPlace()?.let { GaSky.describe(w, it.latDeg, it.lonDeg) } ?: "How near it comes is worked out once a place is saved."
+
+    private fun gaEveryHelp(e: GaEvery) = when (e) {
+        GaEvery.DAY -> "Every day it is there between 08:00 and 22:00."
+        GaEvery.WEEK -> "On the first day of each week, from Monday, that it is there between 08:00 and 22:00."
+    }
+
+    /** The rows as saved, the line under them, and the link to Android's settings when the app's notifications or a channel are off. */
+    private fun refreshNotify() {
+        if (!::notifyStatus.isInitialized) return
+        val place = settings.savedPlace()
+        val wanted = NotifyKind.entries.filter { settings.notifyOn(it) }
+        for ((k, row) in notifyRows) row.setChecked(settings.notifyOn(k))
+        gaWhereRow.select(settings.notifyGaWhere); gaEveryRow.select(settings.notifyGaEvery)
+        val enabled = getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() != false
+        // from Android 13 they are off until asked for, which is not a refusal
+        val appOff = !enabled && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notifyRefused || wanted.isNotEmpty())
+        val blocked = if (appOff) null else wanted.firstOrNull { NotifyCore.channelBlocked(this, it) }
+        notifyStatus.text = when {
+            place == null -> "The notifications need your position once: allow location access, and they are worked out for the last saved place."
+            appOff -> "Notifications are off for Cosmic Apex in Android\u2019s settings."
+            blocked != null -> "\u201C${blocked.title}\u201D is switched off in Android\u2019s settings."
+            else -> "Worked out for the last saved place, and never between 22:00 and 08:00."
+        }
+        notifyLinkAction = when {
+            appOff -> { { openNotifySettings(null) } }
+            blocked != null -> { { openNotifySettings(blocked) } }
+            else -> { {} }
+        }
+        notifyLink.visibility = if (place != null && (appOff || blocked != null)) View.VISIBLE else View.GONE
+    }
+
+    private fun switchNotify(k: NotifyKind, on: Boolean) {
+        if (!on) {
+            settings.setNotifyOn(k, false)
+            NotifyCore.runInBackground(this, "switched off")
+            return refreshNotify()
+        }
+        if (settings.savedPlace() == null) {
+            refreshNotify()
+            return toast("The notifications need your position once. Allow location access, and they are worked out for the last saved place.")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifyPending = k
+            notifyRows[k]?.setChecked(false)                    // on only when Android says yes
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFY)
+            return
+        }
+        turnOnNotify(k)
+    }
+
+    private fun turnOnNotify(k: NotifyKind) {
+        settings.setNotifyOn(k, true)
+        NotifyCore.switchedOnInBackground(this, setOf(k))
+        refreshNotify()
+    }
+
+    /** Android's answer: yes switches on the one that asked; no is remembered, so that the line points to Android's settings; none is a cancel. */
+    private fun answerNotify(res: IntArray) {
+        val k = notifyPending
+        notifyPending = null
+        when {
+            res.isEmpty() -> Unit
+            res[0] == PackageManager.PERMISSION_GRANTED -> k?.let(::turnOnNotify)
+            else -> notifyRefused = true
+        }
+        refreshNotify()
+    }
+
+    /** The Great Attractor's choice changed: what fell due before now under the new choice is let go of, and the plan runs again. */
+    private fun notifyChoiceChanged() {
+        if (settings.notifyOn(NotifyKind.GA)) NotifyCore.switchedOnInBackground(this, setOf(NotifyKind.GA))
+    }
+
+    /** Android's page for the app's notifications, or for one kind's channel. */
+    private fun openNotifySettings(k: NotifyKind?) {
+        val i = if (k == null) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        else Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, NotifyCore.channelIdOf(k))
+        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        runCatching { startActivity(i) }.onFailure { toast("Android\u2019s settings for the notifications could not be opened.") }
+    }
+
+    /**
+     * A tap on a notification ([NotifyCore.EXTRA_TARGET]), at a fresh start or in [onNewIntent], used once: a re-creation of the activity
+     * does not show it again. The Great Attractor, the Sun and the Moon are shown in Sky in real time, the way a search shows them; the
+     * year's notifications open the card of the Earth's orbit or of the total motion, in the view that is open.
+     */
+    private fun openTarget(i: Intent?) {
+        val target = NotifyDone.target(i?.getStringExtra(NotifyCore.EXTRA_TARGET)) ?: return
+        i?.removeExtra(NotifyCore.EXTRA_TARGET)
+        if (tour != null) endTour()
+        if (aboutView.isOpen) aboutView.hide()
+        terminalView?.takeIf { it.isOpen }?.hide()
+        panels.open?.let { panels.toggle(it) }; applyPanels()
+        closeSideMenu(animate = false)
+        val id = NotifyDone.cardId(target)
+        if (id != target) return select(id)
+        if (spaceMode) setMode(false)
+        if (!clock.isRealTime) {
+            clock.backToNow()
+            sky.simMillis = clock.millis; space.simMillis = clock.millis
+            showRate(); refreshList(); refreshSubtitle()
+        }
+        showInSky(id, saveLayer = false)
     }
 
     private fun placementLabel(p: GutterLayout.Placement) = when (p) {
@@ -1023,16 +1201,27 @@ class MainActivity : Activity(), OrientationProvider.Listener {
     private fun pickFound(e: SearchEntry) {
         searchPanel.stopTyping()
         panels.open?.let { panels.toggle(it) }; applyPanels()
+        if (!spaceMode) return showInSky(e.id, saveLayer = true)
         select(e.id)
         val card = cardFor(e.id) ?: return
-        val c = Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)
-        if (spaceMode) {
-            if (space.flyToCard(e.id, c)) info.visibility = View.GONE else toast("${card.title} has no place in the Space view.")
-            return
+        if (space.flyToCard(e.id, Ctx(sky.simMillis, sky.latDeg, sky.lonDeg))) info.visibility = View.GONE else toast("${card.title} has no place in the Space view.")
+    }
+
+    /**
+     * The Sky part of [pickFound], also for a tap on a notification: opens the card of [id] and shows the way to it. A thing in a layer of the
+     * sky that is switched off shows the layer again, and the message says so: saved for a search ([saveLayer]), and only for now for a
+     * notification, as an intent from outside the app never changes a saved choice.
+     */
+    private fun showInSky(id: String, saveLayer: Boolean) {
+        select(id)
+        val card = cardFor(id) ?: return
+        val enu = card.enu(Ctx(sky.simMillis, sky.latDeg, sky.lonDeg)) ?: return toast("No position for ${card.title} at this date.")
+        val hidden = SkyLayer.ofId(id)?.takeIf { !sky.layers[it] }
+        val note = when {
+            hidden == null -> ""
+            saveLayer -> { skyMenu.setLayer(hidden, true); sideMenu.refresh(); "${hidden.title} shown again. " }
+            else -> { sky.layers[hidden] = true; sideMenu.refresh(); sky.invalidate(); "${hidden.title} shown for now. " }
         }
-        val enu = card.enu(c) ?: return toast("No position for ${card.title} at this date.")
-        // something in a layer that is switched off: the layer is shown again, saved, and the message says so
-        val note = SkyLayer.ofId(e.id)?.takeIf { !sky.layers[it] }?.let { l -> skyMenu.setLayer(l, true); sideMenu.refresh(); "${l.title} shown again. " }.orEmpty()
         if (!sky.useSensors) return turnSky(enu, note)
         guideSky(card, note)
         info.visibility = View.GONE

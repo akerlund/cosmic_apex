@@ -91,6 +91,8 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] How to use: a short tour in eleven steps, a box and a ring round each thing on the screen, offered once to a new install and in
   Settings after that; it only shows and goes on with Next
 - [x] Landscape: the app turns with the phone; the top bar keeps its upright size with the zoom row in its row, a card keeps to the left of the middle, a phone on its side leaves out the top bar and the bottom menu, an open panel leaves a strip of the view (checked in the emulator, phone and tablet)
+- [x] Notifications, each kind switched on in Settings: the Great Attractor under your feet, over your head or on the horizon (daily or
+  weekly, silent), the sunset, the full Moon's rise and the Earth's year; never between 22:00 and 08:00, for the last saved place
 
 **Later versions**
 
