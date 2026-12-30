@@ -28,7 +28,7 @@ enum class SkyLayer(val key: String, val title: String) {
     companion object {
         /** The layer of a landmark of this kind: the Moon has none, as it is always shown. */
         fun of(kind: Kind): SkyLayer? = when (kind) {
-            Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.REGION, Kind.OBJECT, Kind.BLACK_HOLE -> DEEP_SKY
+            Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.GLOBULAR, Kind.REGION, Kind.OBJECT, Kind.BLACK_HOLE -> DEEP_SKY
             Kind.STAR -> STARS
             Kind.POLE -> GRID
             Kind.MOON -> null

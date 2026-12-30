@@ -49,6 +49,9 @@ object About {
                 "The 74 naked-eye giants: positions and magnitudes from Hipparcos (ESA 1997). Sizes: the angular diameters measured directly in JMDC (Duvert 2016) times the distance. " +
                 "Spectral types: the Bright Star Catalogue (Hoffleit & Warren 1991). Names: the IAU's Working Group on Star Names, the Bright Star Catalogue and the General Catalogue of Variable Stars; " +
                 "constellations by the IAU's boundaries (Roman 1987).",
+            "The naked-eye star clusters: brightness from Kharchenko et al. 2009, and whether they are bound, their distances, sizes and ages from Hunt & Reffert 2024 (Gaia DR3), arXiv:2403.05143; " +
+                "the Hyades' brightness summed from Perryman et al. 1998's members. Globular clusters: Harris' catalogue (2010 edition), with distances from Baumgardt's database (Baumgardt & Vasiliev 2021, arXiv:2105.09526). " +
+                "Their names, and the nebulae's positions: SIMBAD.",
             "Local Group galaxies: McConnachie 2012, arXiv:1204.1562. Nearby galaxies: Karachentsev et al. 2013 (Updated Nearby Galaxy Catalog). The field of 41,637 galaxies: that catalogue, the CfA Redshift Catalog (without the entries it marks as not galaxies) and RC3, through NASA HEASARC. Virgo Cluster distance: Mei et al. 2007, arXiv:astro-ph/0702510.",
             "The cosmic microwave background map: Planck 2018 results IV, arXiv:1807.06208, the SMICA map from the Planck Public Data Release 3, served by NASA/IPAC IRSA, with our own motion (the dipole) taken out. " +
                 "Its distance (about 45 billion light-years, comoving) from Planck 2018 results VI, arXiv:1807.06209, Table 2. The temperature 2.72548 K: Fixsen 2009, arXiv:0911.1955. " +

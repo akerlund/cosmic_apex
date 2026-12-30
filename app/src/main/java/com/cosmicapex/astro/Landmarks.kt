@@ -5,7 +5,7 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /** What kind of object a landmark is. Controls how it is drawn. */
-enum class Kind { REGION, GALAXY, NEBULA, CLUSTER, OBJECT, POLE, STAR, MOON, BLACK_HOLE }
+enum class Kind { REGION, GALAXY, NEBULA, CLUSTER, GLOBULAR, OBJECT, POLE, STAR, MOON, BLACK_HOLE }
 
 /**
  * An interesting object on the sky that is not a motion vector: a marker, a label and an info card.
@@ -13,7 +13,9 @@ enum class Kind { REGION, GALAXY, NEBULA, CLUSTER, OBJECT, POLE, STAR, MOON, BLA
  * [sizeDeg] is the apparent diameter in degrees (0 = point-like). The orientation (position angle) is not drawn, so the size
  * is the mean of the long and short axes. [futureDirection] gives the position some years ahead (proper motion).
  * [enu] replaces the usual conversion when the position depends on the observer (the Moon, parallax). A landmark with [marker] false has a card
- * but is not drawn on the sky because something else already marks the spot (Sgr A* is marked by the galactic centre's glow).
+ * but is not drawn on the sky because something else already marks the spot (Sgr A* is marked by the galactic centre's glow). [vmag] is the
+ * integrated V magnitude of a star cluster or nebula of [DeepSky]: the Sky view draws a fainter one only when zoomed in, as it does the stars
+ * ([com.cosmicapex.ui.sky.LandmarkPlacing]); null for the others, which are drawn at any zoom. [aliases] are its other names, for the search.
  */
 class Landmark(
     val id: String,
@@ -29,11 +31,16 @@ class Landmark(
     val enu: ((Ctx) -> Vec3)? = null,
     val marker: Boolean = true,
     val available: (Ctx) -> Boolean = { true },
+    val vmag: Double? = null,
+    val aliases: List<String> = emptyList(),
 ) {
     fun enuOf(ctx: Ctx): Vec3 = enu?.invoke(ctx) ?: ctx.frame.toEnu(direction(ctx))
 }
 
-/** The landmarks: large-scale structure, galaxies, nebulae, single objects, poles and the Moon. */
+/**
+ * The landmarks: large-scale structure, galaxies, nebulae, single objects, poles and the Moon, written here, and the star clusters and
+ * nebulae of [DeepSky], made from the catalogues.
+ */
 object Landmarks {
     private fun n(x: Double, dec: Int = 0) = NumberText.format(x, dec)
 
@@ -47,8 +54,8 @@ object Landmarks {
     private fun quasarMpc() = comovingMpcCmb(SpaceCatalog.QUASAR_3C273_Z, quasarDir)
     /** A distance in Mpc as millions of light-years: the one number that a card's big line and its Distance row both use. */
     private fun millionLy(mpc: Double) = n(mpc * SpaceUnits.LY_PER_MPC / 1e6)
-    /** Diameter of the blob that contains the Pleiades' members out to the half-number radius, 2 × 1.55° (Gaia DR3, computed here). */
-    private const val PLEIADES_DIAMETER_DEG = 3.1
+    /** The Pleiades' ring: twice the radius that holds half of the stars bound to it (Hunt & Reffert 2024), as for the other open clusters. */
+    private const val PLEIADES_DIAMETER_DEG = 2 * SkyObjectsData.PLEIADES_R50J_DEG
     private fun fixed(ra: Double, dec: Double): (Ctx) -> Vec3 { val v = Astro.fromRaDec(ra, dec); return { v } }
     private fun moons(deg: Double) = "≈ ${n(deg / Andromeda.MOON_DEG, 0)} Moons across"
     fun separationDeg(a: Vec3, b: Vec3): Double = acos((a.normalized() dot b.normalized()).coerceIn(-1.0, 1.0)) / DEG
@@ -216,13 +223,13 @@ object Landmarks {
             {
                 listOf(
                     "Type" to "Open star cluster, young hot blue stars",
-                    "Size on the sky" to "half of the members lie within 1.55° of the centre, drawn as a ${n(PLEIADES_DIAMETER_DEG, 1)}° blob (${moons(PLEIADES_DIAMETER_DEG)})",
+                    "Size on the sky" to "half of the ${n(SkyObjectsData.PLEIADES_NJ.toDouble())} stars bound to it lie within ${DeepSky.angle(SkyObjectsData.PLEIADES_R50J_DEG)} of its densest point; the dashed ring is ${DeepSky.angle(PLEIADES_DIAMETER_DEG)} across (${moons(PLEIADES_DIAMETER_DEG)})",
                     "Uncertainty" to "distance ±1 light-year from the parallaxes alone (135.5 pc); the member selection is our own",
-                    "Source" to "Computed from the ESA Gaia archive, DR3: 1,406 members selected by parallax, proper motion and RUWE (this project, 2026-12-20): median position, median parallax +0.017 mas zero-point, half-number radius",
+                    "Source" to "Computed from the ESA Gaia archive, DR3: 1,406 members selected by parallax, proper motion and RUWE (this project, 2026-12-20): median position, median parallax +0.017 mas zero-point. Size: Hunt & Reffert 2024, A&A 686, A42 (Gaia DR3; Melotte_22 there)",
                 )
             },
             "The Seven Sisters. A young cluster, only about a hundred million years old, easy to see with the naked eye.",
-            sizeDeg = PLEIADES_DIAMETER_DEG,
+            sizeDeg = PLEIADES_DIAMETER_DEG, aliases = listOf("Melotte 22", "Seven Sisters"),
         ),
         Landmark(
             "m42", "Orion Nebula · M42", Kind.NEBULA, 0xFFFF9EC7.toInt(), fixed(83.81866, -5.38968),
@@ -362,7 +369,7 @@ object Landmarks {
             "The only thing here that visibly moves against the stars: about 13° a day, a full lap in 27 days. The bright side always faces the Sun.",
             enu = { Moon.topocentricEnu(it) },
         ),
-    )
+    ) + DeepSky.landmarks
 
     val byId: Map<String, Landmark> = all.associateBy { it.id }
 }

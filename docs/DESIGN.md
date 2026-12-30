@@ -57,6 +57,9 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 - [x] Landmarks with info cards, mostly without vectors: Virgo Cluster, Great Attractor, Shapley Supercluster, the Magellanic
   Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star (with a 1,000-year trail), the galactic and
   ecliptic poles
+- [x] The star clusters and nebulae seen with the naked eye: 85 open clusters and the Hyades, 8 globular clusters, and the Lagoon and
+  Carina Nebulae with the clusters in them on their cards (`tools/deep_sky.py`, sources in `docs/SOURCES.md`). Down to magnitude 4.0
+  they are drawn at any zoom, the fainter ones once zoomed in below 50°, as the stars; they are found by their other names too
 - [x] A pulse of light that runs along the ecliptic in the direction the Sun moves
 - [x] An info box for the object in the crosshair: distance and mass of the stars (Hipparcos parallaxes; masses from published
   papers where one was found), distance now for planets, the Sun and the Moon, the speed of a vector, and the Andromeda Galaxy and the
@@ -98,7 +101,7 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 
 - [ ] Camera mode with the sky over the camera image
 - [x] A 3D view that shows how the vectors fit together, with the Earth, the Sun and the Milky Way to scale (the Space view, built; not yet looked at on a phone)
-- [ ] More stars (the naked-eye star clusters and nebulae are next) and full constellation boundaries
+- [ ] More stars and full constellation boundaries
 - [ ] A style linter (ktlint or detekt) if the long lines are reflowed first
 - [ ] Precession (the app is currently a J2000 model with sidereal time of the date)
 - [ ] The companions M32 and M110 next to Andromeda (reliable coordinates and position angles are needed first)
@@ -217,16 +220,25 @@ Almanac's low-precision formula, which is better than 0.02° between 1950 and 20
 ### Objects without vectors
 
 The planets, the Moon, Andromeda's image and the landmarks (Virgo Cluster, Great Attractor, Shapley Supercluster, the
-Magellanic Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star, the poles) are drawn as places
+Magellanic Clouds, M33, the Pleiades, the Orion Nebula, Cygnus X-1, 3C 273, Barnard's Star, the poles, and the star clusters and
+nebulae of `DeepSky`) are drawn as places
 on the sky only. They have markers, labels and info cards with distance, size, position now and source, but no motion vector
 of their own, and the Moon in particular has none. Where a source gives no position angle for an extended object (the
 Magellanic Clouds, M33), its true extent is drawn as a circle with the mean diameter.
 
-The planets, and the landmarks of the kinds galaxy, nebula, cluster, region and black hole, with the quasar and the X-ray binary, are
+The planets, and the landmarks of the kinds galaxy, nebula, cluster, globular cluster, region and black hole, with the quasar and the X-ray binary, are
 drawn as small pictures (`BodyIcon`), in the Space view too where they have a place there. A picture says what kind of thing is
 there, not how it looks now: each is a stylised drawing, the same for every object of a kind, not to scale and not lit or turned the
 way the body is. An object larger on the sky than its picture also keeps its true extent, as a soft blob and a dashed ring. The poles,
 Barnard's Star, the Moon with its phase and Andromeda's image keep their own marks.
+
+The star clusters and nebulae have magnitudes, so they follow the stars' rule (`ui/sky/LandmarkPlacing.kt`): down to magnitude 4.0 at any
+zoom, fainter once zoomed in below 50°, and what is chosen (the open card, what the box shows) always. Their pictures are placed so that
+they do not overlap: first the giant stars' pictures, what is chosen and the landmarks without a magnitude, which are drawn as before (the
+galaxies, the Pleiades, the Orion Nebula, the regions, black holes, single objects and poles), then the clusters and nebulae from the
+brightest down. One whose picture would overlap one placed before it is left out, with its label and tap target. Three are so close to a
+brighter picture that they are drawn only when chosen, even at the closest zoom: NGC 1980 (0.5° from the Orion Nebula), NGC 3293 (0.9°
+from vdBergh-Hagen 99) and NGC 5281 (0.8° from Platais 12).
 
 The details of the positions, the sources and the checks against JPL Horizons are in the [README](../README.md).
 
@@ -382,8 +394,8 @@ Interaction:
   ("Constellations · off"), and an open second column closes first. Both columns scroll when they do not fit. The menu's whole area takes its taps, and so do the top bar, the card
   and the message, so that no tap there reaches the sky.
 - A layer that is off is not drawn and cannot be tapped: Stars (the stars and Barnard's Star), Constellations, Milky Way (the band and the
-  glow of the galactic centre, Sgr A*), Deep sky (Andromeda's image and the landmarks of the kinds galaxy, nebula, cluster, region, object
-  and black hole), Planets, Grid (the altitude circles, the ecliptic with the Sun's pulse, the poles and, with the Milky Way off, the
+  glow of the galactic centre, Sgr A*), Deep sky (Andromeda's image and the landmarks of the kinds galaxy, nebula, cluster, globular
+  cluster, region, object and black hole), Planets, Grid (the altitude circles, the ecliptic with the Sun's pulse, the poles and, with the Milky Way off, the
   galactic plane), Ground and Compass (N, E, S, W and the zenith). The horizon line, the Sun, the Moon and the vectors are always drawn.
   Which layer an object belongs to is one rule (`ui/sky/SkyLayer.kt`) that the search, the box and the guide share. Switching a layer
   off clears at once a box, a target in the ring and a guide that belong to it, and keeps the others. A choice under a layer is kept when

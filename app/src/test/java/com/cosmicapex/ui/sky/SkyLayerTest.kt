@@ -20,7 +20,7 @@ class SkyLayerTest {
         }
         assertEquals(SkyLayer.STARS, SkyLayer.of(Kind.STAR))
         assertEquals(SkyLayer.GRID, SkyLayer.of(Kind.POLE))
-        for (k in listOf(Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.REGION, Kind.OBJECT, Kind.BLACK_HOLE)) assertEquals(k.name, SkyLayer.DEEP_SKY, SkyLayer.of(k))
+        for (k in listOf(Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.GLOBULAR, Kind.REGION, Kind.OBJECT, Kind.BLACK_HOLE)) assertEquals(k.name, SkyLayer.DEEP_SKY, SkyLayer.of(k))
     }
 
     @Test fun theIdsOfTheSearchHaveTheLayerThatDrawsThem() {

@@ -26,7 +26,7 @@ class BodyIconTest {
     }
 
     @Test fun theDeepSkyLandmarksHavePicturesAndTheMarksKeepTheirs() {
-        val pictured = setOf(Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.REGION, Kind.BLACK_HOLE)
+        val pictured = setOf(Kind.GALAXY, Kind.NEBULA, Kind.CLUSTER, Kind.GLOBULAR, Kind.REGION, Kind.BLACK_HOLE)
         for (lm in Landmarks.all) {
             val icon = BodyIcon.forLandmark(lm.id, lm.kind)
             when {
@@ -39,6 +39,7 @@ class BodyIconTest {
         assertEquals(BodyIcon.SPIRAL_GALAXY, BodyIcon.forLandmark("m33", Kind.GALAXY))
         assertEquals(BodyIcon.STAR_CLUSTER, BodyIcon.forLandmark("m45", Kind.CLUSTER))
         assertEquals(BodyIcon.NEBULA, BodyIcon.forLandmark("m42", Kind.NEBULA))
+        assertEquals(BodyIcon.GLOBULAR_CLUSTER, BodyIcon.forLandmark("ngc5139", Kind.GLOBULAR))
         assertEquals(BodyIcon.GALAXY_CLUSTER, BodyIcon.forLandmark("virgo", Kind.REGION))
         assertEquals(BodyIcon.BLACK_HOLE, BodyIcon.forLandmark("m87bh", Kind.BLACK_HOLE))
     }

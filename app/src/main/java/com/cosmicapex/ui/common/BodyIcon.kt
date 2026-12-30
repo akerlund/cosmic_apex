@@ -24,6 +24,7 @@ enum class BodyIcon(val res: Int, val scale: Float = 1f) {
     IRREGULAR_GALAXY(R.drawable.ic_body_irregular_galaxy),
     NEBULA(R.drawable.ic_body_nebula),
     STAR_CLUSTER(R.drawable.ic_body_star_cluster),
+    GLOBULAR_CLUSTER(R.drawable.ic_body_globular_cluster),
     BLACK_HOLE(R.drawable.ic_body_black_hole),
     QUASAR(R.drawable.ic_body_quasar),
     XRAY_BINARY(R.drawable.ic_body_xray_binary),
@@ -55,6 +56,7 @@ enum class BodyIcon(val res: Int, val scale: Float = 1f) {
             Kind.GALAXY -> if (id == "lmc" || id == "smc") IRREGULAR_GALAXY else SPIRAL_GALAXY
             Kind.NEBULA -> NEBULA
             Kind.CLUSTER -> STAR_CLUSTER
+            Kind.GLOBULAR -> GLOBULAR_CLUSTER
             Kind.BLACK_HOLE -> BLACK_HOLE
             Kind.REGION -> GALAXY_CLUSTER
             Kind.OBJECT -> when (id) {

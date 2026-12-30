@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made from assets/brand/icons/body/globular-cluster.svg by tools/svg_to_vector.py. Edit the SVG and run the tool again. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillAlpha="0.07"
+        android:fillColor="#FFFFC872"
+        android:pathData="M4 24A20 20 0 1 0 44 24A20 20 0 1 0 4 24Z" />
+    <path
+        android:fillAlpha="0.09"
+        android:fillColor="#FFFFCF82"
+        android:pathData="M8.5 24A15.5 15.5 0 1 0 39.5 24A15.5 15.5 0 1 0 8.5 24Z" />
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#FFFFD894"
+        android:pathData="M12.5 24A11.5 11.5 0 1 0 35.5 24A11.5 11.5 0 1 0 12.5 24Z" />
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#FFFFE2A8"
+        android:pathData="M16 24A8 8 0 1 0 32 24A8 8 0 1 0 16 24Z" />
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#FFFFEBC0"
+        android:pathData="M18.8 24A5.2 5.2 0 1 0 29.2 24A5.2 5.2 0 1 0 18.8 24Z" />
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#FFFFF3D8"
+        android:pathData="M20.8 24A3.2 3.2 0 1 0 27.2 24A3.2 3.2 0 1 0 20.8 24Z" />
+    <path
+        android:fillColor="#FFFFF6E2"
+        android:pathData="M26.52 23.9A1.38 1.38 0 1 0 29.28 23.9A1.38 1.38 0 1 0 26.52 23.9ZM19.08 27.3A1.32 1.32 0 1 0 21.72 27.3A1.32 1.32 0 1 0 19.08 27.3ZM23.02 18.8A1.18 1.18 0 1 0 25.38 18.8A1.18 1.18 0 1 0 23.02 18.8ZM26.73 28.3A1.47 1.47 0 1 0 29.67 28.3A1.47 1.47 0 1 0 26.73 28.3ZM15.5 22.6A1.4 1.4 0 1 0 18.3 22.6A1.4 1.4 0 1 0 15.5 22.6ZM30.2 19.7A1.1 1.1 0 1 0 32.4 19.7A1.1 1.1 0 1 0 30.2 19.7ZM21.04 32.2A1.36 1.36 0 1 0 23.76 32.2A1.36 1.36 0 1 0 21.04 32.2ZM18.53 17A1.27 1.27 0 1 0 21.07 17A1.27 1.27 0 1 0 18.53 17ZM31.66 27.5A1.24 1.24 0 1 0 34.14 27.5A1.24 1.24 0 1 0 31.66 27.5ZM13.51 26.1A1.29 1.29 0 1 0 16.09 26.1A1.29 1.29 0 1 0 13.51 26.1ZM26.2 15A1.1 1.1 0 1 0 28.4 15A1.1 1.1 0 1 0 26.2 15Z" />
+    <path
+        android:fillColor="#FFFFF6E2"
+        android:pathData="M25.99 34.2A1.01 1.01 0 1 0 28.01 34.2A1.01 1.01 0 1 0 25.99 34.2ZM14.09 16.5A1.21 1.21 0 1 0 16.51 16.5A1.21 1.21 0 1 0 14.09 16.5ZM34.29 19.7A1.11 1.11 0 1 0 36.51 19.7A1.11 1.11 0 1 0 34.29 19.7ZM15.23 33.8A1.07 1.07 0 1 0 17.37 33.8A1.07 1.07 0 1 0 15.23 33.8ZM23.16 11.9A0.94 0.94 0 1 0 25.04 11.9A0.94 0.94 0 1 0 23.16 11.9ZM33.8 31.1A1 1 0 1 0 35.8 31.1A1 1 0 1 0 33.8 31.1ZM10.49 25.7A1.11 1.11 0 1 0 12.71 25.7A1.11 1.11 0 1 0 10.49 25.7ZM33.32 15.8A1.08 1.08 0 1 0 35.48 15.8A1.08 1.08 0 1 0 33.32 15.8ZM21.57 38.1A0.83 0.83 0 1 0 23.23 38.1A0.83 0.83 0 1 0 21.57 38.1ZM16.5 11.1A1.1 1.1 0 1 0 18.7 11.1A1.1 1.1 0 1 0 16.5 11.1Z" />
+    <path
+        android:fillColor="#FFFFF6E2"
+        android:pathData="M37.73 25.6A1.07 1.07 0 1 0 39.87 25.6A1.07 1.07 0 1 0 37.73 25.6ZM9.56 30.7A0.74 0.74 0 1 0 11.04 30.7A0.74 0.74 0 1 0 9.56 30.7ZM28.69 9.9A0.91 0.91 0 1 0 30.51 9.9A0.91 0.91 0 1 0 28.69 9.9ZM31.61 37.9A0.99 0.99 0 1 0 33.59 37.9A0.99 0.99 0 1 0 31.61 37.9ZM7.87 21.1A0.93 0.93 0 1 0 9.73 21.1A0.93 0.93 0 1 0 7.87 21.1ZM38.78 18.4A0.82 0.82 0 1 0 40.42 18.4A0.82 0.82 0 1 0 38.78 18.4ZM14.36 38.7A0.74 0.74 0 1 0 15.84 38.7A0.74 0.74 0 1 0 14.36 38.7ZM15.72 9.4A0.78 0.78 0 1 0 17.28 9.4A0.78 0.78 0 1 0 15.72 9.4ZM37.08 36A0.82 0.82 0 1 0 38.72 36A0.82 0.82 0 1 0 37.08 36Z" />
+    <path
+        android:fillColor="#FFFFFBF0"
+        android:pathData="M21.9 24A2.1 2.1 0 1 0 26.1 24A2.1 2.1 0 1 0 21.9 24Z" />
+</vector>

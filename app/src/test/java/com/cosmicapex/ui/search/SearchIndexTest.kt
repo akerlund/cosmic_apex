@@ -91,6 +91,27 @@ class SearchIndexTest {
         for (e in all) assertNotNull(e.id, Cards.forId(e.id, SpeedUnit.KM_S, c))
     }
 
+    /** A letter word followed by a number is one word, so a catalogue name is found with or without its space. */
+    @Test fun aCatalogueNameIsTheSameWithOrWithoutItsSpace() {
+        assertEquals("ngc2632", SearchIndex.fold("NGC 2632"))
+        assertEquals("ngc2451a", SearchIndex.fold("NGC 2451A"))
+        assertEquals("h and persei ngc869 ngc884", SearchIndex.fold("h and \u03c7 Persei \u00b7 NGC 869 & NGC 884"))
+        assertEquals("3c 273", SearchIndex.fold("3C 273"))             // a number first: as before
+        assertEquals("47 tucanae cluster", SearchIndex.fold("47 Tucanae Cluster"))
+    }
+
+    /** A star cluster is found by its other names from SIMBAD and by its catalogue names. */
+    @Test fun aStarClusterIsFoundByItsOtherNames() {
+        for (q in listOf("beehive", "praesepe", "m44", "m 44", "ngc 2632", "ngc2632")) assertEquals(q, "Praesepe \u00b7 M44", names(q).first())
+        assertEquals("Omega Centauri Cluster \u00b7 NGC 5139", names("omega centauri").first())
+        assertEquals("Globular cluster", SearchIndex.find("omega centauri").first().what)
+        for (q in listOf("platais9", "platais 9")) assertEquals(q, "Platais 9", names(q).first())
+        assertEquals("ASCC 79", names("ascc79").first())
+        assertEquals("h and \u03c7 Persei \u00b7 NGC 869 & NGC 884", names("chi persei").first())
+        assertEquals("Pleiades \u00b7 M45", names("melotte 22").first())
+        assertEquals("Lagoon Nebula \u00b7 M8", names("m8").first())
+    }
+
     @Test fun theGiantsAreFoundAndSaidToBeGiants() {
         val garnet = SearchIndex.find("garnet").first()
         assertEquals("Garnet Star", garnet.name)

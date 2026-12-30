@@ -14,7 +14,9 @@ import com.cosmicapex.astro.AimFacts
 import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.DEG
+import com.cosmicapex.astro.Landmarks
 import com.cosmicapex.astro.Motions
+import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.sensors.OrientationProvider
 import com.cosmicapex.ui.cmb.CmbChoice
@@ -177,6 +179,7 @@ class SkyView(context: Context) : View(context) {
     private val icons = BodyIconAtlas(context, dp)
     private val planets = SkyPlanets(proj, paints, dp, aim, dayPaths, pulses, icons)
     private val landmarks = SkyLandmarks(proj, paints, dp, aim, labels, labelTexts, hits, icons)
+    private val pictureSlots = PathTimeSlots(Landmarks.all.size + Stars.all.size)   // the giants' and landmarks' pictures, so they do not overlap
     private val vectors = SkyVectors(proj, paints, dp, labels, labelTexts, hits, aim)
     private val backdrop = SkyBackdrop(proj, paints, dp, aim, icons)
 
@@ -357,7 +360,9 @@ class SkyView(context: Context) : View(context) {
     private fun drawVectors(c: Canvas, ctx: Ctx, nowMs: Long) {
         labels.clearQueue()
         val offscreen = vectors.drawMarkers(c, ctx, enabled, selected, speedUnit, tSec, frameMs)
-        landmarks.draw(c, ctx, selected, frameMs, layers, SkyBackdrop.zoomOf(fovDeg))
+        pictureSlots.reset(null)
+        if (layers[SkyLayer.STARS]) backdrop.blockGiants(pictureSlots)
+        landmarks.draw(c, ctx, selected, aim.shown, frameMs, layers, SkyBackdrop.zoomOf(fovDeg), fovDeg, pictureSlots)
         if (layers[SkyLayer.MILKY_WAY]) deepSky.drawGalacticCentre(c, ctx, selected)
         deepSky.queueM31Label("m31" in enabled)
         if (showAimBox) aim.resolveAim(ctx, nowMs) else aim.clearAim()

@@ -11,6 +11,24 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Sky: the star clusters and nebulae seen with the naked eye
+
+- **Added:** 85 open clusters and the Hyades, 8 globular clusters, and the Lagoon and Carina Nebulae as landmarks in the Deep sky layer,
+  each with its picture (a new one for the globular clusters), a card and its other names for the search (`DeepSky.kt`). An open
+  cluster's card has the number of stars bound to it, its brightness, the radius that holds half of them, the distance's span with Gaia's
+  systematic error and its age as a span; a globular cluster's has Harris' brightness and size and Baumgardt's distance; a nebula's lists
+  the clusters in it, which then have no markers of their own. Titles are SIMBAD's names with the Messier or catalogue name
+  ("Praesepe · M44", "h and χ Persei · NGC 869 & NGC 884").
+- **Added:** down to magnitude 4.0 the clusters and nebulae are drawn at any zoom, the fainter ones once zoomed in below 50°, as the
+  stars; what is chosen always. Their pictures are placed so that they do not overlap: after the giant stars, what is chosen and the
+  other landmarks (drawn as before), from the brightest down; one that would overlap is left out with its label and tap target
+  (`LandmarkPlacing.kt`). NGC 1980, NGC 3293 and NGC 5281 are so close to a brighter picture that they are drawn only when chosen.
+- **Added:** the search finds a cluster by its other names ("beehive", "omega centauri") and a catalogue name with or without its space
+  ("m 44" and "m44", "ngc 2632" and "ngc2632").
+- **Changed:** the Pleiades' ring is 2 × r50J of Hunt & Reffert 2024, 3.07° instead of 3.1°, as for the other open clusters, and their
+  card's size row says so.
+- 15 new JVM tests (904 in all).
+
 ### Tools: the naked-eye star clusters and nebulae
 
 - **Added:** `tools/make_sky_objects.py` also writes the star clusters and nebulae into `SkyObjectsData.kt`, by the rule in

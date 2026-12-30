@@ -123,8 +123,8 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `astro/Vectors.kt`, `BodyVectors.kt` | The motions with their sources (`Motions.all`), the total, `Ctx` (time + place); which body each vector belongs to | no |
 | `astro/Planets.kt`, `Moon.kt`, `SunTimes.kt` | Mercury–Neptune (JPL Keplerian elements), the Moon (Schlyter's series, parallax, phase), rise, noon and set | no |
 | `astro/PlanetSpin.kt` | How fast each planet's equator turns: its equatorial radius and sidereal rotation period from NASA's planetary fact sheets | no |
-| `astro/Stars.kt`, `StarFacts.kt`, `SkyObjectsData.kt` | 103 bright stars and 74 naked-eye giants, constellation lines, nearest-star search; distance, size, spectral type and mass of each star with the publication (`SkyObjectsData.kt` is written by `tools/make_sky_objects.py`) | no |
-| `astro/Landmarks.kt`, `Probes.kt`, `Andromeda.kt`, `Galaxy.kt` | The landmarks and the space probes, the Andromeda Galaxy (position, size, tilt), the galactic centre and the Milky Way band | no |
+| `astro/Stars.kt`, `StarFacts.kt`, `SkyObjectsData.kt` | 103 bright stars and 74 naked-eye giants, constellation lines, nearest-star search; distance, size, spectral type and mass of each star with the publication; the naked-eye star clusters and nebulae (`SkyObjectsData.kt` is written by `tools/make_sky_objects.py`, the clusters' rule is `tools/deep_sky.py`) | no |
+| `astro/Landmarks.kt`, `DeepSky.kt`, `Probes.kt`, `Andromeda.kt`, `Galaxy.kt` | The landmarks (the star clusters' and nebulae's with their cards made from the catalogues) and the space probes, the Andromeda Galaxy (position, size, tilt), the galactic centre and the Milky Way band | no |
 | `astro/EarthYear.kt`, `EarthYearData.kt` | The full Moons, the Earth's perihelion and aphelion (a table from USNO, written by `tools/make_earth_year.py`), the distance to the Sun, and the year's fastest and slowest day against the CMB | no |
 | `astro/SolarOscillation.kt` | The Sun's up and down through the galaxy's disc: a sine through its height, vertical speed and period, and the curve the Space view draws | no |
 | `astro/AimFacts.kt`, `NumberText.kt` | What the info box shows for each kind of object; the one number formatter (HALF_UP, English) | no |
@@ -138,6 +138,7 @@ The code is split so that each file has one job, and the maths is kept apart fro
 | `ui/sky/SkyLens.kt` | The four projections: where a direction lands, the focal length, the widest zoom and the cap that is drawn | no |
 | `ui/sky/GroundFill.kt`, `LensGround.kt`, `DotLine.kt` | Where the ground is on the screen (a rotated rectangle along the horizon line through the rectilinear lens, an outline through the others); dots at equal distances along a curve, inside a rectangle | no |
 | `ui/sky/SkyBackdrop.kt`, `SkyDeepSky.kt`, `SkyPlanets.kt`, `SkyLandmarks.kt`, `SkyVectors.kt`, `SkyDayPaths.kt`, `SkyPulses.kt` | One drawing layer each: ground, guides, stars and compass; CMB, Milky Way and Andromeda; planets and the Moon; landmarks; the vector markers; the Sun's and planets' paths; the light pulses | yes |
+| `ui/sky/LandmarkPlacing.kt` | Which landmarks are drawn at a zoom, and the order in which their pictures are placed so that they do not overlap | no |
 | `ui/sky/SkyAim.kt` | The crosshair, the pinned object, the info box and what a tap picks | yes |
 | `ui/sky/TapPick.kt`, `AimBoxLayout.kt`, `ArrowLayout.kt`, `TravelArc.kt`, `DayPath.kt`, `OrbitPulse.kt` | The maths behind them: the nearest tap target, where the box goes, edge arrows, the arc from "where we come from", rise/set crossings, the pulse timing | no |
 | `ui/sky/DragTracker.kt`, `AimTurn.kt`, `FactsCache.kt`, `FactsFreshness.kt` | A drag tracked by pointer id, so that a pinch does not make the view jump; the manual camera's altitude limits; the info box's facts, built again only when the time, the date, the zone or the observer has moved on | no |
@@ -489,6 +490,19 @@ drawn, so the size is the mean of the long and short axes. Large-scale regions (
 muted glow, and a dashed ring where they are large enough. The Great Attractor marker sits on the Norma Cluster, which the literature
 identifies as its core; the Shapley marker sits on its core cluster Abell 3558; the Virgo marker on the NED position next to M87.
 
+**Star clusters and nebulae** (`DeepSky.kt`, from `SkyObjectsData.kt`): the ones that can be seen with the naked eye, 85 open
+clusters and the Hyades, 8 globular clusters, and the Lagoon and Carina Nebulae. An open cluster is in when Kharchenko et al. 2009 give it
+an integrated V of 6.0 or brighter, Hunt & Reffert 2024 count it as a bound, reliable cluster, and it shows as one: either the light left
+once its naked-eye members are seen as stars is still magnitude 6.0 or brighter, or it has at least three naked-eye stars at its distance
+that the field does not explain. A title is a SIMBAD name and the Messier or catalogue name ("Praesepe · M44"), and the other names are
+search words ("beehive", "ngc 2632"). The card of an open cluster has the number of stars bound to it, its brightness, the radius
+that holds half of them (the dashed ring is twice that), the distance's span with Gaia's systematic error, and its age as a span; a
+globular cluster's has Harris' brightness and size and Baumgardt's distance; a nebula's lists the clusters in it, which have no markers of
+their own. Down to magnitude 4.0 they are drawn at any zoom, the fainter ones once zoomed in below 50°, as the stars, and a picture that
+would overlap a giant star's, another landmark's or a brighter cluster's is left out (`LandmarkPlacing.kt`); the other landmarks are drawn
+as before. The Pleiades (M45) keep their own card, with the ring
+of the others: 3.07°. The rule, its sources and the decisions by hand are in [docs/SOURCES.md](docs/SOURCES.md).
+
 **The black holes the Event Horizon Telescope has imaged**: M87* (2019) and Sgr A* (2022) have markers (M87* the picture of a black hole, smaller than the
 others, so that the Virgo Cluster's galaxies show round it) and cards
 with size of the ring, mass and distance and their papers (EHT Collaboration, arXiv:1906.11238, 1906.11243 and 2311.08680, see
@@ -497,8 +511,8 @@ about a degree from the Virgo marker, because it is at the heart of the cluster'
 at the EHT distance of 16.8 Mpc.
 
 **Pictures** (`ui/common/BodyIcon.kt`, `BodyIconAtlas.kt`). Each planet has its own picture, and so does each kind of deep-sky object:
-a spiral galaxy (M33, and Andromeda and Triangulum in Space), an irregular galaxy (the Magellanic Clouds), a nebula (M42), a star
-cluster (the Pleiades), a cluster of galaxies (the three regions), a black hole (M87*), a quasar (3C 273) and an X-ray binary (Cygnus
+a spiral galaxy (M33, and Andromeda and Triangulum in Space), an irregular galaxy (the Magellanic Clouds), a nebula (M42, the Lagoon
+and Carina Nebulae), a star cluster (the open clusters), a globular cluster (a warm ball of stars), a cluster of galaxies (the three regions), a black hole (M87*), a quasar (3C 273) and an X-ray binary (Cygnus
 X-1). They are stylised drawings: not to scale, not lit or turned the way the body is now (Saturn's rings are not at their real tilt),
 and the same picture for every object of a kind. The poles, Barnard's Star with its trail, the Moon with its phase, the space probes
 and Andromeda's image keep their own marks. In the Sky view the deep-sky pictures are 18 dp (the regions 22 dp, the black hole 14 dp)
@@ -731,7 +745,7 @@ row is its speed on a logarithmic scale, 0.01 km/s (nothing) to 1,000 km/s (the 
 not change with the unit. The folded row "How these speeds add up" holds the old explanation of the reference frames word for word, plus
 a sentence about the long press and the lines. Total starts off, the others on, as before.
 
-*Search* has a field and, as you type, a list of what matches, at most 40 rows: the Sun, the Moon and the planets, the landmarks, the
+*Search* has a field and, as you type, a list of what matches, at most 40 rows: the Sun, the Moon and the planets, the landmarks (a star cluster by its other names too, and a catalogue name with or without its space, "m 44" or "m44"), the
 vectors, the 103 bright stars and the 74 giants ("Giant star in …"; "giant" with a constellation, as "giant cepheus", lists the giants in it), and the galaxies of the Space view. Each word you type must begin a word of the name, or of what it is (a
 star's constellation, so "orion" also lists Rigel and Betelgeuse, after the Orion Nebula); case and accents do not matter ("bootes"
 finds Boötes). A name with " · " in it is two names of one thing, and a name that is the whole query comes first, so "andromeda" finds the
@@ -1003,7 +1017,7 @@ Known simplifications:
 
 ## Status
 
-- The JVM suite passes all 889 tests, including astronomy, sensor math, clock and UI helpers.
+- The JVM suite passes all 904 tests, including astronomy, sensor math, clock and UI helpers.
 - The app targets Android 16 (API 36), as Google Play has required for new apps and updates since 31 August 2026, and builds against
   SDK 36 (`assembleDebug`); Android Lint reports no issues (`lintDebug`). The Android Gradle Plugin (8.7.3) was tested up to SDK 35 and
   warns about 36: that one warning is switched off in `gradle.properties`, with the reason, until the plugin is updated.

@@ -58,6 +58,7 @@ class SkyBackdrop(
     private val drawnX = FloatArray(Stars.all.size)
     private val drawnY = FloatArray(Stars.all.size)
     private val drawnR = FloatArray(Stars.all.size)
+    private var drawnCount = 0                  // the stars drawn in this frame's drawStars
     private val nameWidths = FloatArray(Stars.all.size)
     private var nameWidthsAt = 0f
     private val keyTicks = (0..3).map { k -> NumberText.format(StarDistanceColour.NEAR_LY * Math.pow(10.0, k.toDouble()), 0) + if (k == 3) " ly" else "" }
@@ -148,6 +149,7 @@ class SkyBackdrop(
             drawnStars[drawn] = i; drawnX[drawn] = p[0]; drawnY[drawn] = p[1]; drawnR[drawn] = r
             drawn++
         }
+        drawnCount = drawn
         paints.text.color = 0x8CC8D2FF.toInt()
         for (d in 0 until drawn) {
             val i = drawnStars[d]
@@ -162,6 +164,18 @@ class SkyBackdrop(
                 c.drawText(Stars.all[i].name, x, y, paints.text)
                 break
             }
+        }
+    }
+
+    /**
+     * Marks the pictures of the giant stars that this frame's [drawStars] drew as taken in [slots], so that a star cluster's or nebula's
+     * picture is not drawn over them ([LandmarkPlacing]). Call it only in a frame that drew the stars.
+     */
+    fun blockGiants(slots: PathTimeSlots) {
+        for (d in 0 until drawnCount) {
+            if (giantIcons[drawnStars[d]] == null) continue
+            val r = drawnR[d]
+            slots.block(drawnX[d] - r, drawnY[d] - r, drawnX[d] + r, drawnY[d] + r)
         }
     }
 
