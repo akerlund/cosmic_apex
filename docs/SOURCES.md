@@ -288,6 +288,32 @@ known to worse than 30 % (Almaaz, the Garnet Star, Rho Cassiopeiae, 47 Cygni, V5
 HR 2169); their cards give the size as the range the parallax allows, and for UU Aurigae, whose error is larger than its
 parallax, only the lower bound. The size is for the star the measurement is of: for Rigil Kent that is Alpha Centauri A.
 
+### Star clusters and nebulae
+
+`tools/make_sky_objects.py` also writes the star clusters and nebulae that can be seen with the naked eye; the rule that chooses them is
+in `tools/deep_sky.py`, with its offline tests in `tools/tests/test_deep_sky.py`. It was run on 2026-12-30. CDS in Strasbourg has had an
+IT security incident since early December (CDS's own page, cds.unistra.fr, updated 7 December), so every VizieR table came from the
+Harvard mirror (`https://vizier.cfa.harvard.edu`) and SIMBAD's answers from its mirror at IDIA (`https://simbad.idia.ac.za`); the tool
+writes the server that answered next to each answer. The tool stops when a table's number of rows, or the number of clusters the rule
+keeps, is not the one it expects.
+
+| What | Source | How it is used | Status |
+| --- | --- | --- | --- |
+| Which open clusters are bright enough | Kharchenko et al. 2009, A&A 504, 681 (VizieR J/A+A/504/681, `catalog`, 650 rows) | The integrated V = I(M.V) + DM(V); 137 clusters have V ≤ 6.0. The card says it agrees with other measurements to about 0.6 mag | Verified (the table's ReadMe) |
+| Whether a cluster shows as one | Kharchenko's members: Kharchenko et al. 2004, AN 325, 740 (J/AN/325/740, `csoca`, V < 7, 1,248 rows) and 2005, A&A 440, 403 (J/A+A/440/403, `stars`, V < 7, 178 rows) | The light left once the 1σ members (Pkin ≥ 0.61, Pph ≥ 0.61, Psp = 1) of V ≤ 6.0 are taken out must be V ≤ 6.0; or at least three Hipparcos stars of V ≤ 6.0 within 2 r50 whose parallax agrees (3σ + 0.3 mas), not drawn by the app, with a Poisson probability below 1 % in the field (the band of the same galactic latitude on both hemispheres, without the disc of 3 radii round the cluster, at least 0.25 stars) | Own rule, primary data |
+| Match, type and reliability | Hunt & Reffert 2024, A&A 686, A42, arXiv:2403.05143 (J/A+A/686/A42, `clusters`, 7,167 rows; the table also carries the 2023 columns CST and CMDCl50 of Hunt & Reffert 2023, A&A 673, A114) | Matched by the same name within max(0.5°, 2 r50), else by another name; one found by another name at another distance (outside 0.5–2 times Kharchenko's) is another group (Collinder 97). Kept when Type is "o" (bound; the paper's table 3) and CST ≥ 5 and CMDCl50 ≥ 0.5 (NGC 6530, the Lagoon's cluster, by hand). 121 matched, 89 pass, 88 after NGC 1746 (below) | Verified (the paper and the ReadMe) |
+| Position, distance, size, members and age | Hunt & Reffert 2024, as above | Position and dist50. The span: the parallax error with Gaia's systematic 0.010 mas added in quadrature (Vasiliev & Baumgardt 2021, MNRAS 505, 5978, arXiv:2102.09568: a lower limit of about 0.01 mas on the uncertainty of average parallaxes; Maíz Apellániz et al. 2021, A&A 649, A13, arXiv:2101.10206: 10.3 µas). The ring and the size row: r50J, "radius containing 50 % of members within the best fitting Jacobi radius", with NJ, the number of stars within it. The age: logAge16 to logAge84; below 6.5 at the 16th percentile, near the catalogue's floor of 6.4, only the upper end | Verified |
+| The Hyades | Perryman et al. 1998, A&A 331, 81 (J/A+A/331/81, `table2`, 282 rows) and Hipparcos (I/239) | Kharchenko lacks them. V 0.66: the Hipparcos V of the 134 members (Memb = 1) within 10 pc of the centre, summed. Aldebaran is not in Perryman's table; its card row uses the app's own Hipparcos distance | Verified |
+| Globular clusters | Harris 1996, AJ 112, 1487, 2010 edition (`https://physics.mcmaster.ca/~harris/mwgc.dat`) | Position, V_t and r_h. The eight with V_t ≤ 6.0: ω Cen 3.68, 47 Tuc 3.95, M22 5.10, NGC 6752 5.40, M4 5.63, M5 5.65, NGC 6397 5.73, M13 5.78 | Verified (the file) |
+| Their distances | Baumgardt's globular cluster database, version 4 (`https://people.smp.uq.edu.au/HolgerBaumgardt/globular/orbits_table.txt`), mostly from Baumgardt & Vasiliev 2021, MNRAS 505, 5957, arXiv:2105.09526 | R_sun and its error. That paper combines Gaia EDR3 parallaxes, kinematic distances, subdwarf fitting and HST counts; about 20 nearby clusters to 1 % or better, the methods agreeing to about 2 % | Verified |
+| Names and Messier numbers | SIMBAD (TAP) | Every NAME and M identifier of each object, asked by every spelling of its catalogue name. A title is "common name · catalogue name"; the 18 common names are a fixed table in `deep_sky.py`, each checked to be SIMBAD's NAME of that object (written out: "tet Car Cluster" → "Theta Carinae Cluster"). "Double Cluster" is not a SIMBAD name; the merged marker is "h and χ Persei · NGC 869 & NGC 884". Names after one star's catalogue number ("HIP 67014 Cluster") are not used. The 17 Messier numbers are checked both ways. The other names are search words | Verified |
+| The two nebulae | SIMBAD for the position; Hunt & Reffert 2024 for the clusters | The Lagoon Nebula (M8) and the Carina Nebula (NGC 3372). The card lists the reliable bound clusters within 1.0° of the cluster at the centre (NGC 6530, Trumpler 16) and within 25 % of its distance, which then have no markers of their own; the marker's magnitude is the brightest of them in Kharchenko's table (NGC 6530 4.90, Collinder 228 4.94). SIMBAD has no sizes for them, so they have no ring | Verified |
+| Decided by hand | | Melotte 22 (the Pleiades, written by hand as M45; its ring and size come from Hunt & Reffert); Collinder 70 (its light is Alnilam and Mintaka, which the app draws); NGC 1746 (SIMBAD's type for it is "err": not an object; Hunt & Reffert have two other clusters there) | Own |
+
+The result: 85 open-cluster markers and the Hyades, 8 globular clusters and 2 nebulae. The Sky view draws one of magnitude 4.0 or
+brighter at any zoom and a fainter one once zoomed in below 50°, as the stars; a picture that would overlap a giant star's, another
+landmark's or a brighter cluster's is left out (see docs/DESIGN.md).
+
 ### The galaxy, Andromeda, the Milky Way band
 
 | Item | In code | Source | Status |

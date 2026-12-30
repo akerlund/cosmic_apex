@@ -11,6 +11,17 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Tools: the naked-eye star clusters and nebulae
+
+- **Added:** `tools/make_sky_objects.py` also writes the star clusters and nebulae into `SkyObjectsData.kt`, by the rule in
+  `tools/deep_sky.py`: Kharchenko et al. 2009's integrated magnitudes, matched to Hunt & Reffert 2024 for the type, reliability,
+  distance, size and age; Kharchenko's members to tell a cluster from its bright stars; Perryman et al. 1998 for the Hyades; Harris
+  (2010 edition) and Baumgardt's database for the globular clusters; SIMBAD for the names and the Messier numbers, which are checked
+  both ways. It asks CDS first and its mirrors at Harvard (VizieR) and IDIA (SIMBAD) when CDS does not answer, and stops when a table's
+  number of rows or the number of clusters kept is not the one it expects. NGC 1746, which SIMBAD marks as not an object (type "err"), Collinder 70
+  and Melotte 22 (the Pleiades, written by hand) are left out by hand. The sources are in `docs/SOURCES.md`.
+- 21 new offline tool tests (131 in all).
+
 ### Space: no far-away arrows near the solar system
 
 - **Changed:** at the Earth, Planets and Stars stops the arrows that start far behind the scene are no longer drawn: "Towards Virgo",

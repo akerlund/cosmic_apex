@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Writes app/src/main/java/com/cosmicapex/astro/SkyObjectsData.kt: the giant stars that the Sky view adds to its bright stars, and the
-measured angular diameters and spectral types of all the stars it draws.
+Writes app/src/main/java/com/cosmicapex/astro/SkyObjectsData.kt: the giant stars that the Sky view adds to its bright stars, the
+measured angular diameters and spectral types of all the stars it draws, and the star clusters and nebulae seen with the naked eye (the rule
+and its sources are in tools/deep_sky.py).
 
 A giant here is a star that can be seen with the naked eye (V <= 6.0 in the Hipparcos Catalogue) and whose radius is at least 100 times
 the Sun's: its measured angular diameter times its distance. The sources, each a catalogue at VizieR (CDS, Strasbourg; when it does not
@@ -17,6 +18,17 @@ answer, its mirror at the Harvard-Smithsonian Center for Astrophysics), except t
   VI/42   Identification of a Constellation From Position (Roman 1987): the IAU boundaries, at equinox B1875.
   The IAU Working Group on Star Names' list of names (https://exopla.net/star-names/modern-iau-star-names/), by HIP number.
   The IAU's list of the 88 constellations, with abbreviations and genitives (https://www.iau.org/IAU/IAU/Astronomy-FAQs/Constellations.aspx).
+
+For the clusters and nebulae (tools/deep_sky.py):
+
+  J/A+A/504/681   Integrated magnitudes of 650 open clusters (Kharchenko et al. 2009): V = I(M.V) + DM(V).
+  J/AN/325/740, J/A+A/440/403   The COCD's stars (Kharchenko et al. 2004, 2005): each cluster's members with their probabilities, V < 7.
+  J/A+A/686/A42   Improving the open cluster census. III (Hunt & Reffert 2024): the clusters, their type, reliability, distance, ages and
+                  radii, among them r50J and the number of stars within the Jacobi radius.
+  J/A+A/331/81    The Hyades' members (Perryman et al. 1998), with their Hipparcos V from I/239.
+  Harris' catalogue of Milky Way globular clusters, 2010 edition (https://physics.mcmaster.ca/~harris/mwgc.dat): position, V_t, r_h.
+  Baumgardt's globular cluster database, version 4 (https://people.smp.uq.edu.au/HolgerBaumgardt/globular/orbits_table.txt): distances.
+  SIMBAD (TAP; CDS, else its mirror at IDIA): the clusters' and nebulae's identifiers, for the titles, the Messier numbers and the search.
 
 Which measurement of a star's diameter is used: only one with a published error (JMDC leaves the error out when a measurement is in
 doubt) and made in a band from U to K (in the thermal infrared, L to Q, a cool giant's dust shell and molecular layers are measured
@@ -37,6 +49,7 @@ import argparse, html, math, os, re, sys, urllib.error, urllib.parse, urllib.req
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from atomic import write_atomic
+import deep_sky
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, "..", "app", "src", "main", "java", "com", "cosmicapex", "astro")
@@ -44,6 +57,9 @@ VIZIER = ["https://vizier.cds.unistra.fr/viz-bin/asu-tsv", "https://vizier.cfa.h
 WGSN = "https://exopla.net/star-names/modern-iau-star-names/"
 IAU_CONSTELLATIONS = "https://www.iau.org/IAU/IAU/Astronomy-FAQs/Constellations.aspx"
 USER_AGENT = "cosmic-apex-tools/1.0 (catalogue download)"
+SIMBAD_TAP = ["https://simbad.cds.unistra.fr/simbad/sim-tap/sync", "https://simbad.idia.ac.za/simbad/sim-tap/sync"]
+HARRIS = "https://physics.mcmaster.ca/~harris/mwgc.dat"
+BAUMGARDT = "https://people.smp.uq.edu.au/HolgerBaumgardt/globular/orbits_table.txt"
 
 NAKED_EYE_V = 6.0              # the faintest star the Sky view adds
 GIANT_RSUN = 100.0             # the smallest radius, in solar radii, that makes a star a giant here
@@ -56,7 +72,10 @@ BAND_LETTERS = "UBVRIJHKLMNQ"
 OPTICAL_TO_K = range(1, 9)     # the band codes from U to K: in L, M, N and Q a cool giant's dust and molecules hide its surface
 
 # rows each source had on 2026-12-29; a different count stops the run unless --accept-changed-source
-EXPECTED_ROWS = {"hip97": 8789, "hip07": 23268, "jmdc": 2013, "bsc": 9110, "gcvs": 60894, "vi42": 357}
+EXPECTED_ROWS = {"hip97": 8789, "hip07": 23268, "jmdc": 2013, "bsc": 9110, "gcvs": 60894, "vi42": 357,
+                 "k09": 650, "csoca": 1248, "k05b": 178, "hr24": 7167, "perryman": 282, "hyades_hip": 134}
+# what the deep-sky rule gave on 2026-12-30 (PLAN_DEL2.md, version 3): a different count stops the run unless --accept-changed-source
+EXPECTED_DEEP_SKY = {"k09_bright": 137, "matched": 121, "kept": 88, "open": 86, "globular": 8, "nebula": 2}
 
 # JMDC bibcodes that are misspelt, checked by hand. "1997AJ....112.294D" (15 rows, carbon stars, each with a limb-darkened diameter) is
 # AJ volume 112, page 294, first author D: volume 112 is 1996's, and that page begins Dyck, van Belle & Benson 1996, "Angular Diameters
@@ -112,6 +131,40 @@ def download(urls, timeout=180):
         except (OSError, urllib.error.URLError, ValueError) as e:
             errors.append("%s: %s" % (u.split("?")[0], getattr(e, "reason", None) or e))
     raise SourceError("no server answered: " + "; ".join(errors))
+
+
+def download_post(urls, fields, timeout=180):
+    """The bytes of the first of [urls] that answers a POST of the form [fields]; raises SourceError listing every failure."""
+    data = urllib.parse.urlencode(fields).encode()
+    errors = []
+    for u in urls:
+        try:
+            req = urllib.request.Request(u, data=data, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read(), u
+        except (OSError, urllib.error.URLError, ValueError) as e:
+            errors.append("%s: %s" % (u, getattr(e, "reason", None) or e))
+    raise SourceError("no server answered: " + "; ".join(errors))
+
+
+def simbad(data_dir, name, adql, refresh):
+    """
+    SIMBAD's TSV answer to [adql], kept as [name].tsv with the query beside it ([name].adql): asked again when the query has changed (the
+    clusters kept by the rule are what is asked) or [refresh] is set. The server that answered is written to [name].from.
+    """
+    path = os.path.join(data_dir, name)
+    old = None
+    if os.path.exists(path + ".adql"):
+        with open(path + ".adql", encoding="utf-8") as f:
+            old = f.read()
+    if refresh or old != adql or not os.path.exists(path + ".tsv"):
+        raw, url = download_post(SIMBAD_TAP, {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "tsv", "QUERY": adql})
+        write_atomic(path + ".tsv", raw)
+        write_atomic(path + ".adql", adql.encode("utf-8"))
+        write_atomic(path + ".from", url.encode("utf-8"))
+        print("asked SIMBAD at %s for %s (%d bytes)" % (url, name, len(raw)))
+    with open(path + ".tsv", "rb") as f:
+        return f.read().decode("utf-8", errors="replace")
 
 
 def cached(data_dir, name, urls, refresh):
@@ -425,7 +478,13 @@ def load(data_dir, refresh, accept):
     """All the sources, parsed and counted."""
     def viz(name, source, columns, constraints=()):
         q = vizier_query(source, columns, constraints)
-        rows = vizier_rows(cached(data_dir, name + ".tsv", [u + "?" + q for u in VIZIER], refresh), columns)
+        urls = [u + "?" + q for u in VIZIER]
+        try:
+            rows = vizier_rows(cached(data_dir, name + ".tsv", urls, refresh), columns)
+        except SourceError as e:
+            # a mirror sometimes answers with an empty table: ask once more before giving up
+            print("%s: %s; downloading it again" % (name, e))
+            rows = vizier_rows(cached(data_dir, name + ".tsv", urls, True), columns)
         check_count(name, rows, accept)
         return rows
     src = {
@@ -438,7 +497,37 @@ def load(data_dir, refresh, accept):
     }
     src["wgsn"] = wgsn_names(cached(data_dir, "wgsn.html", [WGSN], refresh))
     src["iau"] = iau_constellations(cached(data_dir, "iau_constellations.html", [IAU_CONSTELLATIONS], refresh))
+    # the clusters and nebulae
+    src["k09"] = viz("k09", "J/A+A/504/681/catalog", ["COCD", "Name", "Dist", "DM(V)", "I(M.V)", "_RA.icrs", "_DE.icrs"])
+    src["csoca"] = viz("csoca", "J/AN/325/740/csoca", ["Seq", "HIP", "Vmag", "Pkin", "Pph", "Psp"], [("Vmag", "<7")])
+    src["k05b"] = viz("k05b", "J/A+A/440/403/stars", ["Cluster", "HIP", "Vmag", "Pkin", "Pph", "Psp"], [("Vmag", "<7")])
+    src["hr24"] = viz("hr24", "J/A+A/686/A42/clusters", ["Name", "AllNames", "Type", "CST", "RA_ICRS", "DE_ICRS", "r50", "Plx", "e_Plx",
+                                                          "dist50", "CMDCl50", "logAge16", "logAge84", "r50J", "r50Jpc", "NJ",
+                                                          "_RA.icrs", "_DE.icrs"])
+    src["perryman"] = viz("perryman", "J/A+A/331/81/table2", ["HIP", "Dist", "Memb"])
+    hy = deep_sky.hyades_members(src["perryman"])
+    src["hyades_hip"] = viz("hyades_hip", "I/239/hip_main", ["HIP", "Vmag"], [("HIP", ",".join(str(h) for h in hy))])
+    src["harris"] = cached(data_dir, "mwgc.dat", [HARRIS], refresh)
+    src["baumgardt"] = cached(data_dir, "orbits_table.txt", [BAUMGARDT], refresh)
     return src
+
+
+def deep_sky_sources(src, data_dir, refresh):
+    """The parsed sources of the deep-sky objects, SIMBAD's answers apart (deep_sky.build asks for them once it knows the clusters)."""
+    members = {}
+    for name, key in (("csoca", "Seq"), ("k05b", "Cluster")):
+        for r in src[name]:
+            if r["Vmag"]:
+                members.setdefault(int(r[key]), []).append((float(r["Vmag"]), num(r["Pkin"]) or 0.0, num(r["Pph"]) or 0.0,
+                                                            int(r["Psp"]) if r["Psp"] else 0))
+    vmag = {int(r["HIP"]): float(r["Vmag"]) for r in src["hyades_hip"] if r["Vmag"]}
+
+    def fetch(names):
+        ids, nm = deep_sky.simbad_queries(names)
+        return deep_sky.simbad_objects(deep_sky.simbad_tsv(simbad(data_dir, "simbad_ids", ids, refresh)),
+                                       deep_sky.simbad_tsv(simbad(data_dir, "simbad_names", nm, refresh)))
+    return {"k09": src["k09"], "members": members, "hr24": src["hr24"], "hyades_v": deep_sky.hyades_v(src["perryman"], vmag),
+            "harris": deep_sky.harris(src["harris"]), "baumgardt": deep_sky.baumgardt(src["baumgardt"]), "simbad": fetch}
 
 
 def build(src, app):
@@ -572,10 +661,21 @@ def build(src, app):
     dup = sorted({x for x in names if names.count(x) > 1})
     if dup:
         raise SourceError("names used twice: %s" % dup)
-    return giants, per_star, report, (bounds, names_of)
+    return giants, per_star, report, (bounds, names_of, stars, genitives)
 
 
-def kotlin(giants, per_star, app):
+def naked_eye_stars(stars):
+    """The Hipparcos stars with V <= NAKED_EYE_V and a parallax, as tools/deep_sky.py takes them."""
+    out = []
+    for h, s in stars.items():
+        if s["v"] > NAKED_EYE_V or s["plx"] is None:
+            continue
+        v = deep_sky.vec(s["ra"], s["dec"])
+        out.append({"hip": h, "v": s["v"], "vec": v, "b": deep_sky.galactic_b(v), "plx": s["plx"][0], "eplx": s["plx"][1]})
+    return out
+
+
+def kotlin(giants, per_star, app, deep=None):
     out = ["package com.cosmicapex.astro\n",
            "// GENERATED by tools/make_sky_objects.py. Do not edit by hand: change the script and run it again.",
            "// Giants: Hipparcos stars with V <= %.1f (ESA 1997, VizieR I/239) whose radius is at least %.0f solar radii: the angular diameter"
@@ -596,8 +696,10 @@ def kotlin(giants, per_star, app):
            " * Leeuwen 2007.",
            " */",
            "class GiantStar(val hip: Int, val name: String, val raDeg: Double, val decDeg: Double, val vmag: Double, val constellation: String,",
-           "                val plxMas: Double, val errMas: Double, val esa1997: Boolean)\n",
-           "internal object SkyObjectsData {",
+           "                val plxMas: Double, val errMas: Double, val esa1997: Boolean)\n"]
+    if deep is not None:
+        out += deep_sky.KOTLIN_CLASSES
+    out += ["internal object SkyObjectsData {",
            "    val GIANTS: List<GiantStar> = listOf("]
     for g in giants:
         out.append("        GiantStar(%d, %s, %.4f, %.4f, %.2f, %s, %r, %r, %s),"
@@ -617,8 +719,21 @@ def kotlin(giants, per_star, app):
         if per_star[h]["sptype"]:
             out.append("        %d to %s," % (h, kt(per_star[h]["sptype"])))
     out.append("    )")
+    if deep is not None:
+        out += deep_sky.kotlin(*deep)
     out.append("}")
     return "\n".join(out) + "\n"
+
+
+def check_deep_sky(decided, opens, globs, nebulae, accept):
+    got = {"k09_bright": len(decided), "matched": sum(1 for o in decided if o["hunt"] is not None),
+           "kept": sum(1 for o in decided if o["keep"]), "open": len(opens), "globular": len(globs), "nebula": len(nebulae)}
+    for k, want in EXPECTED_DEEP_SKY.items():
+        if got[k] != want:
+            msg = "the deep-sky rule gives %d %s, %d expected" % (got[k], k, want)
+            if not accept:
+                raise SourceError(msg + ". Check the report, then run again with --accept-changed-source and update EXPECTED_DEEP_SKY")
+            print("WARNING, accepted: " + msg)
 
 
 def main(argv=None):
@@ -632,9 +747,13 @@ def main(argv=None):
     try:
         src = load(args.data, args.refresh, args.accept_changed_source)
         app = app_stars(args.starfacts)
-        giants, per_star, report, _ = build(src, app)
-        text = kotlin(giants, per_star, app)
-    except (SourceError, ValueError) as e:
+        giants, per_star, report, (_, _, stars, genitives) = build(src, app)
+        drawn = {h for _, h in app} | {g["hip"] for g in giants}
+        decided, opens, globs, nebulae, pleiades = deep_sky.build(deep_sky_sources(src, args.data, args.refresh),
+                                                                  naked_eye_stars(stars), drawn, genitives, report)
+        check_deep_sky(decided, opens, globs, nebulae, args.accept_changed_source)
+        text = kotlin(giants, per_star, app, (opens, globs, nebulae, pleiades))
+    except (SourceError, ValueError, deep_sky.DeepSkyError) as e:
         print("error: %s. Nothing was written." % e, file=sys.stderr)
         return 1
     for line in report:
@@ -645,6 +764,9 @@ def main(argv=None):
         print("  %-22s HIP %6d  V %.2f  %-18s %-10s R %5.0f  plx %.2f ± %.2f%s  %s %.2f±%.2f mas %s %s %s  [%s]"
               % (g["name"], g["hip"], g["v"], g["con"], g["colour"], g["radius"], g["plx"], g["eplx"], " (1997)" if g["esa1997"] else "",
                  "LD" if d["ld"] else "UD", d["mas"], d["err"], d["method"], d["band"] or "-", d["bibcode"] or "-", g["how"]))
+    print("%d open clusters, %d globular clusters, %d nebulae:" % (len(opens), len(globs), len(nebulae)))
+    for o in opens + globs + nebulae:
+        print("  %-8s %-48s V %5.2f  search: %s" % (o["id"], o["title"], o.get("v", o.get("vt")), "; ".join(o["aliases"])))
     write_atomic(args.out, text)
     print("wrote %s" % os.path.normpath(args.out))
     return 0

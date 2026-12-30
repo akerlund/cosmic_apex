@@ -21,6 +21,29 @@ class StarDiameter(val mas: Double, val errMas: Double, val limbDarkened: Boolea
 class GiantStar(val hip: Int, val name: String, val raDeg: Double, val decDeg: Double, val vmag: Double, val constellation: String,
                 val plxMas: Double, val errMas: Double, val esa1997: Boolean)
 
+/**
+ * An open cluster seen with the naked eye: its id, title ("common name · catalogue name") and other names for the search; the J2000
+ * position of its densest point and its integrated V (Kharchenko et al. 2009, or the Hyades' members summed when [hyades]); from Hunt &
+ * Reffert 2024: the distance in pc with its span (the parallax error with Gaia's systematic 0.010 mas), r50J (degrees and pc: half of
+ * the [nJ] stars within the Jacobi radius lie inside it), the 16th and 84th percentiles of log10 of its age, and its name there.
+ */
+class OpenCluster(val id: String, val title: String, val aliases: List<String>, val raDeg: Double, val decDeg: Double, val vmag: Double,
+                  val hyades: Boolean, val distPc: Double, val distLoPc: Double, val distHiPc: Double, val r50JDeg: Double, val r50JPc: Double,
+                  val nJ: Int, val logAge16: Double, val logAge84: Double, val hunt: String)
+
+/** A globular cluster: J2000 position, V_t, r_h in arcmin (Harris, 2010 edition) and distance in kpc with its error (Baumgardt). */
+class GlobularCluster(val id: String, val title: String, val aliases: List<String>, val raDeg: Double, val decDeg: Double, val vt: Double,
+                      val distKpc: Double, val errKpc: Double, val rhArcmin: Double)
+
+/**
+ * A nebula with the clusters in it: its SIMBAD position, the integrated V of its brightest cluster in Kharchenko et al. 2009, the distance
+ * of the cluster at its centre (Hunt & Reffert 2024) with its span, and the clusters within 1.0° and 25 % of that distance. [hii]: SIMBAD's
+ * type is HII.
+ */
+class NebulaWithClusters(val id: String, val title: String, val aliases: List<String>, val raDeg: Double, val decDeg: Double, val vmag: Double,
+                         val brightest: String, val distPc: Double, val distLoPc: Double, val distHiPc: Double, val centre: String,
+                         val clusters: List<String>, val hii: Boolean)
+
 internal object SkyObjectsData {
     val GIANTS: List<GiantStar> = listOf(
         GiantStar(25985, "Arneb", 83.1826, -17.8223, 2.58, "Lepus", 1.47, 0.14, false),
@@ -432,4 +455,116 @@ internal object SkyObjectsData {
         117863 to "G2 0e",
         117887 to "M5III",
     )
+
+    /** The open clusters seen with the naked eye (see tools/deep_sky.py), the brightest first; the Hyades last. */
+    val OPEN_CLUSTERS: List<OpenCluster> = listOf(
+        OpenCluster("collinder135", "Collinder 135", listOf(), 109.40560, -36.92090, 2.30, false, 295.9, 294.9, 296.9, 0.64877, 3.3503, 195, 7.224, 7.730, "Collinder 135"),
+        OpenCluster("ngc1980", "NGC 1980", listOf("Lower Sword"), 83.80061, -5.92125, 2.64, false, 378.3, 376.8, 379.8, 0.31985, 2.1117, 363, 6.634, 6.993, "NGC 1980"),
+        OpenCluster("m7", "Ptolemy's Cluster · M7", listOf("NGC 6475"), 268.47604, -34.82831, 2.88, false, 276.0, 275.2, 276.8, 0.78027, 3.7587, 1416, 8.046, 8.524, "NGC 6475"),
+        OpenCluster("melotte20", "Alpha Persei Cluster · Melotte 20", listOf("Alpha Per Cluster", "alf Per Cluster"), 51.33178, 49.11877, 3.03, false, 173.6, 173.2, 173.9, 1.41246, 4.2800, 738, 7.477, 7.972, "Melotte 20"),
+        OpenCluster("collinder69", "Lambda Orionis Cluster · Collinder 69", listOf("lam Ori Cluster", "lam Ori Group", "Lambda Orionis Group", "lambda Ori Association", "Lambda Orionis Association", "lambda Ori Cluster"), 83.81417, 9.88806, 3.05, false, 393.8, 392.2, 395.4, 0.74363, 5.1110, 721, 6.532, 6.847, "Collinder 69"),
+        OpenCluster("ic2602", "Theta Carinae Cluster · IC 2602", listOf("THETA CAR Cluster", "tet Car Cluster"), 160.97327, -64.39328, 3.14, false, 150.6, 150.3, 150.8, 1.31525, 3.4566, 440, 7.180, 7.677, "IC 2602"),
+        OpenCluster("platais8", "Platais 8", listOf("HIP 45080 Cluster", "a Car Cluster"), 136.89498, -59.30888, 3.19, false, 133.6, 133.3, 133.9, 1.07831, 2.5145, 83, 7.219, 7.828, "Platais 8"),
+        OpenCluster("melotte111", "Coma Star Cluster · Melotte 111", listOf("Coma Ber Cluster", "Coma Berenices Cluster"), 186.01726, 26.42271, 3.21, false, 85.3, 85.0, 85.5, 1.92163, 2.8603, 94, 8.621, 9.036, "Melotte 111"),
+        OpenCluster("ngc869", "h and χ Persei · NGC 869 & NGC 884", listOf("h Per Cluster", "h Persei Cluster", "chi Per Cluster", "Chi Persei Cluster", "khi Per Cluster", "NGC 869/884", "h and chi Per", "h and Chi Persei", "h+chi Per"), 34.76551, 57.14012, 3.22, false, 2279.6, 2224.3, 2337.8, 0.07454, 2.9659, 403, 7.101, 7.461, "NGC 869"),
+        OpenCluster("ic2391", "Omicron Velorum Cluster · IC 2391", listOf("omi Vel Cluster"), 130.26033, -53.04180, 3.30, false, 150.2, 149.9, 150.5, 0.75658, 1.9834, 316, 7.159, 7.677, "IC 2391"),
+        OpenCluster("m44", "Praesepe · M44", listOf("NGC 2632", "Beehive", "Praesepe Cluster"), 130.08827, 19.66593, 3.60, false, 183.5, 183.1, 183.9, 1.23252, 3.9478, 1224, 8.305, 8.793, "NGC 2632"),
+        OpenCluster("ngc2451a", "NGC 2451A", listOf("Puppis Moving Group"), 115.97079, -38.24082, 3.65, false, 190.1, 189.7, 190.5, 0.99536, 3.3025, 362, 7.120, 7.688, "NGC 2451A"),
+        OpenCluster("ngc3532", "NGC 3532", listOf(), 166.39363, -58.69381, 3.66, false, 471.9, 469.6, 474.2, 0.49820, 4.1033, 3411, 8.161, 8.659, "NGC 3532"),
+        OpenCluster("ngc2516", "NGC 2516", listOf(), 119.52154, -60.79295, 3.72, false, 407.1, 405.4, 408.8, 0.66255, 4.7077, 3693, 7.863, 8.402, "NGC 2516"),
+        OpenCluster("ascc79", "ASCC 79", listOf(), 229.36724, -61.07480, 4.09, false, 816.4, 809.3, 823.6, 0.26019, 3.7073, 163, 6.564, 6.857, "ASCC 79"),
+        OpenCluster("vdberghhagen99", "vdBergh-Hagen 99", listOf("BH 99", "VDBH 99"), 159.55389, -59.10927, 4.16, false, 440.2, 438.1, 442.3, 0.39571, 3.0404, 630, 7.410, 7.942, "BH 99"),
+        OpenCluster("ngc3114", "NGC 3114", listOf(), 150.56564, -60.00723, 4.24, false, 986.5, 976.5, 996.8, 0.30942, 5.3278, 1611, 8.006, 8.458, "NGC 3114"),
+        OpenCluster("ngc2264", "Christmas Tree Cluster · NGC 2264", listOf("XMAS TREE CL"), 100.22708, 9.87545, 4.26, false, 700.4, 695.1, 705.8, 0.12032, 1.4708, 224, 6.553, 6.821, "NGC 2264"),
+        OpenCluster("vdberghhagen23", "vdBergh-Hagen 23", listOf("BH 23", "VDBH 23"), 123.44779, -36.35626, 4.26, false, 427.5, 425.4, 429.5, 0.28223, 2.1056, 117, 6.731, 7.154, "BH 23"),
+        OpenCluster("ngc2232", "NGC 2232", listOf(), 96.97757, -4.77169, 4.31, false, 318.0, 316.9, 319.2, 0.48284, 2.6802, 257, 6.883, 7.352, "NGC 2232"),
+        OpenCluster("collinder140", "Collinder 140", listOf(), 110.80244, -32.01161, 4.32, false, 376.2, 374.5, 377.9, 0.44079, 2.8943, 159, 6.978, 7.475, "Collinder 140"),
+        OpenCluster("platais9", "Platais 9", listOf("HIP 45189 Cluster"), 138.32084, -43.55763, 4.48, false, 185.3, 184.3, 186.2, 0.95883, 3.1005, 104, 7.310, 7.821, "Platais 9"),
+        OpenCluster("ngc4755", "Jewel Box · NGC 4755", listOf("Herschel's Jewel Box", "kap Cru Cluster", "Kappa Crucis Cluster"), 193.41382, -60.37098, 4.54, false, 1978.4, 1937.1, 2021.5, 0.06522, 2.2521, 724, 7.159, 7.520, "NGC 4755"),
+        OpenCluster("ascc21", "ASCC 21", listOf(), 82.21203, 3.60659, 4.59, false, 340.7, 339.5, 342.0, 0.37667, 2.2401, 93, 6.659, 7.001, "ASCC 21"),
+        OpenCluster("ngc6231", "NGC 6231", listOf(), 253.57099, -41.83644, 4.73, false, 1553.4, 1527.9, 1579.7, 0.08202, 2.2238, 646, 6.508, 6.734, "NGC 6231"),
+        OpenCluster("platais10", "Platais 10", listOf("HIP 67014 Cluster"), 205.27921, -59.15641, 4.74, false, 238.7, 237.9, 239.5, 0.59917, 2.4965, 58, 7.822, 8.345, "Platais 10"),
+        OpenCluster("m47", "M47", listOf("NGC 2422"), 114.16912, -14.49266, 4.78, false, 468.3, 466.0, 470.6, 0.36412, 2.9760, 1100, 7.800, 8.292, "NGC 2422"),
+        OpenCluster("platais12", "Platais 12", listOf("HIP 67740 Cluster"), 207.91954, -63.45380, 4.81, false, 444.3, 442.1, 446.6, 0.52843, 4.0980, 147, 7.915, 8.405, "Platais 12"),
+        OpenCluster("alessi9", "Alessi 9", listOf(), 265.64232, -46.74397, 4.81, false, 208.4, 207.7, 209.1, 0.84718, 3.0815, 149, 8.381, 8.838, "Alessi 9"),
+        OpenCluster("m39", "M39", listOf("NGC 7092", "Theia 517"), 322.83056, 48.34922, 4.85, false, 295.9, 294.9, 296.9, 0.80192, 4.1413, 284, 7.824, 8.346, "Theia 517"),
+        OpenCluster("stock2", "Stock 2", listOf(), 33.84990, 59.57707, 4.86, false, 370.2, 368.8, 371.7, 0.98489, 6.3650, 2662, 8.208, 8.658, "Stock 2"),
+        OpenCluster("ic2395", "IC 2395", listOf(), 130.62047, -48.13423, 4.89, false, 695.7, 690.6, 700.9, 0.25267, 3.0679, 667, 6.628, 6.994, "IC 2395"),
+        OpenCluster("m41", "M41", listOf("NGC 2287"), 101.49516, -20.70304, 4.92, false, 715.1, 709.7, 720.4, 0.33385, 4.1665, 936, 7.986, 8.454, "NGC 2287"),
+        OpenCluster("ascc19", "ASCC 19", listOf(), 81.97812, -1.85602, 5.02, false, 352.1, 350.7, 353.4, 0.32721, 2.0107, 61, 6.672, 7.045, "ASCC 19"),
+        OpenCluster("ic1396", "IC 1396", listOf(), 324.75304, 57.49390, 5.04, false, 905.7, 897.0, 914.5, 0.22330, 3.5298, 692, 6.416, 6.618, "IC 1396"),
+        OpenCluster("trumpler10", "Trumpler 10", listOf(), 131.93681, -42.53383, 5.05, false, 428.1, 426.2, 430.1, 0.67737, 5.0618, 768, 7.280, 7.791, "Trumpler 10"),
+        OpenCluster("vdberghhagen164", "vdBergh-Hagen 164", listOf("BH 164", "VDBH 164"), 222.32394, -66.39245, 5.05, false, 412.2, 410.3, 414.2, 0.46854, 3.3711, 474, 7.037, 7.519, "BH 164"),
+        OpenCluster("ic4665", "IC 4665", listOf(), 266.53245, 5.63478, 5.07, false, 343.3, 341.8, 344.9, 0.49330, 2.9562, 278, 7.263, 7.723, "IC 4665"),
+        OpenCluster("ic4756", "IC 4756", listOf(), 279.62746, 5.43711, 5.09, false, 466.8, 464.5, 469.1, 0.52455, 4.2733, 670, 8.744, 9.127, "IC 4756"),
+        OpenCluster("ascc20", "ASCC 20", listOf("HR 1833 Cluster"), 82.19356, 1.72130, 5.11, false, 361.2, 359.6, 362.8, 0.58610, 3.6951, 163, 6.858, 7.281, "ASCC 20"),
+        OpenCluster("m35", "M35", listOf("NGC 2168"), 92.28380, 24.32623, 5.12, false, 838.5, 831.3, 845.9, 0.26848, 3.9292, 1603, 8.002, 8.414, "NGC 2168"),
+        OpenCluster("ngc6633", "NGC 6633", listOf(), 276.80547, 6.55921, 5.15, false, 389.5, 387.9, 391.2, 0.50544, 3.4364, 459, 8.478, 8.902, "NGC 6633"),
+        OpenCluster("vdberghhagen121", "vdBergh-Hagen 121", listOf("IC 2944", "Collinder 249"), 174.59930, -63.38076, 5.18, false, 2362.7, 2301.5, 2427.3, 0.04604, 1.8985, 25, 6.429, 6.691, "IC 2944"),
+        OpenCluster("m6", "Butterfly Cluster · M6", listOf("NGC 6405"), 265.06726, -32.22803, 5.24, false, 451.9, 449.7, 454.0, 0.28389, 2.2390, 899, 7.478, 7.959, "NGC 6405"),
+        OpenCluster("collinder106", "Collinder 106", listOf(), 99.29526, 6.05024, 5.26, false, 1429.1, 1406.0, 1453.1, 0.09997, 2.4936, 125, 6.805, 7.158, "Collinder 106"),
+        OpenCluster("blanco1", "Zeta Sculptoris Cluster · Blanco 1", listOf("dze Scl Cluster", "zet Scl Cluster"), 0.91489, -30.01063, 5.27, false, 234.4, 233.8, 235.0, 0.72612, 2.9706, 710, 7.951, 8.569, "Blanco 1"),
+        OpenCluster("ngc2546", "NGC 2546", listOf(), 123.01516, -37.64264, 5.27, false, 909.0, 900.3, 917.9, 0.30875, 4.8987, 441, 8.013, 8.458, "NGC 2546"),
+        OpenCluster("ngc3293", "NGC 3293", listOf(), 158.96652, -58.23875, 5.32, false, 2330.3, 2272.4, 2391.2, 0.04996, 2.0319, 322, 6.986, 7.352, "NGC 3293"),
+        OpenCluster("m48", "M48", listOf("NGC 2548"), 123.45483, -5.76969, 5.33, false, 747.1, 741.1, 753.1, 0.38520, 5.0227, 719, 8.376, 8.827, "NGC 2548"),
+        OpenCluster("ngc3766", "NGC 3766", listOf(), 174.07150, -61.60586, 5.34, false, 1939.0, 1899.0, 1980.7, 0.09131, 3.0900, 766, 7.460, 7.860, "NGC 3766"),
+        OpenCluster("alessi5", "Alessi 5", listOf(), 160.90230, -61.11151, 5.34, false, 391.8, 390.1, 393.5, 0.39414, 2.6954, 563, 7.527, 7.984, "Alessi 5"),
+        OpenCluster("ngc6871", "NGC 6871", listOf(), 301.48995, 35.77558, 5.35, false, 1843.3, 1807.6, 1880.5, 0.16610, 5.3438, 347, 6.709, 7.039, "NGC 6871"),
+        OpenCluster("ngc752", "NGC 752", listOf(), 29.16001, 37.79277, 5.35, false, 433.6, 431.7, 435.6, 0.40534, 3.0679, 310, 8.970, 9.368, "NGC 752"),
+        OpenCluster("ascc105", "ASCC 105", listOf(), 295.47160, 27.38610, 5.38, false, 553.4, 550.0, 556.8, 0.33885, 3.2726, 126, 7.720, 8.221, "ASCC 105"),
+        OpenCluster("ngc6087", "NGC 6087", listOf("S NORMA CL"), 244.68307, -57.91407, 5.40, false, 938.1, 928.7, 947.7, 0.23412, 3.8332, 358, 7.749, 8.170, "NGC 6087"),
+        OpenCluster("ngc2547", "NGC 2547", listOf(), 122.53353, -49.19469, 5.41, false, 382.4, 380.8, 383.9, 0.35243, 2.3521, 539, 7.096, 7.615, "NGC 2547"),
+        OpenCluster("ngc5045", "NGC 5045", listOf(), 198.72344, -63.57198, 5.46, false, 1906.7, 1867.2, 1947.9, 0.10460, 3.4809, 36, 7.065, 7.558, "NGC 5045"),
+        OpenCluster("m25", "M25", listOf("IC 4725"), 277.94249, -19.13082, 5.46, false, 644.9, 640.6, 649.3, 0.30586, 3.4429, 715, 7.750, 8.123, "IC 4725"),
+        OpenCluster("ngc2244", "NGC 2244", listOf(), 97.98531, 4.92671, 5.47, false, 1415.2, 1392.7, 1438.5, 0.10510, 2.5961, 360, 6.482, 6.727, "NGC 2244"),
+        OpenCluster("m23", "M23", listOf("NGC 6494"), 269.23196, -18.99911, 5.49, false, 713.4, 708.2, 718.7, 0.33660, 4.1912, 1120, 8.149, 8.530, "NGC 6494"),
+        OpenCluster("ascc58", "ASCC 58", listOf(), 153.70570, -55.02032, 5.51, false, 471.4, 469.1, 473.8, 0.44931, 3.6971, 182, 7.481, 8.022, "ASCC 58"),
+        OpenCluster("ascc88", "ASCC 88", listOf(), 256.85062, -35.55640, 5.54, false, 872.9, 864.7, 881.3, 0.18557, 2.8273, 96, 7.884, 8.252, "ASCC 88"),
+        OpenCluster("feinstein1", "Feinstein 1", listOf(), 166.29365, -59.72939, 5.57, false, 2383.3, 2322.7, 2447.1, 0.13027, 5.4186, 191, 7.166, 7.566, "Feinstein 1"),
+        OpenCluster("ruprecht147", "Ruprecht 147", listOf("NGC 6774"), 289.14079, -16.26873, 5.63, false, 302.7, 301.6, 303.8, 0.54452, 2.8767, 187, 8.755, 9.117, "Ruprecht 147"),
+        OpenCluster("ascc86", "ASCC 86", listOf("Alessi-Teutsch 12", "Cl Alessi-Teutsch 12"), 255.41147, -59.00760, 5.63, false, 596.1, 592.0, 600.3, 0.22531, 2.3441, 43, 7.807, 8.277, "Alessi-Teutsch 12"),
+        OpenCluster("ngc6281", "NGC 6281", listOf(), 256.18879, -37.94066, 5.64, false, 520.8, 518.0, 523.6, 0.29573, 2.6880, 714, 8.222, 8.690, "NGC 6281"),
+        OpenCluster("stock10", "Stock 10", listOf(), 84.74161, 37.80837, 5.65, false, 353.5, 352.0, 355.1, 0.60583, 3.7384, 265, 7.867, 8.379, "Stock 10"),
+        OpenCluster("ngc6025", "NGC 6025", listOf(), 240.79321, -60.43211, 5.68, false, 759.9, 753.8, 766.1, 0.27498, 3.6470, 529, 7.852, 8.304, "NGC 6025"),
+        OpenCluster("ascc127", "ASCC 127", listOf(), 347.30205, 65.18292, 5.69, false, 374.2, 372.7, 375.7, 0.39400, 2.5732, 112, 6.848, 7.284, "ASCC 127"),
+        OpenCluster("ascc11", "ASCC 11", listOf(), 53.05042, 44.84078, 5.72, false, 825.9, 818.6, 833.4, 0.23111, 3.3316, 315, 8.174, 8.587, "ASCC 11"),
+        OpenCluster("m34", "M34", listOf("NGC 1039"), 40.54817, 42.72210, 5.74, false, 489.7, 487.2, 492.3, 0.38282, 3.2722, 1068, 7.855, 8.367, "NGC 1039"),
+        OpenCluster("ascc97", "ASCC 97", listOf("Alessi 40"), 279.27072, -19.16820, 5.78, false, 563.7, 560.3, 567.1, 0.38755, 3.8129, 274, 7.875, 8.278, "Alessi 40"),
+        OpenCluster("collinder350", "Collinder 350", listOf(), 267.06498, 1.41762, 5.78, false, 365.7, 364.1, 367.3, 0.59215, 3.7796, 183, 8.164, 8.569, "Collinder 350"),
+        OpenCluster("alessi19", "Alessi 19", listOf(), 274.53415, 11.89738, 5.78, false, 574.6, 570.8, 578.3, 0.27957, 2.8035, 64, 7.290, 7.762, "Alessi 19"),
+        OpenCluster("turner9", "Turner 9", listOf("SU Cygni Cluster"), 296.18239, 29.49767, 5.79, false, 1718.9, 1685.0, 1754.2, 0.14164, 4.2493, 113, 8.620, 8.984, "Turner 9"),
+        OpenCluster("ngc7160", "NGC 7160", listOf(), 328.45567, 62.57924, 5.82, false, 894.9, 886.3, 903.7, 0.19368, 3.0250, 144, 6.778, 7.115, "NGC 7160"),
+        OpenCluster("ngc6067", "NGC 6067", listOf(), 243.29517, -54.23182, 5.85, false, 1957.2, 1916.2, 1999.9, 0.08983, 3.0685, 1149, 7.766, 8.142, "NGC 6067"),
+        OpenCluster("haffner13", "Haffner 13", listOf(), 115.13910, -30.01793, 5.86, false, 552.5, 549.2, 555.8, 0.41161, 3.9692, 566, 6.869, 7.355, "Haffner 13"),
+        OpenCluster("ngc5822", "NGC 5822", listOf(), 226.07017, -54.35648, 5.87, false, 808.3, 801.5, 815.2, 0.29621, 4.1789, 782, 8.851, 9.226, "NGC 5822"),
+        OpenCluster("ngc6124", "NGC 6124", listOf(), 246.29577, -40.67280, 5.89, false, 612.1, 608.3, 616.0, 0.35602, 3.8037, 1659, 7.700, 8.118, "NGC 6124"),
+        OpenCluster("m93", "M93", listOf("NGC 2447"), 116.13459, -23.84888, 5.96, false, 970.9, 961.1, 980.9, 0.19637, 3.3277, 1042, 8.654, 9.075, "NGC 2447"),
+        OpenCluster("ngc5281", "NGC 5281", listOf(), 206.59842, -62.91610, 5.97, false, 1471.9, 1448.9, 1495.6, 0.09056, 2.3264, 202, 7.752, 8.167, "NGC 5281"),
+        OpenCluster("ascc113", "ASCC 113", listOf(), 317.96259, 38.54532, 5.98, false, 557.4, 554.2, 560.7, 0.53805, 5.2347, 403, 7.997, 8.486, "ASCC 113"),
+        OpenCluster("alessi12", "Alessi 12", listOf(), 310.87080, 23.53849, 5.99, false, 538.9, 535.6, 542.1, 0.53898, 5.0691, 340, 7.831, 8.374, "Alessi 12"),
+        OpenCluster("ascc85", "ASCC 85", listOf(), 251.92431, -45.57209, 6.00, false, 852.5, 844.7, 860.5, 0.28838, 4.2909, 164, 7.881, 8.305, "ASCC 85"),
+        OpenCluster("melotte25", "Hyades · Melotte 25", listOf("Hyades Cluster"), 66.70816, 16.08093, 0.66, true, 47.2, 47.0, 47.4, 4.94187, 4.0804, 569, 8.549, 8.996, "Melotte 25"),
+    )
+
+    /** The globular clusters with V_t <= 6 in Harris (2010 edition), distances from Baumgardt's database (version 4). */
+    val GLOBULARS: List<GlobularCluster> = listOf(
+        GlobularCluster("ngc104", "47 Tucanae Cluster · NGC 104", listOf("47 Tuc", "47 Tucanae", "47 Tuc Cluster"), 6.02363, -72.08128, 3.95, 4.52, 0.03, 3.17),
+        GlobularCluster("ngc5139", "Omega Centauri Cluster · NGC 5139", listOf("omega Cen", "ome Cen Cluster"), 201.69683, -47.47958, 3.68, 5.43, 0.05, 5.00),
+        GlobularCluster("m4", "M4", listOf(), 245.89675, -26.52575, 5.63, 1.85, 0.02, 4.33),
+        GlobularCluster("ngc6397", "NGC 6397", listOf(), 265.17538, -53.67433, 5.73, 2.48, 0.02, 2.90),
+        GlobularCluster("m22", "M22", listOf(), 279.09975, -23.90475, 5.10, 3.30, 0.04, 3.36),
+        GlobularCluster("ngc6752", "NGC 6752", listOf(), 287.71713, -59.98456, 5.40, 4.12, 0.04, 1.91),
+        GlobularCluster("m5", "M5", listOf(), 229.63842, 2.08103, 5.65, 7.48, 0.06, 1.77),
+        GlobularCluster("m13", "Hercules Globular Cluster · M13", listOf(), 250.42183, 36.45986, 5.78, 7.42, 0.08, 1.69),
+    )
+
+    /** The two nebulae, each with the clusters in it (Hunt & Reffert 2024). */
+    val NEBULAE: List<NebulaWithClusters> = listOf(
+        NebulaWithClusters("m8", "Lagoon Nebula · M8", listOf("Lagoon"), 270.90417, -24.38667, 4.90, "NGC 6530", 1229.5, 1213.0, 1246.4, "NGC 6530", listOf("NGC 6530", "UBC 338"), false),
+        NebulaWithClusters("ngc3372", "Carina Nebula · NGC 3372", listOf("Car Nebula", "Keyhole", "Keyhole Nebula", "eta Car Nebula", "Eta Carinae Nebula"), 161.25929, -59.69994, 4.94, "Collinder 228", 2297.0, 2240.6, 2356.2, "Trumpler 16", listOf("Trumpler 16", "Trumpler 14", "Gulliver 52", "Trumpler 15", "Collinder 228", "HSC 2370", "Theia 2151", "Bochum 10", "HSC 2361", "UBC 502"), true),
+    )
+
+    /** The Pleiades in Hunt & Reffert 2024 (Melotte 22): r50J in degrees and the members within the Jacobi radius. */
+    const val PLEIADES_R50J_DEG = 1.53538
+    const val PLEIADES_NJ = 1639
 }
