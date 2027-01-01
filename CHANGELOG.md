@@ -11,6 +11,16 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Tools: the moons of the planets
+
+- **Added:** `tools/make_moons.py` writes `MoonsData.kt` and the check file `app/src/test/resources/moons_check.csv`. It fits each moon's
+  orbit to JPL Horizons' positions every 572 minutes 2000–2050, in UT as the app's clock counts, starting from JPL's mean elements: the
+  e-vector and the plane turning at constant rates, the mean longitude with at most two sinusoids, added only while the error is over
+  1.5°. Uranus's reference pole is turned round, since its moons go round the way it turns, and Triton's node follows Neptune's pole.
+  Nothing is written unless every moon is within 3° seen from its planet (Nereid within 2 % of its orbit), on the fit's points and on a
+  separate check series, and the Kotlin file read back gives the same positions. The sources are in `docs/SOURCES.md`.
+- 24 new offline tool tests (155 in all).
+
 ### Sky: the star clusters and nebulae seen with the naked eye
 
 - **Added:** 85 open clusters and the Hyades, 8 globular clusters, and the Lagoon and Carina Nebulae as landmarks in the Deep sky layer,
