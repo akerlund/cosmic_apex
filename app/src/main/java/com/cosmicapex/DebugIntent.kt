@@ -17,7 +17,8 @@ import kotlin.math.log10
  * Only the debug build reads it ([MainActivity] checks `BuildConfig.DEBUG`), so a release build ignores every extra below.
  *
  * - Space view: `adb shell am start -n com.cosmicapex/.MainActivity --es mode space --ei stop 3 --ef dist_ly 2e5 --ef yaw 40 --ef pitch 30`
- *   (`stop` is the index in [SpaceStops], `dist_ly` overrides its distance, `yaw` and `pitch` are in degrees).
+ *   (`stop` is the index in [SpaceStops], `dist_ly` overrides its distance, `yaw` and `pitch` are in degrees). `--es follow moon:io` follows a
+ *   body (planet:jupiter, moon:io, moon), from the distance given; the Earth level follows the Earth.
  * - Sky view, aimed by hand (manual mode): `--ef az 120 --ef alt 30 --ef fov 100` (degrees; any of them may be left out).
  * - Place: `--ef lat 69.65 --ef lon 18.96` (degrees, both together) puts the observer elsewhere, for polar days and nights. It is not saved in
  *   [com.cosmicapex.Settings], but a re-creation of the activity keeps it (review finding R07), and the app neither asks for the location
@@ -94,6 +95,8 @@ class DebugIntent(
                 pitchDeg = float(intent, "pitch")?.toDouble(),
                 focus = stop?.focus,
             )
+            // a level at a body follows it (the Earth), and `follow` follows a body by its id: planet:jupiter, moon:io, moon
+            (intent.getStringExtra("follow") ?: stop?.follows)?.let { space.follow(it) }
         }
         intent.getStringExtra("select")?.let(select)                    // last, because changing the mode closes the card
         val column = intent.getStringExtra("side_column")

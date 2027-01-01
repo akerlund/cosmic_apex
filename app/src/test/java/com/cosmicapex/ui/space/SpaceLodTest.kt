@@ -70,4 +70,15 @@ class SpaceLodTest {
         var prev = 0.0
         for (i in 0..100) { val v = SpaceLod.ramp(i / 100.0, 0.2, 0.7); assertTrue(v >= prev); prev = v }
     }
+
+    /** Near a planet the AU rings go below a screen of 0.1 AU, and the planets' orbits below 50,000 km. */
+    @Test fun ringsAndOrbitsGoNearAPlanet() {
+        fun forSpan(ly: Double) = log10(ly / SpaceCamera.SPAN_PER_DISTANCE)
+        assertEquals(1.0, SpaceLod.auRings(forSpan(SpaceUnits.au(0.1))), 1e-9)
+        assertEquals(0.0, SpaceLod.auRings(forSpan(SpaceUnits.au(0.05))), 1e-9)
+        assertEquals(0.0, SpaceLod.auRings(SpaceStops.all.first().logDist), 1e-9)            // gone at the Earth level
+        assertEquals(1.0, SpaceLod.planetOrbits(SpaceStops.all.first().logDist), 1e-9)       // the Earth's orbit stays there
+        assertEquals(1.0, SpaceLod.planetOrbits(forSpan(SpaceUnits.km(50_000.0))), 1e-9)
+        assertEquals(0.0, SpaceLod.planetOrbits(SpaceCamera.ABS_MIN_LOG), 1e-9)
+    }
 }

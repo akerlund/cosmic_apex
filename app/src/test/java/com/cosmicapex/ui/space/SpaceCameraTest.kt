@@ -153,4 +153,78 @@ class SpaceCameraTest {
         c.project(c.focus, out)                                          // the focus is the middle of the picture, by definition
         assertEquals(540.5f, out[0], 0f); assertEquals(1121.5f, out[1], 0f)
     }
+
+    // ---- following a body
+
+    private fun follow(id: String, at: () -> Vec3, floorKm: Double = 25_000.0) =
+        SpaceCamera.Follow(id, kotlin.math.log10(SpaceUnits.km(floorKm)), at)
+
+    @Test fun theFloorIsTwoPointSixRadiiButNeverUnder25000Km() {
+        assertEquals(kotlin.math.log10(SpaceUnits.km(185_879.2)), SpaceCamera.floorLogFor(71_492.0), 1e-12)
+        assertEquals(kotlin.math.log10(SpaceUnits.km(25_000.0)), SpaceCamera.floorLogFor(3_396.2), 1e-12)
+        assertEquals(SpaceCamera.ABS_MIN_LOG, SpaceCamera.floorLogFor(1_737.4), 1e-12)
+        assertEquals(0.9326, SpaceCamera.SPAN_PER_DISTANCE, 1e-4)
+    }
+
+    @Test fun aFlightToABodyFollowsItWhenItArrives() {
+        val c = camera(); var p = Vec3(1e-5, 0.0, 0.0)
+        val f = follow("planet:mars", { p })
+        c.flyTo({ p }, -7.0, key = "planet:mars", then = f)
+        assertEquals(null, c.follow); assertEquals("planet:mars", c.followTarget?.id)
+        while (c.isFlying) c.update(1.0 / 60)
+        assertEquals("planet:mars", c.follow?.id)
+        p = Vec3(2e-5, 1e-6, 0.0); c.update(1.0 / 60)
+        assertEquals(p, c.focus)                                           // the body is kept at the focus as it moves
+        c.orbit(30f, 10f); c.zoomBy(1.5); c.update(1.0 / 60)
+        assertEquals("planet:mars", c.follow?.id)                          // dragging and pinching keep it
+    }
+
+    @Test fun withReducedMotionTheBodyIsFollowedAtOnce() {
+        val c = camera(); var p = Vec3(1e-5, 0.0, 0.0)
+        c.flyTo({ p }, -7.0, key = "moon:io", instant = true, then = follow("moon:io", { p }))
+        assertEquals("moon:io", c.follow?.id)
+        p = Vec3(3e-5, 0.0, 0.0); c.update(0.0)
+        assertEquals(p, c.focus)
+    }
+
+    @Test fun aPinchDuringTheFlightMeansNoFollowing() {
+        val c = camera(); val p = Vec3(1e-5, 0.0, 0.0)
+        c.flyTo({ p }, -7.0, key = "x", then = follow("planet:mars", { p }))
+        repeat(10) { c.update(1.0 / 60) }
+        c.zoomBy(1.1)
+        assertEquals(null, c.followTarget)
+    }
+
+    @Test fun anotherFlightOrFollowingNothingEndsIt() {
+        val c = camera(); val p = Vec3(1e-5, 0.0, 0.0)
+        c.followNow(follow("planet:mars", { p }))
+        assertEquals(p, c.focus)
+        c.flyTo(Vec3(1000.0, 0.0, 0.0), 6.0)
+        assertEquals(null, c.followTarget)
+        c.followNow(follow("planet:mars", { p })); c.followNow(null)
+        assertEquals(null, c.follow)
+        c.followNow(follow("planet:mars", { p })); c.stopFollowing()
+        assertEquals(null, c.follow)
+    }
+
+    /** Following, a pinch goes no nearer than the body's floor; without a body no nearer than 0.3 AU, but a camera nearer is not pushed out. */
+    @Test fun aPinchStopsAtTheFloor() {
+        val c = camera(); val p = Vec3(1e-5, 0.0, 0.0)
+        val floor = kotlin.math.log10(SpaceUnits.km(185_879.0))
+        c.logDist = floor + 1; c.followNow(follow("planet:jupiter", { p }, 185_879.0))
+        c.zoomBy(1e9)
+        assertEquals(floor, c.logDist, 1e-12)
+        c.stopFollowing()
+        c.zoomBy(10.0); assertEquals(floor, c.logDist, 1e-12)              // not pushed out to 0.3 AU
+        c.zoomBy(0.1); assertEquals(floor + 1, c.logDist, 1e-12)            // but free to go out
+        c.logDist = 0.0; c.zoomBy(1e30); assertEquals(SpaceCamera.MIN_LOG, c.logDist, 1e-12)
+    }
+
+    @Test fun aFlightKeepsAboveTheFloorOfTheBodyItWillFollow() {
+        val c = camera(); val p = Vec3(1e-5, 0.0, 0.0)
+        c.flyTo({ p }, -20.0, key = "j", instant = true, then = follow("planet:jupiter", { p }, 185_879.0))
+        assertEquals(kotlin.math.log10(SpaceUnits.km(185_879.0)), c.logDist, 1e-12)
+        c.flyTo({ p }, -20.0, key = "s", instant = true)
+        assertEquals(SpaceCamera.MIN_LOG, c.logDist, 1e-12)
+    }
 }

@@ -49,5 +49,7 @@ class ViewDescriptionTest {
     @Test fun theSpaceViewSaysItsLevelAndHowWideTheScreenIs() {
         assertEquals("Space view, Galaxy level. The screen is about 160,000 light-years across.", ViewDescription.space("Galaxy", "160,000 light-years"))
         assertEquals("Space view, Earth level. The screen is about 3.0 astronomical units across.", ViewDescription.space("Earth", "3.0 AU"))
+        assertEquals("Space view, following Jupiter. The screen is about 4.7 million kilometres across.",
+            ViewDescription.space("Earth", "4.7 million km", following = "Jupiter"))
     }
 }

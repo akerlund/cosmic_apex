@@ -43,6 +43,12 @@ class HitTargets {
         return false
     }
 
+    /**
+     * A planet's disc as drawn, centre ([x], [y]) and radius [r]: a tap inside it means the planet, unless a marker is within [yieldPx] of the
+     * tap (a moon in front of the disc), or an arrow's shaft is nearer than that. Outside the disc it is nothing; add the planet's marker too.
+     */
+    fun addDisc(x: Float, y: Float, r: Float, yieldPx: Float, id: String) = add(DISC, x, y, r, yieldPx, id)
+
     /** An arrow's visible shaft, from ([x0], [y0]) to ([x1], [y1]); a segment that is a point (or nearly) behaves as one. */
     fun addSegment(x0: Float, y0: Float, x1: Float, y1: Float, id: String) = add(SEGMENT, x0, y0, x1, y1, id)
 
@@ -81,6 +87,11 @@ class HitTargets {
         var rank = Float.MAX_VALUE
         for (i in 0 until n) {
             if (kinds[i] == RECT || kinds[i] == PASSIVE_RECT || kinds[i] == PASSIVE_POINT) continue
+            if (kinds[i] == DISC) {
+                // inside the disc it ranks as a marker yieldPx away would: nearer markers win, farther ones lose
+                if (hypot(xs[i] - x, ys[i] - y) <= rights[i]) { val r = bottoms[i] - MARKER_BIAS * radius; if (r < rank) { rank = r; best = i } }
+                continue
+            }
             val point = kinds[i] == POINT
             val d = if (point) hypot(xs[i] - x, ys[i] - y) else segmentDistance(xs[i], ys[i], rights[i], bottoms[i], x, y)
             if (!(d < radius)) continue                         // out of reach (or NaN): the head start only ranks targets that can be hit at all
@@ -98,6 +109,7 @@ class HitTargets {
         private const val SEGMENT: Byte = 2
         private const val PASSIVE_RECT: Byte = 3
         private const val PASSIVE_POINT: Byte = 4
+        private const val DISC: Byte = 5
 
         /** The distance from ([px], [py]) to the segment (x0, y0)–(x1, y1): to the nearest point of it, ends included. */
         fun segmentDistance(x0: Float, y0: Float, x1: Float, y1: Float, px: Float, py: Float): Float {

@@ -23,4 +23,9 @@ object SpaceUnits {
     fun travelLy(speedKmS: Double, years: Double) = speedKmS * years / C_KM_S
 
     fun au(x: Double) = x * LY_PER_AU
+
+    /** Light-years in a kilometre. */
+    const val LY_PER_KM = 1.0 / KM_PER_LY
+
+    fun km(x: Double) = x * LY_PER_KM
 }

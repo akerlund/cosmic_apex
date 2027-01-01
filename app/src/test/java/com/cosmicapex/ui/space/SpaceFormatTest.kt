@@ -26,9 +26,9 @@ class SpaceFormatTest {
         assertEquals("0.99 light-years", SpaceFormat.length(0.99))
     }
 
-    /** From 0.1 AU (the camera comes no closer than 0.3 AU, and Mercury is 0.39 AU out) to beyond the Cosmos stop. */
+    /** From 20,000 km (the camera comes no closer than 25,000 km, where the screen is 23,000 km wide) to beyond the Cosmos stop. */
     @Test fun noPositiveDistanceIsWrittenAsZero() {
-        var ly = 0.1 / auPerLy
+        var ly = com.cosmicapex.astro.SpaceUnits.km(20_000.0)
         while (ly < 1e10) {
             val s = SpaceFormat.length(ly)
             assert(!s.startsWith("0 ") && !s.startsWith("0.0 ") && !s.startsWith("0.00 ")) { "$ly ly -> $s" }
@@ -57,5 +57,26 @@ class SpaceFormatTest {
         assertEquals("≈ 53.8 million ly", Format.shortUnits("≈ 53.8 million light-years"))
         assertEquals("±1 ly · 442 ly", Format.shortUnits("±1 light-year · 442 light-years"))
         assertEquals("384,400 km", Format.shortUnits("384,400 km"))
+    }
+
+    /** Under 0.1 AU a length is in km, to three figures: the screen near a planet, and the closest view. */
+    @Test fun nearAPlanetLengthsAreInKm() {
+        fun km(x: Double) = com.cosmicapex.astro.SpaceUnits.km(x)
+        assertEquals("23,300 km", SpaceFormat.length(km(23_315.0)))
+        assertEquals("253,000 km", SpaceFormat.length(km(253_081.0)))
+        assertEquals("1.2 million km", SpaceFormat.length(km(1.2e6)))
+        assertEquals("14 million km", SpaceFormat.length(km(1.4e7)))
+        assertEquals("0.1 AU", SpaceFormat.length(km(1.5e7)))
+        assertEquals("999 km", SpaceFormat.km(999.4)); assertEquals("1,000 km", SpaceFormat.km(999.6))
+    }
+
+    /** The Earth level shows the Earth and the Moon: the screen 1.2 million km wide, at the Earth, which it follows. */
+    @Test fun theEarthLevelFollowsTheEarth() {
+        val earth = SpaceStops.all.first()
+        assertEquals("Earth", earth.label); assertEquals(SpaceStops.EARTH, earth.follows)
+        assertEquals(com.cosmicapex.astro.SpaceUnits.km(1.2e6), Math.pow(10.0, earth.logDist) * SpaceCamera.SPAN_PER_DISTANCE, 1e-12)
+        val t = 1_798_761_600_000L
+        assertEquals(com.cosmicapex.astro.SpaceScene.earth(t), earth.focusAt(t))
+        for (s in SpaceStops.all.drop(1)) { assertEquals(null, s.follows); assertEquals(s.focus, s.focusAt(t)) }
     }
 }

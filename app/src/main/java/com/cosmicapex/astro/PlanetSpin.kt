@@ -26,6 +26,9 @@ object PlanetSpin {
     /** The speed of a point on [p]'s equator as the planet turns, km/s, or null if it is not in the table. */
     fun equatorKmS(p: Planet): Double? = table[p.id]?.let { 2 * PI * it.radiusKm / (abs(it.periodHours) * 3600) }
 
+    /** [p]'s equatorial radius, km (for the Giants at the 1 bar level), or null if it is not in the table. */
+    fun radiusKm(p: Planet): Double? = table[p.id]?.radiusKm
+
     /** [p]'s sidereal rotation period in hours, negative if it turns backwards, or null if it is not in the table. */
     fun periodHours(p: Planet): Double? = table[p.id]?.periodHours
 }

@@ -12,7 +12,8 @@ import kotlin.math.sqrt
 /**
  * The Moon's position and phase. Simplified series (Paul Schlyter, "How to compute planetary positions", the Moon with perturbations:
  * evection, variation, annual equation, parallactic equation and others). Compared with JPL Horizons (2025–2030, 9 epochs):
- * geocentric J2000 position within about 0.04° (2–3 arcminutes), distance within 0.1 %, topocentric RA within 0.03°.
+ * geocentric J2000 position within about 0.04° (2–3 arcminutes), distance within 0.1 %, topocentric RA within 0.03°. At the 101 times
+ * 2000–2050 of tools/make_moons.py's check file (MoonsTest): within 0.072°, and the distance 0.06 % off in the median, 0.31 % at worst.
  * Good enough for drawing the Moon and its phase, not for occultations or eclipses.
  *
  * The time scale is UT (ΔT ≈ 69 s is ignored, the Moon moves 0.55°/h, so that gives 0.01°).

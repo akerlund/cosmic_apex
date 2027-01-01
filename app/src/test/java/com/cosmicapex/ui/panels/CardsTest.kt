@@ -171,4 +171,22 @@ class CardsTest {
         assertTrue(Cards.forId("planet:mars", SpeedUnit.KM_S, ctx(jan)) != null)
         assertEquals(null, Cards.forId("planet:pluto", SpeedUnit.KM_S, ctx(jan)))
     }
+
+    @Test fun aMoonHasACardAndAPlanetNamesItsMoons() {
+        val c = ctx(java.time.Instant.parse("2027-01-03T12:00:00Z").toEpochMilli())
+        val io = Cards.forId("moon:io", SpeedUnit.KM_S, c)!!
+        assertEquals("Io", io.title)
+        val text = io.read(c)
+        assertEquals("Moon of Jupiter", text.big)
+        val facts = text.facts.toMap()
+        assertEquals("421,800 km from Jupiter (mean)", facts["Distance"])
+        assertEquals("1.77 days", facts["Period"])
+        assertEquals("radius 1,821 km", facts["Size"])
+        assertEquals(null, io.enu(c))
+        assertTrue(Cards.forId("moon:triton", SpeedUnit.KM_S, c)!!.read(c).facts.toMap().getValue("Period").endsWith("against the way Neptune turns"))
+        assertEquals(null, Cards.forId("moon:nothing", SpeedUnit.KM_S, c))
+        assertEquals("Io, Europa, Ganymede, Callisto", Cards.forId("planet:jupiter", SpeedUnit.KM_S, c)!!.read(c).facts.toMap()["Moons shown"])
+        assertEquals("the Moon", Cards.forId("planet:earth", SpeedUnit.KM_S, c)!!.read(c).facts.toMap()["Moons shown"])
+        assertEquals(null, Cards.forId("planet:venus", SpeedUnit.KM_S, c)!!.read(c).facts.toMap()["Moons shown"])
+    }
 }

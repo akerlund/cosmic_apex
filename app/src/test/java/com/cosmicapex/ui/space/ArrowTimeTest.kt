@@ -66,8 +66,11 @@ class ArrowTimeTest {
     @Test fun everyWindowHasALabel() {
         val labels = ArrowTime.LADDER.indices.map { ArrowTime.label(it) }
         assertEquals(labels.size, labels.toSet().size)
-        assertEquals("1 year", labels[ArrowTime.YEAR_INDEX]); assertEquals("100 million years", labels[21]); assertEquals("1 billion years", labels.last())
+        assertEquals("1 year", labels[ArrowTime.YEAR_INDEX]); assertEquals("1 billion years", labels.last())
+        assertEquals("100 million years", labels[ArrowTime.LADDER.indexOfFirst { it == 1e8 }])
+        assertEquals(listOf("15 seconds", "1 minute", "3 minutes", "10 minutes", "30 minutes", "2 hours", "6 hours", "1 day"), labels.take(8))
         assertEquals(1.0, ArrowTime.LADDER[ArrowTime.YEAR_INDEX], 0.0)
+        assertEquals(15.0, ArrowTime.LADDER[0] * 365.25 * 86_400, 1e-9)
     }
 
     /** The two lengths are blended evenly on the log scale: halfway between 10 and 1,000 px is their geometric mean, 100 px. */
@@ -178,5 +181,20 @@ class ArrowTimeTest {
             assertEquals("$ly ly", oneLength, ArrowTime.notToScaleNote(w).startsWith("Arrows show directions only"))
         }
         assertEquals("Arrows are not to scale here · the speeds are in the labels", ArrowTime.notToScaleNote(SpaceLod.directionOnly(log10(9_000.0))))
+    }
+
+    /**
+     * At the Earth level (the screen 1.2 million km wide) the arrow of the Earth's orbit, 29.8 km/s, gets 2 hours, and the total motion,
+     * 370 km/s, 10 minutes: each about a fifth of the screen.
+     */
+    @Test fun theEarthLevelHasArrowsOfMinutesAndHours() {
+        val c = SpaceCamera().also { it.setViewport(1080, 2400) }
+        c.logDist = SpaceStops.all.first().logDist
+        val target = 0.22 * 1080
+        assertEquals("2 hours", ArrowTime.label(ArrowTime.pick(29.8, c.pxPerLy, target, null)))
+        assertEquals("10 minutes", ArrowTime.label(ArrowTime.pick(370.0, c.pxPerLy, target, null)))
+        // and at the closest view, 15 seconds for the total
+        c.logDist = SpaceCamera.ABS_MIN_LOG
+        assertEquals("15 seconds", ArrowTime.label(ArrowTime.pick(370.0, c.pxPerLy, target, null)))
     }
 }

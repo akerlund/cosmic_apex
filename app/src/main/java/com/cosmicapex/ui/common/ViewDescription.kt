@@ -36,7 +36,13 @@ object ViewDescription {
         return "Sky view, $steer. Looking $look.$box$crosshair"
     }
 
-    /** The Space view near the zoom level [level], with the screen [span] across (as [com.cosmicapex.ui.space.SpaceFormat.length] writes it). */
-    fun space(level: String, span: String): String =
-        "Space view, $level level. The screen is about ${span.replace(" AU", " astronomical units")} across."
+    /**
+     * The Space view near the zoom level [level], with the screen [span] across (as [com.cosmicapex.ui.space.SpaceFormat.length] writes it), or,
+     * with [following], the body the camera follows ("Jupiter") instead of the level.
+     */
+    fun space(level: String, span: String, following: String? = null): String {
+        val across = span.replace(" AU", " astronomical units").replace(" km", " kilometres")
+        return if (following != null) "Space view, following $following. The screen is about $across across."
+        else "Space view, $level level. The screen is about $across across."
+    }
 }

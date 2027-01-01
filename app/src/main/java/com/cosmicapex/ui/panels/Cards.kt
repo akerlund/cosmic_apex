@@ -6,6 +6,8 @@ import com.cosmicapex.astro.Astro
 import com.cosmicapex.astro.Ctx
 import com.cosmicapex.astro.Landmark
 import com.cosmicapex.astro.Landmarks
+import com.cosmicapex.astro.Moons
+import com.cosmicapex.astro.MoonsData
 import com.cosmicapex.astro.MotionVector
 import com.cosmicapex.astro.Motions
 import com.cosmicapex.astro.Planet
@@ -19,6 +21,8 @@ import com.cosmicapex.astro.Stars
 import com.cosmicapex.astro.Vec3
 import com.cosmicapex.ui.common.Format
 import com.cosmicapex.ui.common.SpeedUnit
+import com.cosmicapex.ui.space.MoonLayer
+import com.cosmicapex.ui.space.MoonRules
 import com.cosmicapex.ui.space.SpaceFormat
 import java.time.ZoneId
 import kotlin.math.abs
@@ -57,7 +61,36 @@ object Cards {
                 { if (lm.available(it)) lm.enuOf(it) else null })
         }
         if (id == SolarOscillation.ID) return sunWaveCard(unit)
+        if (id.startsWith("moon:")) return Moons.byId(id.removePrefix("moon:"))?.let(::moonCard)
         return spaceCardFor(id, nowCtx, build)
+    }
+
+    /**
+     * The card of a moon of the Space view ([Moons]). Its orbit is a model fitted to JPL Horizons for 2000–2050, so the card says how far
+     * to trust it. It has no place in the sky of this app: the card closes when the view goes back to Sky.
+     */
+    private fun moonCard(m: MoonsData.Elements): Card {
+        val planet = Planets.all.firstOrNull { it.id == m.planet }?.name ?: m.planet
+        val days = Moons.periodDays(m)
+        val period = if (days < 10) Format.num(days, 2) else Format.num(days, 1)
+        val text = CardText(
+            "Moon of $planet",
+            listOf(
+                "Distance" to "${MoonRules.distanceKm(m.aKm)} from $planet (mean)",
+                "Period" to "$period days" + if (m.retrograde) ", against the way $planet turns" else "",
+                "Size" to "radius ${Format.num(m.radiusKm, if (m.radiusKm < 100) 1 else 0)} km",
+                "Source" to "Orbit: JPL's planetary satellite mean elements, fitted to JPL Horizons for 2000–2050. Radius: JPL's planetary " +
+                    "satellite physical parameters.",
+            ),
+        )
+        return Card(
+            "moon:" + m.id, m.name, MoonLayer.MOON_COLOR, { text },
+            if (m.id == "nereid") "Its orbit is a simple model fitted to where JPL Horizons has it in 2000–2050: within 2 % of the size of the orbit " +
+                "in those years, and less and less in step before 2000."
+            else "Its orbit is a simple model fitted to where JPL Horizons has it in 2000–2050: within 3° of the real place, seen from $planet, " +
+                "in those years, and less and less in step before 2000.",
+            { null },
+        )
     }
 
     /**
@@ -106,6 +139,9 @@ object Cards {
             fun zone() = if (ref == AimFacts.SUN) ZoneId.systemDefault() else null
             var lastZone = zone()
             val first = build(ref, nowCtx) ?: return null       // the title and the colour need one build; the first read of the same moment reuses it
+            // the moons the Space view shows round it, so that a screen reader can name them (their own cards are reached by tapping them)
+            val shown = when (ref) { is Planet -> MoonLayer.systems[ref.id]; AimFacts.EARTH -> MoonLayer.systems["earth"]; else -> null }
+            val moonsRow = shown?.let { list -> listOf("Moons shown" to list.joinToString { if (it.id == "moon") "the Moon" else it.name }) } ?: emptyList()
             var last: Pair<Ctx, AimInfo?> = nowCtx to first
             fun infoAt(c: Ctx): AimInfo? {
                 val (at, info) = last
@@ -116,7 +152,7 @@ object Cards {
             }
             return Card(
                 id, first.title, first.color,
-                { c -> infoAt(c)?.let { i -> CardText(i.subtitle, i.rows + ("Source" to i.source)) } ?: CardText("", emptyList()) },
+                { c -> infoAt(c)?.let { i -> CardText(i.subtitle, i.rows + moonsRow + ("Source" to i.source)) } ?: CardText("", emptyList()) },
                 "", { c -> skyDirection(ref, c) },
             )
         }

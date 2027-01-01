@@ -110,15 +110,15 @@ Pro, but the pointing accuracy has not yet been measured in the field.
 ## The Space view
 
 The sky view puts you on the Earth. The Space view takes you out: a second custom view (`SpaceView`) with an orbit camera that
-zooms logarithmically from 0.3 AU to 6 billion light-years, and draws each vector as an arrow from the body that moves. The two
+zooms logarithmically from 25,000 km to 6 billion light-years, and draws each vector as an arrow from the body that moves. The two
 views share the vector list, the info card and the time button; the Sky view is untouched. It is switched with a button in the top
 bar (Sky | Space) and does not use the sensors.
 
 **World.** One 3D model in light-years, equatorial J2000 axes, the Sun at the origin (the frame of the `Vec3` directions in `astro/`).
 Positions are `Double` relative to the camera; only pixel coordinates are `Float`.
 
-**Arrows.** Length = speed × a time window T, in the world's scale. T is chosen automatically from a ladder (1 day … 1 billion
-years) so that the fastest visible arrow is about a fifth of the screen's short side, and is written on the screen. A flight between zoom
+**Arrows.** Length = speed × a time window T, in the world's scale. T is chosen automatically from a ladder (15 seconds … 1 billion
+years; the steps under a day are for the Earth level and the moons) so that the fastest visible arrow is about a fifth of the screen's short side, and is written on the screen. A flight between zoom
 stops passes many steps, so during one T follows the zoom and the arrows keep their length on the screen; it eases to the new step
 afterwards. The alternatives
 considered were a fixed screen length (readable but says nothing about scale) and a logarithmic length (every arrow visible, but
@@ -170,6 +170,19 @@ Way (schematic), the Local Group (101 galaxies), nearby galaxies (40), structure
 field of 41,637 real galaxies from three catalogues. The Milky Way's disc and the Sun's orbit ring are drawings and say so. The Sun's
 up and down through the disc is a sine through measured values, drawn 20 times taller for one cycle, and its card says what it leaves
 out. Everything with a number has its source in [SOURCES.md](SOURCES.md), section 4.
+
+**Moons and following.** The Moon and 21 major moons go round their planets, each orbit a simple model fitted to JPL Horizons for
+2000–2050 (`tools/make_moons.py`): they are there to be looked at, within 3° of their real places seen from the planet in those years,
+and less in step before (the owner's choice: "right around our time"). The Earth and the Moon go round their barycentre. The Earth
+level is 1.2 million km across and follows the Earth; "Fly there" for a planet or a moon follows it too, and a drag or a pinch keeps
+following, since in Space a drag turns the view; only another level or flight ends it. Without a body to follow the camera comes no
+nearer than 0.3 AU, with one to 2.6 times the body's radius and never nearer than 25,000 km, so it is never inside a planet. A moon comes
+in by how large its orbit is on the screen: its orbit at 16 dp across, the moon at 6 dp clear of the planet's disc, its label and tap
+target at 24 dp and 8 dp from the next orbit. In a time-lapse a moon that goes round faster than once in two seconds on the screen is
+shown as its orbit only, and when it is the one followed the camera follows its planet instead, so that the picture does not spin.
+Near the camera a planet is a disc at its real size, lit from the Sun, and Saturn has its rings in the plane of its equator, behind and
+in front of the planet; the colours of the rings are our own and the planet's shadow on them is not drawn. A planet's own orbit gets
+extra points near the camera, closer together the nearer they are (`OrbitPiece`), joined to the coarse orbit as one line.
 
 **Labels and scale.** Labels are pills along the screen edges, placed by the same setting as in the Sky view; when the edges are full,
 the labels that do not fit are dropped. A logarithmic axis at the bottom shows how wide the screen is. The view is redrawn only when something changes.

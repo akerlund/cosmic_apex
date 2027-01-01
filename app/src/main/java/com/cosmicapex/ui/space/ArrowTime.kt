@@ -9,14 +9,18 @@ import kotlin.math.ln
 /**
  * The time window T of the Space view's arrows: an arrow is a body's velocity times T, in the scale of the world, so all arrows share one T
  * and their lengths are proportional to the speeds. T is chosen from a ladder (1, 3, 10, 30, 100 … in steps of about three) so that the
- * fastest arrow is about a fifth of the screen, never more than twice off that.
+ * fastest arrow is about a fifth of the screen, never more than twice off that. It starts at 15 seconds, for the Earth's arrows at the
+ * closest view (the fastest, 370 km/s, then goes 5,550 km), and ends at a billion years.
  */
 object ArrowTime {
     private const val DAY = 1.0 / 365.25
+    private const val MINUTE = DAY / 1440
 
     private class Step(val years: Double, val label: String)
 
     private val STEPS = listOf(
+        Step(0.25 * MINUTE, "15 seconds"), Step(1 * MINUTE, "1 minute"), Step(3 * MINUTE, "3 minutes"), Step(10 * MINUTE, "10 minutes"),
+        Step(30 * MINUTE, "30 minutes"), Step(120 * MINUTE, "2 hours"), Step(360 * MINUTE, "6 hours"),
         Step(1 * DAY, "1 day"), Step(3 * DAY, "3 days"), Step(10 * DAY, "10 days"), Step(1.0 / 12, "1 month"), Step(0.25, "3 months"),
         Step(1.0, "1 year"), Step(3.0, "3 years"), Step(10.0, "10 years"), Step(30.0, "30 years"), Step(100.0, "100 years"), Step(300.0, "300 years"),
         Step(1e3, "1,000 years"), Step(3e3, "3,000 years"), Step(1e4, "10,000 years"), Step(3e4, "30,000 years"), Step(1e5, "100,000 years"),
@@ -55,7 +59,7 @@ object ArrowTime {
     fun label(index: Int): String = STEPS[index.coerceIn(0, STEPS.size - 1)].label
 
     /** Index of "1 year", the ladder's default before anything has been picked. */
-    const val YEAR_INDEX = 5
+    const val YEAR_INDEX = 12
 
     /** An arrow shorter than this on the screen is drawn this long, as a stub that is not to scale. */
     const val STUB_DP = 10.0

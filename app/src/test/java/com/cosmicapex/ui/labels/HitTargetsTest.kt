@@ -215,4 +215,15 @@ class HitTargetsTest {
         val out = FloatArray(4)
         assertFalse(h.boundsOf("", out))                                    // and How to use never points at one
     }
+
+    /** A planet's disc: a tap anywhere in it means the planet, unless a moon's dot is within 12 dp of the tap; outside it, nothing. */
+    @Test fun aDiscIsHitAnywhereInsideButAMoonNearTheTapWins() {
+        val h = HitTargets()
+        h.addPoint(500f, 500f, "planet"); h.addDisc(500f, 500f, 300f, 12 * dp, "planet")
+        h.addPoint(700f, 500f, "moon")
+        assertEquals("planet", h.pick(500f, 750f, radius))                 // far from its centre, inside the disc
+        assertEquals("moon", h.pick(700f + 10 * dp, 500f, radius))         // 10 dp from the moon
+        assertEquals("planet", h.pick(700f, 500f - 14 * dp, radius))       // 14 dp from it
+        assertNull(h.pick(500f, 900f, radius))                             // outside the disc and out of reach
+    }
 }

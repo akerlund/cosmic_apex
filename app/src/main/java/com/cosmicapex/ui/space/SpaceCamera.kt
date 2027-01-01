@@ -6,6 +6,7 @@ import com.cosmicapex.astro.Vec3
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.log10
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -16,13 +17,26 @@ import kotlin.math.tan
  * [yawDeg] and [pitchDeg] say where it sits around the focus, measured in the ecliptic frame (the pitch is the height above the ecliptic plane),
  * so the planets' orbits lie flat when you look from above. Perspective projection with a fixed field of view. Everything is Double:
  * the view spans 14 orders of magnitude, so positions are always taken relative to the camera.
+ *
+ * The camera can follow a body ([Follow]): after a flight to a planet, a moon or the Earth stop it keeps the body at the focus while the clock
+ * runs, through drags and pinches, until another flight, another stop or [followNow] with null. Without a body it comes no closer than
+ * 0.3 AU; with one, no closer than the body's own floor ([floorLogFor]), so that it never goes inside a planet.
  */
 class SpaceCamera {
     companion object {
         const val FOV_DEG = 50.0
-        /** Closest and furthest view: 0.3 AU and six billion light-years (3C 273 is at 2.2 billion). */
+        /** Closest view without a body to follow, and furthest view: 0.3 AU and six billion light-years (3C 273 is at 2.2 billion). */
         val MIN_LOG = log10(SpaceUnits.au(0.3))
         val MAX_LOG = log10(6e9)
+
+        /** The closest view of all, following a small body: 25,000 km, where the screen is about 23,000 km wide and Phobos's orbit fits. */
+        val ABS_MIN_LOG = log10(SpaceUnits.km(25_000.0))
+
+        /** The floor for following a body of radius [radiusKm]: 2.6 radii from its centre (186,000 km for Jupiter), but never under 25,000 km. */
+        fun floorLogFor(radiusKm: Double): Double = log10(SpaceUnits.km(max(25_000.0, 2.6 * radiusKm)))
+
+        /** How wide the screen's shorter side is at the focus for a camera distance of one: 2 tan(FOV / 2), 0.93. */
+        val SPAN_PER_DISTANCE = 2 * tan(Math.toRadians(FOV_DEG) / 2)
         private val E1 = Vec3(1.0, 0.0, 0.0)
         private val E3 = Astro.fromEcliptic(0.0, 90.0)   // the ecliptic's north pole in equatorial axes
         private val E2 = E3 cross E1
@@ -34,6 +48,23 @@ class SpaceCamera {
     var pitchDeg = 28.0
 
     private var flight: CameraFlight? = null
+
+    /** A body the camera keeps at its focus: [id] as the cards have it, [floorLog] its floor, and [where] its position now, light-years. */
+    class Follow(val id: String, val floorLog: Double, val where: () -> Vec3)
+
+    /** The body followed now, or null (not during a flight: see [followTarget]). */
+    var follow: Follow? = null
+        private set
+    private var arriving: Follow? = null              // the body a flight in progress will follow when it arrives
+
+    /** The body followed, or to be followed when the flight in progress arrives. */
+    val followTarget: Follow? get() = follow ?: arriving
+
+    /** Where the flight in progress ends up, as log10 of the distance; null with no flight. */
+    val flightTargetLog: Double? get() = flight?.targetLog
+
+    /** The lowest distance a pinch may reach now: the followed body's floor, or 0.3 AU, but never pushing a camera that is closer outwards. */
+    private val zoomFloor: Double get() = min(follow?.floorLog ?: MIN_LOG, logDist)
 
     var width = 1f; private set
     var height = 1f; private set
@@ -67,10 +98,20 @@ class SpaceCamera {
     /** Width of the screen's shorter side at the focus, in light-years. */
     val spanLy: Double get() = min(width, height) / pxPerLy
 
-    /** A pinch is the user taking the camera: a flight in progress ends where it is. */
+    /**
+     * A pinch is the user taking the camera: a flight in progress ends where it is, and the body it was flying to is not followed. A body that
+     * is followed already stays followed.
+     */
     fun zoomBy(scale: Double) {
-        logDist = (logDist - log10(scale)).coerceIn(MIN_LOG, MAX_LOG)
-        flight = null
+        logDist = (logDist - log10(scale)).coerceIn(zoomFloor, MAX_LOG)
+        if (flight != null) { flight = null; arriving = null }
+        updateBasis()
+    }
+
+    /** Follows [f] at once, with no flight: the focus jumps to it (restoring a saved view); null ends the following. */
+    fun followNow(f: Follow?) {
+        flight = null; arriving = null; follow = f
+        if (f != null) focus = f.where()
         updateBasis()
     }
 
@@ -89,29 +130,40 @@ class SpaceCamera {
         flyTo({ to }, newLogDist, key = to, instant = instant)
     }
 
+    /** Ends the following, as a flight somewhere else would: the camera stays where it is. */
+    fun stopFollowing() { follow = null; arriving = null }
+
     /**
      * Fly to a destination that may move: [destination] is asked for its position at every step and the camera arrives where it is *then*. [key]
      * says which destination it is (the same key and distance as the flight in progress means "already on the way"). After arrival the camera
-     * stays where it landed; it does not follow the body any further. With [instant] it is there at once (reduced motion).
+     * follows [then], if it is given, and otherwise stays where it landed. The distance is kept above the floor of [then] (0.3 AU without one).
+     * A flight ends the following of whatever was followed before. With [instant] it is there at once (reduced motion).
      */
-    fun flyTo(destination: () -> Vec3, newLogDist: Double?, key: Any?, instant: Boolean = false) {
-        val l1 = (newLogDist ?: logDist).coerceIn(MIN_LOG, MAX_LOG)
+    fun flyTo(destination: () -> Vec3, newLogDist: Double?, key: Any?, instant: Boolean = false, then: Follow? = null) {
+        val l1 = (newLogDist ?: logDist).coerceIn(then?.floorLog ?: MIN_LOG, MAX_LOG)
         val current = flight
-        if (!instant && current != null && key != null && current.key == key && abs(current.targetLog - l1) < 1e-9) return
+        if (!instant && current != null && key != null && current.key == key && abs(current.targetLog - l1) < 1e-9 && arriving?.id == then?.id) return
+        follow = null
         if (instant) {
-            flight = null; focus = destination(); logDist = l1; updateBasis(); return
+            flight = null; arriving = null; focus = destination(); logDist = l1; follow = then; updateBasis(); return
         }
+        arriving = then
         flight = CameraFlight(focus, logDist, l1, destination, key)
     }
 
     val isFlying: Boolean get() = flight != null
 
-    /** Moves the camera along the flight, if there is one. */
+    /** Moves the camera along the flight, if there is one, and otherwise keeps the followed body at the focus. */
     fun update(dtSec: Double) {
-        val f = flight ?: return
+        val f = flight
+        if (f == null) {
+            val p = follow?.where() ?: return
+            if (p != focus) { focus = p; updateBasis() }
+            return
+        }
         f.step(dtSec)
         focus = f.focus; logDist = f.logDist
-        if (f.finished) flight = null
+        if (f.finished) { flight = null; follow = arriving; arriving = null }
         updateBasis()
     }
 

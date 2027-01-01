@@ -138,6 +138,7 @@ private const val STATE_ALT = "alt"
 private const val STATE_FOV = "fov"
 private const val STATE_SPACE = "space"
 private const val STATE_SPACE_CAMERA = "spaceCamera"
+private const val STATE_SPACE_FOLLOW = "spaceFollow"
 private const val STATE_PANEL = "panel"
 private const val STATE_ABOUT = "about"
 private const val STATE_TERMINAL = "terminal"
@@ -370,6 +371,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         out.putBoolean(STATE_SPACE, spaceMode)
         val cam = space.camera
         out.putDoubleArray(STATE_SPACE_CAMERA, doubleArrayOf(cam.focus.x, cam.focus.y, cam.focus.z, cam.logDist, cam.yawDeg, cam.pitchDeg))
+        out.putString(STATE_SPACE_FOLLOW, space.followedId)
         out.putString(STATE_PANEL, panels.open?.name)
         out.putString(STATE_QUERY, searchPanel.query)
         if (sky.guiding) out.putString(STATE_GUIDE, guideId)
@@ -398,6 +400,7 @@ class MainActivity : Activity(), OrientationProvider.Listener {
         sky.fovDeg = b.getDouble(STATE_FOV, sky.fovDeg).coerceIn(15.0, 140.0)
         // Space's camera in either view, so that it is where it was when Space is opened again
         b.getDoubleArray(STATE_SPACE_CAMERA)?.takeIf { it.size == 6 }?.let { v -> space.setView(v[3], v[4], v[5], Vec3(v[0], v[1], v[2])) }
+        b.getString(STATE_SPACE_FOLLOW)?.let { space.follow(it) }      // the body it followed, after the view, which ends the following
         if (b.getBoolean(STATE_SPACE)) setMode(true)
         b.getString(STATE_QUERY)?.let { searchPanel.query = it }
         b.getString(STATE_GUIDE)?.let { id -> if (sky.useSensors) cardFor(id)?.let(::guideSky) }    // turning the phone does not lose the way

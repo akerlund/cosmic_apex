@@ -11,6 +11,31 @@ per-frame work of the Sky view was cut, and the review's findings were fixed. Th
 for the rest), which the headings below and some comments and tests name; the review notes themselves are not published. Pointing
 accuracy in the field is still to be measured (the gate for 1.1 is Polaris within 5°, see [docs/DESIGN.md](docs/DESIGN.md)).
 
+### Space: the moons, and following a body
+
+- **Added:** the Moon round the Earth and 21 major moons round their planets: Phobos and Deimos, Io, Europa, Ganymede and Callisto,
+  Mimas to Iapetus, Miranda to Oberon, Triton and Nereid (`MoonLayer.kt`, `astro/Moons.kt`). Each comes in by the size of its orbit on
+  the screen: the orbit at 16 dp across, the moon at 6 dp clear of the planet's disc, its label and tap target at 24 dp and 8 dp from the
+  next orbit (`MoonRules.kt`). A moon behind its planet is hidden, and in a time-lapse a moon that goes round faster than once in two
+  seconds on the screen shows only its orbit. A moon has a card with its planet, mean distance, period, radius and source; a planet's card
+  lists the moons shown.
+- **Added:** near the camera a planet is a disc at its real size, lit from the Sun, and a tap anywhere on it picks the planet; Saturn has
+  its rings, from the C ring to the A ring with the Cassini division, in the plane of its equator, behind and in front of the planet.
+- **Added:** the camera follows a body: at the Earth level, and after "Fly there" for a planet, the Moon or a moon. A drag or a pinch keeps
+  following; another level or flight ends it. The readout says what is followed, and a moon too fast to show is followed through its
+  planet. It is saved when the activity is re-created, and the debug extra `--es follow moon:io` sets it.
+- **Changed:** the Earth level is 1.2 million km across and follows the Earth, with the Moon and its orbit, instead of about 3 AU of the
+  inner solar system. The Earth and the Moon go round their barycentre (DE440's masses), so the Earth is drawn 4,671 km from the point
+  its orbit describes.
+- **Changed:** the camera comes to 2.6 times the radius of the body it follows, never nearer than 25,000 km, instead of 0.3 AU (which
+  stays the limit without a body). Lengths under 0.1 AU are given in km, the scale axis starts at 25,000 km with a tick at 1 million km,
+  and the arrows' time ladder starts at 15 seconds.
+- **Added:** near the camera a planet's orbit is drawn from extra points, closer together the nearer they are, joined to its 144 coarse
+  points as one line, so that it stays a smooth curve through the planet seen from its moons (`OrbitPiece.kt`).
+- **Changed:** the rings of 1, 10 and 100 AU fade out as the screen narrows from 0.1 to 0.05 AU across, and the planets' orbits from
+  50,000 to 25,000 km; the Sun's label shows only when the Sun is on the screen.
+- 42 new JVM tests (946 in all), among them the moons against Horizons' positions at 101 times 2000–2050 (`MoonsTest`).
+
 ### Tools: the moons of the planets
 
 - **Added:** `tools/make_moons.py` writes `MoonsData.kt` and the check file `app/src/test/resources/moons_check.csv`. It fits each moon's

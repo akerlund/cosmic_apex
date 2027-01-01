@@ -18,6 +18,21 @@ object SpaceLod {
 
     fun solarSystem(logD: Double) = 1 - ramp(logD, au(300.0), au(3000.0))
 
+    /** log10 of the camera distance at which the screen's shorter side is [ly] wide. */
+    private fun span(ly: Double) = log10(ly / SpaceCamera.SPAN_PER_DISTANCE)
+
+    /**
+     * The ecliptic's rings at 1, 10 and 100 AU, gone when the screen is narrower than 0.05 AU (all there from 0.1 AU): near a planet the ring at
+     * 1 AU would look like a second orbit by the Earth's.
+     */
+    fun auRings(logD: Double) = ramp(logD, span(SpaceUnits.au(0.05)), span(SpaceUnits.au(0.1)))
+
+    /**
+     * The planets' orbits, gone when the screen is narrower than 25,000 km (all there from 50,000 km). The Earth's is the orbit of the
+     * Earth–Moon barycentre, which the Earth is up to 4,700 km from: at the closest view that is 200 px off the line.
+     */
+    fun planetOrbits(logD: Double) = ramp(logD, span(SpaceUnits.km(25_000.0)), span(SpaceUnits.km(50_000.0)))
+
     /**
      * The Sun itself, which outlasts the rest of the solar system: a star among the stars at the Stars stop and the place where the arrows and
      * the Sun's path start at the Galaxy stop. It goes from 300,000 to 3 million light-years, as the Milky Way becomes one galaxy among others
